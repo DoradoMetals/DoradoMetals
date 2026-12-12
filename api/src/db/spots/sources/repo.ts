@@ -8,8 +8,8 @@ const VIEW = expression(sql('view'))
 const LIST_SQL = sql('get_all').replace('/*__view__*/', VIEW)
 const ONE_SQL = sql('get_one').replace('/*__view__*/', VIEW)
 
-export async function list(executor?: Executor): Promise<SpotSourceRead[]> {
-  const { rows } = await query<SpotSourceRead>(LIST_SQL, [], executor)
+export async function list(ids: string[] | null, executor?: Executor): Promise<SpotSourceRead[]> {
+  const { rows } = await query<SpotSourceRead>(LIST_SQL, [ids], executor)
   return rows
 }
 

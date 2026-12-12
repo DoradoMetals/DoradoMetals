@@ -188,6 +188,7 @@ test('every internal spot endpoint is admin-only', async () => {
   const admin = [
     ['get', '/api/spots/locks'],
     ['get', '/api/spots/sources'],
+    ['get', '/api/spots/sparkline'],
     ['get', '/api/spots/adjustments'],
     ['get', '/api/spots/adjustments/history'],
     ['get', '/api/spots/metals/active-sources'],
@@ -502,11 +503,9 @@ test('an admin makes another source the default in one PATCH', async () => {
           .send({ is_default: true })
         assert.equal(made.status, 200, JSON.stringify(made.body))
         assert.equal(made.body.is_default, true)
-        const list = await request(app).get('/api/spots/sources')
+        const { rows: defaults } = await c.query(`SELECT id FROM spots.sources WHERE is_default`)
         assert.deepEqual(
-          list.body
-            .filter((s: { is_default: boolean }) => s.is_default)
-            .map((s: { id: string }) => s.id),
+          defaults.map((s) => s.id),
           ['zz-http-default']
         )
         const refused = await request(app)
@@ -543,6 +542,23 @@ test("anyone reads a metal's candles by range; a bad range or metal is refused",
         400
       )
       assert.equal((await request(app).get('/api/spots/metals/Unobtainium/candles')).status, 404)
+    })
+  })
+})
+
+test("an admin reads every metal's sparkline points, at most the point budget each", async () => {
+  await inPinnedTransaction(async () => {
+    await asAdmin(TEST_ACTOR, async () => {
+      const res = await request(app).get('/api/spots/sparkline')
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      assert.equal(res.body.length, metals.length, 'a metal has no sparkline row')
+      for (const line of res.body) {
+        assert.deepEqual(Object.keys(line).sort(), ['metal_id', 'points'])
+        assert.ok(line.points.length <= 48, `${line.metal_id} carries more than 48 points`)
+        for (const point of line.points) {
+          assert.deepEqual(Object.keys(point).sort(), ['bucket_start', 'close'])
+        }
+      }
     })
   })
 })

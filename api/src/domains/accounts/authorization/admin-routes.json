@@ -104,6 +104,7 @@
   "GET /api/spots/metals/:metal_id/activity",
   "GET /api/spots/metals/active-sources",
   "GET /api/spots/settings",
+  "GET /api/spots/sparkline",
   "GET /api/spots/sources",
   "GET /api/suppliers/get_all",
   "GET /api/users",

@@ -91,17 +91,21 @@ test('the activity merges locks, adjustments and feed events newest first in a w
         [],
         c
       )
-      await query(`UPDATE spots.sources SET failed_polls = 1 WHERE id = 'nfusion'`, [], c)
+      await query(`UPDATE spots.sources SET enabled = NOT enabled WHERE id = 'nfusion'`, [], c)
 
       const rows = await spots.activity('Gold', 7, c)
       const kinds = new Set(rows.map((r) => r.kind))
       assert.ok(kinds.has('lock'), 'the lock is missing from the activity')
       assert.ok(kinds.has('adjustment'), 'the adjustment is missing from the activity')
-      assert.ok(kinds.has('source'), 'the feed event is missing from the activity')
+      assert.ok(kinds.has('source'), 'the source switch is missing from the activity')
+      const switched = rows.find((r) => r.kind === 'source')?.event
+      assert.ok(
+        switched === 'source turned on' || switched === 'source turned off',
+        `the source switch reads ${switched}`
+      )
       const lock = rows.find((r) => r.kind === 'lock')
       assert.equal(lock?.reference, `PO-${order.number}`)
       assert.equal(lock?.event, 'locked')
-      assert.equal(rows.find((r) => r.kind === 'source')?.event, 'feed failed')
       const times = rows.map((r) => new Date(r.at).getTime())
       assert.deepEqual(
         times,
@@ -172,4 +176,76 @@ test('an activity row names its actor by id and carries no stored name', async (
     },
     { lock: LOCKS.ORDERS }
   )
+})
+
+test('the activity shows admin actions and leaves feed polls in the audit table', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      await query(`UPDATE spots.sources SET failed_polls = 1 WHERE id = 'nfusion'`, [], c)
+      await query(
+        `UPDATE spots.sources SET failed_polls = 0, last_tick_at = now() WHERE id = 'nfusion'`,
+        [],
+        c
+      )
+      await query(`UPDATE spots.sources SET enabled = NOT enabled WHERE id = 'nfusion'`, [], c)
+      await query(
+        `INSERT INTO rates.rate_history (field, old_value, new_value, metal_id)
+         VALUES ('scrap_pct', '0.9', '0.92', 'Gold')`,
+        [],
+        c
+      )
+
+      const rows = await spots.activity('Gold', 7, c)
+      const events = rows.map((r) => r.event)
+      assert.ok(!events.includes('feed failed'), 'a failed poll reached the activity feed')
+      assert.ok(!events.includes('feed recovered'), 'a recovery reached the activity feed')
+      assert.ok(!events.includes('feed started'), 'a first tick reached the activity feed')
+      assert.ok(
+        events.includes('source turned on') || events.includes('source turned off'),
+        'an admin switching a source left the activity feed'
+      )
+      const rate = rows.find((r) => r.kind === 'rate')
+      assert.equal(rate?.event, 'rate changed', 'a rate change is missing from the activity')
+      assert.equal(rate?.field, 'scrap_pct')
+      assert.equal(rate?.new_value, '0.92')
+
+      const { rows: kept } = await query<{ kind: string }>(
+        `SELECT kind FROM spots.source_events
+          WHERE source_id = 'nfusion' AND kind IN ('tick_failed', 'recovered')`,
+        [],
+        c
+      )
+      assert.equal(kept.length, 2, 'the poll events left the audit table')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('the metal read says per range whether candles exist and their first and last time', async () => {
+  await inRollback(async (c: PoolClient) => {
+    await query(`DELETE FROM spots.candles WHERE metal_id = 'Gold'`, [], c)
+    await query(
+      `INSERT INTO spots.candles (source_id, metal_id, interval, bucket_start, open, high, low, close, ticks)
+       SELECT r.source_id, 'Gold', '1m', at, 1, 1, 1, 1, 1
+         FROM spots.resolved r,
+              (VALUES (timestamptz '2026-12-10 14:00Z'), (timestamptz '2026-12-10 15:30Z')) v(at)
+        WHERE r.metal_id = 'Gold'`,
+      [],
+      c
+    )
+    const gold = await spots.metal('Gold', c)
+    assert.deepEqual(
+      gold?.ranges.map((r) => r.range),
+      ['1D', '1W', '1M', '1Y']
+    )
+    const day = gold?.ranges.find((r) => r.range === '1D')
+    assert.equal(day?.has_data, true)
+    assert.equal(Date.parse(day?.first_at ?? ''), Date.parse('2026-12-10T14:00:00Z'))
+    assert.equal(Date.parse(day?.last_at ?? ''), Date.parse('2026-12-10T15:30:00Z'))
+    for (const range of gold?.ranges.filter((r) => r.range !== '1D') ?? []) {
+      assert.equal(range.has_data, false, `${range.range} has no candles and read as having some`)
+      assert.equal(range.first_at, null)
+      assert.equal(range.last_at, null)
+    }
+  })
 })

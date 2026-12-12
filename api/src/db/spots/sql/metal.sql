@@ -2,6 +2,9 @@
 -- it reads and whether that is the default, and the adjustment in force.
 -- The adjustment in force is the freeze when there is one, else the adjust row
 -- on the metal's own source - the same choice spots.resolved makes.
+-- `ranges` says per chart range whether the source has candles in it and the
+-- first and last bucket, over the window candles/list.sql reads, so the range
+-- chips disable where there is no data and the x axis spans the data.
 SELECT jsonb_build_object(
          'id', r.metal_id,
          'metal_id', r.metal_id,
@@ -36,6 +39,27 @@ SELECT jsonb_build_object(
               AND a.scope = 'Active'
               AND (a.expires_at_resolved IS NULL OR a.expires_at_resolved > now())
             ORDER BY a.updated_at DESC, a.source_id ASC
-            LIMIT 1)) AS metal
+            LIMIT 1),
+         'ranges', (
+           SELECT jsonb_agg(jsonb_build_object(
+                    'range', w.range,
+                    'has_data', span.last_at IS NOT NULL,
+                    'first_at', span.first_at,
+                    'last_at', span.last_at) ORDER BY w.ord)
+             FROM (VALUES (1, '1D', '1m', interval '1 day'),
+                          (2, '1W', '1h', interval '7 days'),
+                          (3, '1M', '1h', interval '1 month'),
+                          (4, '1Y', '1d', interval '1 year')) w(ord, range, step, span)
+            CROSS JOIN LATERAL (
+              SELECT min(c.bucket_start) AS first_at, max(c.bucket_start) AS last_at
+                FROM spots.candles c
+               WHERE c.source_id = r.source_id
+                 AND c.metal_id = r.metal_id
+                 AND c.interval = w.step
+                 AND c.bucket_start > (SELECT max(x.bucket_start)
+                                         FROM spots.candles x
+                                        WHERE x.source_id = r.source_id
+                                          AND x.metal_id = r.metal_id
+                                          AND x.interval = w.step) - w.span) span)) AS metal
   FROM spots.resolved r
  WHERE r.metal_id = $1

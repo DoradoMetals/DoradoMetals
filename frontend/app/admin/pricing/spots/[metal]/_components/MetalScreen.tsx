@@ -32,7 +32,7 @@ import {
   useSources,
   useUnlockSpotLock,
 } from '../../_api'
-import { spotBadge } from '../../_lib'
+import { availableRange, spotBadge } from '../../_lib'
 import { ActivitySection } from './ActivitySection'
 import { AdjustmentSection } from './AdjustmentSection'
 import { HistoryChart } from './HistoryChart'
@@ -53,7 +53,9 @@ export function MetalScreen({ metalId }: { metalId: string }) {
   const metalQuery = useMetal(metalId)
   const metal = metalQuery.data
   const sources = useSources().data ?? []
-  const history = useHistory(metalId, range)
+  const spans = metal?.ranges ?? []
+  const shown = availableRange(spans, range)
+  const history = useHistory(metalId, shown, spans)
   const locks = useLocks({ metal: metalId, status: 'all', q: null, page }).data
   const adjustments = (useAdjustments().data ?? []).filter((entry) => entry.metal_id === metalId)
   const current = adjustments.filter((entry) => !entry.expired)
@@ -115,7 +117,8 @@ export function MetalScreen({ metalId }: { metalId: string }) {
         <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-lg">
           <HistoryChart
             metalId={metal.metal_id}
-            range={range}
+            range={shown}
+            ranges={spans}
             closes={history.closes}
             domain={history.domain}
             onRangeChange={setRange}

@@ -1,14 +1,13 @@
 import NextLink from 'next/link'
-import { Amount, Badge, Button, cn, Sparkline, Text, type ChartDomain } from '@dorado/components'
-import type { SpotTicker } from '@dorado/contracts'
+import { Amount, Badge, Button, cn, Sparkline, Text } from '@dorado/components'
+import type { SpotSparklinePoint, SpotTicker } from '@dorado/contracts'
 
-import { formatChange } from '../_lib'
+import { formatChange, sparklineSeries } from '../_lib'
 import { changeTone, spotBadge } from '../_lib'
 
 export type SpotCardProps = {
   spot: SpotTicker
-  sparkline: number[]
-  sparklineDomain?: ChartDomain
+  sparkline: SpotSparklinePoint[]
   footer: React.ReactNode
   href: string
 }
@@ -50,8 +49,9 @@ function Side({
   )
 }
 
-export function SpotCard({ spot, sparkline, sparklineDomain, footer, href }: SpotCardProps) {
+export function SpotCard({ spot, sparkline, footer, href }: SpotCardProps) {
   const badge = spotBadge(spot)
+  const trend = sparklineSeries(sparkline)
   const stale = spot.state === 'stale'
   return (
     <article className="flex flex-col gap-xs rounded-lg border border-border bg-card p-sm">
@@ -81,8 +81,8 @@ export function SpotCard({ spot, sparkline, sparklineDomain, footer, href }: Spo
           />
         </div>
         <Sparkline
-          data={sparkline}
-          domain={sparklineDomain}
+          data={trend.data}
+          domain={trend.domain}
           label={`${spot.id} today`}
           direction={spot.direction === 'down' ? 'down' : 'up'}
           className="w-full"

@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg'
 import pool from '#pool'
 import query from '#shared/db/query.ts'
 import { inRollback } from '#shared/testing/rollback.ts'
+import { LOCKS } from '#shared/testing/locks.ts'
 import * as sources from '#db/spots/sources/repo.ts'
 import * as activeSources from '#db/spots/active-sources/repo.ts'
 
@@ -191,7 +192,7 @@ test('kitco and lbma are disabled rows that have never ticked', async () => {
       assert.equal(row?.last_tick_at, null)
       assert.equal(row?.status, 'Off')
     }
-    const order = (await sources.list(c)).map((s) => s.id)
+    const order = (await sources.list(null, c)).map((s) => s.id)
     assert.ok(order.indexOf('nfusion') < order.indexOf('kitco'))
     assert.ok(order.indexOf('kitco') < order.indexOf('lbma'))
   })
@@ -207,5 +208,76 @@ test('the market is open inside a session and closed outside, on a holiday and a
     assert.equal(await open('2026-10-14T17:30:00Z'), false)
     assert.equal(await open('2026-10-17T15:00:00Z'), false)
     assert.equal(await open('2026-11-26T15:00:00Z'), false)
+  })
+})
+
+test('a source reads its health from its poll run and its last tick', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      await query(`UPDATE spots.settings SET stale_after_seconds = 90`, [], c)
+      const health = async () => (await sources.getOne('nfusion', c))?.health
+      await query(
+        `UPDATE spots.sources SET enabled = true, failed_polls = 0, last_tick_at = now()
+        WHERE id = 'nfusion'`,
+        [],
+        c
+      )
+      assert.equal(await health(), 'Live')
+
+      await query(`UPDATE spots.sources SET failed_polls = 1 WHERE id = 'nfusion'`, [], c)
+      assert.equal(await health(), 'Degraded', 'a failed last poll did not read Degraded')
+
+      await query(`UPDATE spots.sources SET failed_polls = 2 WHERE id = 'nfusion'`, [], c)
+      assert.equal(await health(), 'Degraded')
+
+      await query(`UPDATE spots.sources SET failed_polls = 3 WHERE id = 'nfusion'`, [], c)
+      assert.equal(await health(), 'Down', 'three failures in a row did not read Down')
+
+      await query(
+        `UPDATE spots.sources SET failed_polls = 0, last_tick_at = now() WHERE id = 'nfusion'`,
+        [],
+        c
+      )
+      assert.equal(await health(), 'Live', 'a good tick did not bring the source back')
+
+      await query(
+        `UPDATE spots.sources SET last_tick_at = now() - interval '1 day' WHERE id = 'nfusion'`,
+        [],
+        c
+      )
+      assert.equal(await health(), 'Degraded', 'a tick older than the stale threshold read Live')
+
+      await query(`UPDATE spots.sources SET enabled = false WHERE id = 'nfusion'`, [], c)
+      assert.equal(await health(), 'Off')
+
+      await query(
+        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-never', true, 902)`,
+        [],
+        c
+      )
+      assert.equal(
+        (await sources.getOne('zz-never', c))?.health,
+        'Down',
+        'an enabled source that has never ticked read healthy'
+      )
+    },
+    { lock: LOCKS.SPOTS_SETTINGS }
+  )
+})
+
+test('the list keeps only the sources it is asked for', async () => {
+  await inRollback(async (c: PoolClient) => {
+    await query(
+      `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-kitco', true, 903)`,
+      [],
+      c
+    )
+    const all = (await sources.list(null, c)).map((s) => s.id)
+    assert.ok(all.includes('zz-kitco') && all.includes('nfusion'))
+    assert.deepEqual(
+      (await sources.list(['nfusion'], c)).map((s) => s.id),
+      ['nfusion'],
+      'a source with no provider was listed'
+    )
   })
 })

@@ -1,10 +1,11 @@
 import query from '#shared/db/query.ts'
 import { sqlFrom } from '#shared/db/sql.ts'
 import type { Executor } from '#shared/db/executor.ts'
-import { SpotCandle, type SpotCandleRange } from '@dorado/contracts'
+import { SpotCandle, SpotSparkline, type SpotCandleRange } from '@dorado/contracts'
 
 const sql = sqlFrom(import.meta.dirname)
 const SpotCandles = SpotCandle.array()
+const SpotSparklines = SpotSparkline.array()
 
 export async function roll(
   source_id: string,
@@ -27,6 +28,11 @@ export async function list(
     executor
   )
   return SpotCandles.parse(rows[0]?.candles ?? [])
+}
+
+export async function sparklines(points: number, executor?: Executor): Promise<SpotSparkline[]> {
+  const { rows } = await query<SpotSparkline>(sql('sparkline'), [points], executor)
+  return SpotSparklines.parse(rows)
 }
 
 export async function prune(executor?: Executor): Promise<number> {

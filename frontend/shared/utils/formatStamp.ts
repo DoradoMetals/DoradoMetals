@@ -17,17 +17,27 @@ const pick = (parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTyp
 const yearIn = (at: Date, timeZone: string) =>
   new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone }).format(at)
 
+export function stampParts(
+  iso: string,
+  timeZone: string = BUSINESS_TIME_ZONE
+): { day: string; time: string } {
+  const at = new Date(iso)
+  const withYear = yearIn(at, timeZone) !== yearIn(new Date(), timeZone)
+  const parts = partsOf(at, timeZone, withYear)
+  const monthDay = `${pick(parts, 'month')} ${pick(parts, 'day')}`
+  return {
+    day: withYear ? `${monthDay}, ${pick(parts, 'year')}` : monthDay,
+    time: `${pick(parts, 'hour')}:${pick(parts, 'minute')} ${pick(parts, 'dayPeriod')}`,
+  }
+}
+
 export function formatStamp(
   iso: string | null | undefined,
   timeZone: string = BUSINESS_TIME_ZONE
 ): string {
   if (!iso) return '—'
-  const at = new Date(iso)
-  const withYear = yearIn(at, timeZone) !== yearIn(new Date(), timeZone)
-  const parts = partsOf(at, timeZone, withYear)
-  const day = `${pick(parts, 'month')} ${pick(parts, 'day')}`
-  const time = `${pick(parts, 'hour')}:${pick(parts, 'minute')} ${pick(parts, 'dayPeriod')}`
-  return withYear ? `${day}, ${pick(parts, 'year')}, ${time}` : `${day}, ${time}`
+  const { day, time } = stampParts(iso, timeZone)
+  return `${day}, ${time}`
 }
 
 export function formatClock(

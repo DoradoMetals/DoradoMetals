@@ -1,4 +1,5 @@
-import { formatClock, formatStamp } from '@/shared/utils/formatStamp'
+import { formatClock, formatStamp, stampParts } from '@/shared/utils/formatStamp'
+import type { SpotCandleSpan, SpotSparklinePoint } from '@dorado/contracts'
 
 const wholeMoney = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -148,17 +149,56 @@ export const EASTERN_SLOTS = Array.from({ length: 48 }, (_, index) => {
   return { value, label: `${slotLabel.format(new Date(`2000-01-01T${value}:00Z`))} ET` }
 })
 
-const RANGE_DAYS = { '1D': 1, '1W': 7, '1M': 30, '1Y': 365 }
+export function formatChartStamp(at: number): string {
+  const { day, time } = stampParts(new Date(at).toISOString())
+  return `${day} · ${time}`
+}
+
+const compactAgo = (iso: string | null, now: number): string =>
+  formatAgo(iso, now).replace(/ min ago$/, 'm ago')
+
+export function sourceMeta(
+  source: {
+    health: string
+    last_tick_at: string | null
+    last_attempt_at: string | null
+    failed_polls: number
+  },
+  now: number,
+  timeZone?: string
+): string | null {
+  if (source.health === 'Off') return 'Turned off'
+  if (source.health === 'Degraded' && source.failed_polls > 0) {
+    return `Last poll failed ${compactAgo(source.last_attempt_at, now)} · retrying`
+  }
+  if (source.health === 'Down') {
+    if (!source.last_tick_at) return null
+    return `${source.failed_polls} polls failed · last good tick ${formatClock(source.last_tick_at, timeZone)}`
+  }
+  return compactAgo(source.last_tick_at, now)
+}
 
 export function rangeWindow(
-  range: keyof typeof RANGE_DAYS,
-  now: number,
+  range: SpotCandleSpan['range'],
+  span: SpotCandleSpan | undefined,
   buckets: string[]
 ): { x: number[]; min: number; max: number; format: (value: number) => string } {
+  const x = buckets.map((bucket) => Date.parse(bucket))
   return {
-    x: buckets.map((bucket) => Date.parse(bucket)),
-    min: now - RANGE_DAYS[range] * 86_400_000,
-    max: now,
+    x,
+    min: span?.first_at ? Date.parse(span.first_at) : (x[0] ?? 0),
+    max: span?.last_at ? Date.parse(span.last_at) : (x[x.length - 1] ?? 0),
     format: (value: number) => candleLabel(new Date(value).toISOString(), range),
+  }
+}
+
+export function sparklineSeries(points: SpotSparklinePoint[]): {
+  data: number[]
+  domain: { x: number[]; min: number; max: number }
+} {
+  const x = points.map((point) => Date.parse(point.bucket_start))
+  return {
+    data: points.map((point) => point.close),
+    domain: { x, min: x[0] ?? 0, max: x[x.length - 1] ?? 0 },
   }
 }

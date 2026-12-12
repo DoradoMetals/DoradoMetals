@@ -2,7 +2,7 @@ import { UserName } from '@/shared/ui/UserName'
 import { formatStamp } from '@/shared/utils/formatStamp'
 import { useUserNames } from '@dorado/client'
 import { Accordion, EmptyState, Text } from '@dorado/components'
-import { History, Lock, RefreshCw, SlidersHorizontal } from '@dorado/icons'
+import { History, Lock, Percent, RefreshCw, SlidersHorizontal } from '@dorado/icons'
 import type { SpotActivity, SpotSourceRead } from '@dorado/contracts'
 
 import { activityTitle } from '../_lib'
@@ -10,6 +10,7 @@ import { activityTitle } from '../_lib'
 function KindIcon({ kind }: { kind: SpotActivity['kind'] }) {
   if (kind === 'adjustment') return <SlidersHorizontal aria-hidden className="size-4" />
   if (kind === 'source') return <RefreshCw aria-hidden className="size-4" />
+  if (kind === 'rate') return <Percent aria-hidden className="size-4" />
   return <Lock aria-hidden className="size-4" />
 }
 
@@ -30,7 +31,7 @@ export function ActivitySection({
           <EmptyState
             icon={<History />}
             title="No activity yet"
-            description="Locks, adjustments and feed changes for this metal show here."
+            description="Locks, adjustments, source switches and rate changes for this metal show here."
           />
         ) : (
           <ul className="flex flex-col">

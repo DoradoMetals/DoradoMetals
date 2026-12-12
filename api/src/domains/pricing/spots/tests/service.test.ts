@@ -1,4 +1,4 @@
-import { test, vi, afterAll } from 'vitest'
+import { test, vi, afterAll, beforeEach } from 'vitest'
 import assert from 'node:assert/strict'
 import pool from '#pool'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
@@ -11,6 +11,10 @@ vi.mock('#providers/nfusion/feed.ts', () => ({ SOURCE_ID: 'nfusion', fetchQuotes
 
 import { SOURCE_ID, fetchQuotes } from '#providers/nfusion/feed.ts'
 import * as service from '#pricing/spots/service.ts'
+
+beforeEach(() => {
+  vi.mocked(fetchQuotes).mockReset()
+})
 
 afterAll(async () => {
   await pool.end()
@@ -28,7 +32,7 @@ test('updateSpotPrices writes a quote for a metal the feed named', async () => {
 
   await inPinnedTransaction(
     async (c) => {
-      const written = await service.updateSpotPrices()
+      const written = await service.updateSpotPrices(0)
       assert.ok(written >= 1, 'updateSpotPrices reported writing nothing for a known metal')
 
       const { rows } = await c.query(
@@ -47,7 +51,7 @@ test('updateSpotPrices ignores a quote for a name the reference data does not ha
 
   await inPinnedTransaction(
     async () => {
-      const written = await service.updateSpotPrices()
+      const written = await service.updateSpotPrices(0)
       assert.equal(written, 0, 'an unmatched quote name should write nothing')
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
@@ -66,7 +70,7 @@ test('updateSpotPrices keeps writing a metal that carries a standing adjustment'
         [SOURCE_ID]
       )
 
-      const written = await service.updateSpotPrices()
+      const written = await service.updateSpotPrices(0)
       assert.equal(written, 1, 'the feed skipped a metal carrying an adjustment')
 
       const { rows } = await c.query(
@@ -88,7 +92,7 @@ test('updateSpotPrices stamps the attempt and the tick on the source row', async
 
   await inPinnedTransaction(
     async (c) => {
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
 
       const { rows } = await c.query(
         `SELECT last_attempt_at, last_tick_at FROM spots.sources WHERE id = $1`,
@@ -314,9 +318,9 @@ test('making a source the default moves it, and un-defaulting one is refused', a
       )
       const made = await service.updateSource('zz-next-default', { is_default: true })
       assert.equal(made.is_default, true)
-      const sources = await service.listSources()
+      const { rows: defaults } = await c.query(`SELECT id FROM spots.sources WHERE is_default`)
       assert.deepEqual(
-        sources.filter((s) => s.is_default).map((s) => s.id),
+        defaults.map((s) => s.id),
         ['zz-next-default']
       )
       await assert.rejects(
@@ -383,21 +387,31 @@ test('a failed poll is counted and logged once, and the run ends on the next tic
   await inPinnedTransaction(
     async (c) => {
       await c.query(`DELETE FROM spots.source_events WHERE source_id = $1`, [SOURCE_ID])
-      vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('feed down'))
-      vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('feed down'))
-      assert.equal(await service.updateSpotPrices(), 0)
-      assert.equal(await service.updateSpotPrices(), 0)
+      for (let i = 0; i < 4; i++)
+        vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('feed down'))
+      assert.equal(await service.updateSpotPrices(0), 0)
+      assert.equal(await service.updateSpotPrices(0), 0)
       const [source] = (await service.listSources()).filter((s) => s.id === SOURCE_ID)
       assert.equal(source.failed_polls, 2)
       assert.equal(source.last_error, 'feed down')
 
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 2000, 2010))
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       const [healed] = (await service.listSources()).filter((s) => s.id === SOURCE_ID)
       assert.equal(healed.last_error, null)
+      const { rows: events } = await c.query(
+        `SELECT kind FROM spots.source_events WHERE source_id = $1 ORDER BY kind`,
+        [SOURCE_ID]
+      )
+      assert.deepEqual(
+        events.map((e) => e.kind).filter((k) => k !== 'tick_ok'),
+        ['recovered', 'tick_failed']
+      )
       const activity = await service.metalActivity('Gold', 7)
-      const feed = activity.filter((a) => a.kind === 'source').map((a) => a.event)
-      assert.deepEqual(feed, ['feed recovered', 'feed failed'])
+      assert.ok(
+        !activity.some((a) => a.event === 'feed failed' || a.event === 'feed recovered'),
+        'a feed poll event reached the admin activity'
+      )
       await assert.rejects(() => service.metalActivity('Unobtainium', 7), /no spot for/)
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
@@ -408,7 +422,7 @@ test('refresh polls once and answers the board', async () => {
   vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 2100, 2110))
   await inPinnedTransaction(
     async () => {
-      const board = await service.refresh()
+      const board = await service.refresh(0)
       assert.ok(board.spots.some((s) => s.id === 'Gold' && s.last_bid === 2100))
       await assert.rejects(() => service.getMetal('Unobtainium'), /no spot for/)
     },
@@ -430,11 +444,11 @@ test('an unchanged poll ticks nothing, a moved one ticks once and the minute can
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3001, 3002))
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3001, 3002))
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3003, 3004))
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       assert.equal(await count(), 1)
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       assert.equal(await count(), 1, 'a poll with the same pair appended a tick')
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       assert.equal(await count(), 2)
 
       const { rows } = await c.query(
@@ -460,7 +474,7 @@ test('an enabled source with no client never ticks and never takes a metal', asy
       )
       await c.query(`UPDATE spots.sources SET is_default = (id = 'zz-kitco')`)
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3100, 3101))
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
 
       const { rows } = await c.query(
         `SELECT last_attempt_at, last_tick_at FROM spots.sources WHERE id = 'zz-kitco'`
@@ -495,9 +509,10 @@ test('every poll publishes the board to the stream when it changed', async () =>
       const seen: SpotBoard[] = []
       const stop = service.watchBoard((text) => seen.push(JSON.parse(text)))
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3201, 3202))
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('feed down'))
-      await service.updateSpotPrices()
+      vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('feed down'))
+      await service.updateSpotPrices(0)
       stop()
       assert.equal(seen.length, 1, 'an unchanged board was published again')
       assert.equal(seen[0].spots.find((s) => s.id === 'Gold')?.bid, 3201)
@@ -510,7 +525,7 @@ test('candles read by range for the resolved source, and refuse an unknown metal
   await inPinnedTransaction(
     async () => {
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3301, 3302))
-      await service.updateSpotPrices()
+      await service.updateSpotPrices(0)
       const day = await service.candlesFor('Gold', { range: '1D' })
       assert.ok(day.length >= 1)
       assert.equal(day[day.length - 1].close, 3301)
@@ -521,5 +536,50 @@ test('candles read by range for the resolved source, and refuse an unknown metal
       )
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.SPOTS_SETTINGS] }
+  )
+})
+
+test('a poll that fails once and then answers is retried and records no failure', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      await c.query(`DELETE FROM spots.source_events WHERE source_id = $1`, [SOURCE_ID])
+      await c.query(`UPDATE spots.sources SET failed_polls = 0 WHERE id = $1`, [SOURCE_ID])
+      vi.mocked(fetchQuotes).mockRejectedValueOnce(new Error('connect ETIMEDOUT'))
+      vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3401, 3402))
+
+      const written = await service.updateSpotPrices(0)
+      assert.equal(written, 1, 'the retry did not write the quote')
+
+      const { rows } = await c.query(
+        `SELECT failed_polls, last_error FROM spots.sources WHERE id = $1`,
+        [SOURCE_ID]
+      )
+      assert.equal(rows[0].failed_polls, 0, 'a poll that answered on retry was counted as failed')
+      assert.equal(rows[0].last_error, null)
+      const { rows: failed } = await c.query(
+        `SELECT 1 FROM spots.source_events WHERE source_id = $1 AND kind = 'tick_failed'`,
+        [SOURCE_ID]
+      )
+      assert.equal(failed.length, 0, 'a poll that answered on retry left a failure event')
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.SPOTS_SETTINGS] }
+  )
+})
+
+test('the sources read lists only sources a provider serves, each with its health', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      await c.query(
+        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-kitco', true, 904)`
+      )
+      const listed = await service.listSources()
+      assert.deepEqual(
+        listed.map((s) => s.id),
+        [SOURCE_ID],
+        'a source with no provider was listed'
+      )
+      assert.ok(['Live', 'Degraded', 'Down', 'Off'].includes(listed[0].health))
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })

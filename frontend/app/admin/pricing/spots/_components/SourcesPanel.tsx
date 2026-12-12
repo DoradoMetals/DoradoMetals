@@ -1,6 +1,5 @@
 'use client'
 
-import { formatStamp } from '@/shared/utils/formatStamp'
 import {
   closestCenter,
   DndContext,
@@ -22,7 +21,7 @@ import { Badge, Button, Switch, Text } from '@dorado/components'
 import { GripVertical } from '@dorado/icons'
 import type { SpotSourceRead } from '@dorado/contracts'
 
-import { formatAgo } from '../_lib'
+import { sourceHealthBadge, sourceMeta } from '../_lib'
 import { Panel } from '@/shared/ui/Panel'
 
 export type SourcesPanelProps = {
@@ -43,6 +42,7 @@ function SourceRow({
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } =
     useSortable({ id: source.id })
+  const meta = sourceMeta(source, now)
   return (
     <li
       ref={setNodeRef}
@@ -65,11 +65,9 @@ function SourceRow({
           <Text variant="body-medium" emphasis="default" as="h3">
             {source.name}
           </Text>
-          {source.enabled ? (
-            <Badge intent="success">On</Badge>
-          ) : (
-            <Badge intent="neutral">Off</Badge>
-          )}
+          <Badge intent={sourceHealthBadge(source.health).intent}>
+            {sourceHealthBadge(source.health).label}
+          </Badge>
         </div>
         <Switch
           aria-label={`${source.name} on`}
@@ -77,15 +75,7 @@ function SourceRow({
           onCheckedChange={(checked) => onToggle(source, checked)}
         />
       </div>
-      {source.last_error ? (
-        <Text variant="micro">
-          <span className="text-destructive">
-            {`Last error: ${source.last_error}, ${formatStamp(source.last_attempt_at)}`}
-          </span>
-        </Text>
-      ) : (
-        <Text variant="micro">{formatAgo(source.last_tick_at, now)}</Text>
-      )}
+      {meta && <Text variant="micro">{meta}</Text>}
     </li>
   )
 }

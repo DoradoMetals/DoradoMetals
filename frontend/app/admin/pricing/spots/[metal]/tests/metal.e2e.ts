@@ -28,7 +28,7 @@ for (const size of [
         ).toBeVisible()
       }
       await page.getByRole('button', { name: '1W', exact: true }).click()
-      await expect(page.getByText('Gold spot, this week')).toBeVisible()
+      await expect(page.getByText('Gold spot, last 7 days')).toBeVisible()
     })
   })
 }

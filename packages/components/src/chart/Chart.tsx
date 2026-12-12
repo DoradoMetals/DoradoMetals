@@ -53,6 +53,9 @@ const C = {
   get muted() {
     return tokenColor('--color-muted', '#1e2024')
   },
+  get highest() {
+    return tokenColor('--color-highest', '#191b1f')
+  },
   get card() {
     return tokenColor('--color-card', '#101114')
   },
@@ -118,6 +121,40 @@ const baseOptions = {
 
 export type Series = { label: string; data: number[] }
 
+type TooltipItem = {
+  parsed: { x: number | null; y: number | null }
+  dataset: { label?: string }
+}
+
+export function tooltipOptions(title: (x: number) => string, value: (y: number) => string) {
+  return {
+    backgroundColor: C.highest,
+    borderColor: C.border,
+    borderWidth: 1,
+    cornerRadius: 4,
+    padding: { x: 12, y: 8 },
+    titleColor: C.mutedForeground,
+    titleFont: { size: 12, weight: 'normal' as const },
+    titleMarginBottom: 2,
+    bodyColor: C.fg,
+    bodyFont: { size: 13 },
+    bodySpacing: 2,
+    usePointStyle: true,
+    boxWidth: 8,
+    boxHeight: 8,
+    callbacks: {
+      title: (items: TooltipItem[]) => {
+        const x = items[0]?.parsed.x
+        return x == null ? '' : title(x)
+      },
+      label: (item: TooltipItem) =>
+        item.parsed.y == null
+          ? (item.dataset.label ?? '')
+          : `${item.dataset.label ?? ''} · ${value(item.parsed.y)}`,
+    },
+  }
+}
+
 type ChartBaseProps = {
   labels: string[]
   series: Series[]
@@ -135,6 +172,9 @@ type AxisChartProps = ChartBaseProps & {
   range?: string
   onRangeChange?: (range: string) => void
   rangeOptions?: readonly string[]
+  rangeDisabled?: readonly string[]
+  tooltipTitle?: (x: number) => string
+  tooltipValue?: (y: number) => string
   points?: boolean
 }
 
@@ -168,21 +208,26 @@ function ChartRange({
   value,
   onChange,
   options,
+  disabled = [],
 }: {
   value?: string
   onChange: (range: string) => void
   options: readonly string[]
+  disabled?: readonly string[]
 }) {
   const stop = rovingIndex(
     [...options],
     (o) => o === value,
-    () => true
+    (o) => !disabled.includes(o)
   )
   return (
     <div
       role="radiogroup"
       aria-label="Range"
-      onKeyDown={rovingKeyDown('[role="radio"]', { select: true, orientation: 'horizontal' })}
+      onKeyDown={rovingKeyDown('[role="radio"]:not(:disabled)', {
+        select: true,
+        orientation: 'horizontal',
+      })}
       className="flex w-full flex-wrap items-center gap-xs"
     >
       {options.map((option, index) => (
@@ -191,6 +236,7 @@ function ChartRange({
           role="radio"
           label={option}
           selected={option === value}
+          disabled={disabled.includes(option)}
           tabIndex={index === stop ? 0 : -1}
           onClick={() => onChange(option)}
         />
@@ -236,9 +282,17 @@ function rangeSlot({
   range,
   onRangeChange,
   rangeOptions = CHART_RANGES,
-}: Pick<AxisChartProps, 'range' | 'onRangeChange' | 'rangeOptions'>) {
+  rangeDisabled,
+}: Pick<AxisChartProps, 'range' | 'onRangeChange' | 'rangeOptions' | 'rangeDisabled'>) {
   if (!onRangeChange) return undefined
-  return <ChartRange value={range} onChange={onRangeChange} options={rangeOptions} />
+  return (
+    <ChartRange
+      value={range}
+      onChange={onRangeChange}
+      options={rangeOptions}
+      disabled={rangeDisabled}
+    />
+  )
 }
 
 function LineSeriesChart({
@@ -254,19 +308,31 @@ function LineSeriesChart({
   range,
   onRangeChange,
   rangeOptions,
+  rangeDisabled,
+  tooltipTitle,
+  tooltipValue,
   points = false,
 }: AxisChartProps & { area: boolean }) {
+  const tooltip = tooltipTitle
+    ? {
+        interaction: { mode: 'index' as const, intersect: false },
+        plugins: {
+          ...baseOptions.plugins,
+          tooltip: tooltipOptions(tooltipTitle, tooltipValue ?? String),
+        },
+      }
+    : {}
   return (
     <ChartCard
       title={title}
       className={className}
-      range={rangeSlot({ range, onRangeChange, rangeOptions })}
+      range={rangeSlot({ range, onRangeChange, rangeOptions, rangeDisabled })}
     >
       <div className="relative min-h-50 w-full flex-1">
         <Line
           aria-label={label}
           role="img"
-          options={{ ...baseOptions, scales: axisScales(yAxis, yFormat, domain) }}
+          options={{ ...baseOptions, ...tooltip, scales: axisScales(yAxis, yFormat, domain) }}
           data={{
             labels: domain ? undefined : labels,
             datasets: series.map((s, i) => ({
