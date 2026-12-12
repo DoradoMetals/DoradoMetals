@@ -19,11 +19,14 @@
 --
 -- THE ACTOR is read from the audit columns of whichever table holds the fact.
 -- media.emails carries none (api-gaps-people.md §1 row 4), so an email's
--- actor is nobody.
+-- actor is nobody. Nobody is named "System" here, not in a screen: actor_id
+-- stays NULL so a filter can still tell the two apart. A real actor with no
+-- name reads as their email, never as System.
 --
 -- $1 filters by employee. It accepts EITHER identity, because the two are not
 -- yet reconciled (Q12): the audit columns hold an auth.users id, while
--- GET /api/employees answers auth.employees ids. $2 caps the page.
+-- GET /api/employees answers auth.employees ids. $2 caps the page. $3 is the
+-- window in days back from now; the feed defaults to the last 7.
 WITH calls AS (
   SELECT id, started_at, direction, created_by_id, user_id,
          CASE WHEN direction = 'inbound' THEN from_number ELSE to_number END AS phone,
@@ -126,7 +129,8 @@ SELECT to_char(f.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at,
        f.kind,
        k.label,
        f.actor_id,
-       actor.name AS actor_name,
+       CASE WHEN f.actor_id IS NULL THEN 'System'
+            ELSE coalesce(actor.name, actor.email) END AS actor_name,
        CASE WHEN f.user_id IS NOT NULL THEN 'customer' ELSE 'lead' END AS subject_kind,
        coalesce(f.user_id, f.lead_id) AS subject_id,
        coalesce(subject.name, lead.name) AS subject_name,
@@ -137,6 +141,7 @@ SELECT to_char(f.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at,
   LEFT JOIN auth.users subject ON subject.id = f.user_id
   LEFT JOIN leads.leads lead ON lead.id = f.lead_id
  WHERE coalesce(f.user_id, f.lead_id) IS NOT NULL
+   AND f.at >= now() - make_interval(days => coalesce($3::integer, 7))
    AND ($1::uuid IS NULL
         OR f.actor_id = $1::uuid
         OR f.actor_id = (SELECT e.user_id FROM auth.employees e WHERE e.id = $1::uuid))

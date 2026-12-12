@@ -188,7 +188,7 @@ describe('Lots for a customer order', () => {
 
     expect(within(dialog).getByText('$420.60')).toBeTruthy()
     expect(within(dialog).getByText('$23,645.44')).toBeTruthy()
-    expect(within(dialog).getByText(/Lot estimate · 0\.232 t oz fine/)).toBeTruthy()
+    expect(within(dialog).getByText(/Lot estimate · 0\.232 toz fine/)).toBeTruthy()
     expect(within(dialog).getByText(/Order estimate · 2 lots/)).toBeTruthy()
     expect(within(dialog).getByText('$24,066.04')).toBeTruthy()
 

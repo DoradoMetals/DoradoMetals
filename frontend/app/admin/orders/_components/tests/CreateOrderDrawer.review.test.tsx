@@ -65,7 +65,7 @@ describe('Review for a customer purchase', () => {
     expect(within(dialog).getByText('Customer purchase')).toBeTruthy()
     expect(await within(dialog).findByText('Marguerite Whitfield')).toBeTruthy()
     expect(await within(dialog).findByText('Assigned to Jacob Johnson')).toBeTruthy()
-    expect(within(dialog).queryByText(/t oz fine/)).toBeNull()
+    expect(within(dialog).queryByText(/toz fine/)).toBeNull()
     const header = dialog.querySelector('[data-review-header]') as HTMLElement
     expect(header.className.split(' ')).toContain('border-0')
     const party = within(header).getByText('Marguerite Whitfield')
@@ -92,7 +92,7 @@ describe('Review for a customer purchase', () => {
   test('the Transaction card shows the method, payout account and the locked spot from the preview', async () => {
     const { dialog } = await toReview(purchase())
     expect(await within(dialog).findByText('Chase · Marguerite Whitfield · ···· 4417')).toBeTruthy()
-    const spot = within(dialog).getByText(/\$2,412\.80 \/ t oz/)
+    const spot = within(dialog).getByText(/\$2,412\.80 \/ toz/)
     expect(spot.previousElementSibling?.textContent).toBe('Spot locked')
     expect(within(dialog).getByText('Shipment')).toBeTruthy()
     expect(within(dialog).getByText('Carrier drop-off')).toBeTruthy()

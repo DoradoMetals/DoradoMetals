@@ -449,7 +449,7 @@ function TransactionCard({
     <Row
       key={spot.metal_id}
       label="Spot locked"
-      value={`${many ? `${spot.metal_id} ` : ''}${formatMoney(spot.spot)} / t oz${at}`}
+      value={`${many ? `${spot.metal_id} ` : ''}${formatMoney(spot.spot)} / toz${at}`}
     />
   ))
 

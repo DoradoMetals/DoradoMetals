@@ -12,7 +12,7 @@ const LIST_SQL = sql('list').replace('/*__duration_label__*/', DURATION_LABEL)
 export async function list(filter: ActivityFilter, executor?: Executor): Promise<ActivityEntry[]> {
   const { rows } = await query(
     LIST_SQL,
-    [filter.employee_id ?? null, filter.limit ?? null],
+    [filter.employee_id ?? null, filter.limit ?? null, filter.days ?? null],
     executor
   )
   return rows.map((row) => ActivityEntry.parse(row))

@@ -130,7 +130,7 @@ export const LeadTimeline = z.object({
   kind: TimelineKind.shape.key,
   label: TimelineKind.shape.label,
   actor_id: User.shape.id.nullable(),
-  actor_name: User.shape.name.nullable(),
+  actor_name: User.shape.name.unwrap(),
   summary: z.string(),
   detail: z.string().nullable(),
 })
@@ -225,7 +225,7 @@ export const ActivityEntry = z.object({
   kind: TimelineKind.shape.key,
   label: TimelineKind.shape.label,
   actor_id: User.shape.id.nullable(),
-  actor_name: User.shape.name,
+  actor_name: User.shape.name.unwrap(),
   subject_kind: ActivitySubjectKind,
   subject_id: User.shape.id,
   subject_name: User.shape.name,
@@ -238,6 +238,7 @@ export const ActivityFilter = z
   .extend({
     employee_id: User.shape.id.optional(),
     limit: z.coerce.number().int().positive().max(500).optional(),
+    days: z.coerce.number().int().positive().max(365).optional(),
   })
   .strict()
 export type ActivityFilter = z.infer<typeof ActivityFilter>

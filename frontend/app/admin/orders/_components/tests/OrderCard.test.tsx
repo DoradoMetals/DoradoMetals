@@ -1,13 +1,22 @@
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, within } from '@testing-library/react'
+
+import { expectNoAxeViolations } from '@/shared/tests/axe'
 
 import { OrderCard, type OrderCardLot } from '../OrderCard'
 
 const lots: OrderCardLot[] = [
-  { id: '1', name: '14K Gold', reference: '2481-A', weight: '60.9 g', purity: '73.0%' },
-  { id: '2', name: '18K Gold', reference: '2481-B', qty: 'Qty 3', purity: '99.95%' },
-  { id: '3', name: 'Sterling', reference: '2481-C', position: 'on RS-2488' },
+  { id: '1', name: '14K Gold', reference: '2481-A', fineOz: '3.527 toz', value: '$14,394.34' },
+  { id: '2', name: '18K Gold', reference: '2481-B', fineOz: '2.520 toz', value: '$10,282.12' },
+  {
+    id: '3',
+    name: 'Sterling',
+    reference: '2481-C',
+    fineOz: '9.249 toz',
+    value: '$484.65',
+    position: 'on RS-2488',
+  },
 ]
 
 function card(extra: Partial<React.ComponentProps<typeof OrderCard>> = {}) {
@@ -26,26 +35,58 @@ function card(extra: Partial<React.ComponentProps<typeof OrderCard>> = {}) {
 }
 
 describe('OrderCard', () => {
-  it('purchase card (671:28446) renders reference, customer, state badge, lots, more, footer', async () => {
+  it('purchase card (671:28446) renders customer, reference, state badge, lots, more, footer', async () => {
     const { container, getByText } = card({ onSelectedChange: () => {} })
     expect(getByText('PO-2481')).toBeTruthy()
-    expect(getByText('Marguerite Whitfield').className).toContain('text-muted-foreground')
+    expect(getByText('Marguerite Whitfield')).toBeTruthy()
     expect(getByText('Awaiting Finalize').className).toContain('text-warning')
     expect(getByText('14K Gold')).toBeTruthy()
-    expect(getByText('60.9 g')).toBeTruthy()
-    expect(getByText('73.0%')).toBeTruthy()
-    expect(getByText('Qty 3')).toBeTruthy()
+    expect(getByText('3.527 toz')).toBeTruthy()
+    expect(getByText('$10,282.12')).toBeTruthy()
     expect(getByText('+3 more')).toBeTruthy()
     expect(getByText('5 lots · $18,420 est.')).toBeTruthy()
     expect(getByText('Received Sep 2')).toBeTruthy()
     expect(container.querySelector('article')?.className).toContain('border-border')
   })
 
-  it('a lot on another order is dimmed and shows its position instead of weight', () => {
+  it('the customer name is the headline and the order number the muted line under it', () => {
+    const { getByText } = card()
+    const name = getByText('Marguerite Whitfield')
+    const number = getByText('PO-2481')
+    expect(name.className).toContain('font-medium')
+    expect(name.className).toContain('text-foreground')
+    expect(number.className).toContain('text-muted-foreground')
+    expect(name.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a lot line keeps its label on the first line and the id, fine oz and value on a row between', () => {
+    const { container } = card()
+    const line = container.querySelector('li') as HTMLElement
+    const row = line.querySelector('[data-part="lot-figures"]') as HTMLElement
+    expect(row.className).toContain('justify-between')
+    expect(Array.from(row.children).map((cell) => cell.textContent)).toEqual([
+      '2481-A',
+      '3.527 toz',
+      '$14,394.34',
+    ])
+    expect(within(line).getByText('14K Gold').closest('[data-part="lot-figures"]')).toBeNull()
+  })
+
+  it('a lot with no value shows a muted dash in the value cell', () => {
+    const { container } = card({
+      lots: [{ id: '9', name: 'Rhodium bar', reference: '2481-A', fineOz: '1.000 toz' }],
+    })
+    const cells = container.querySelector('[data-part="lot-figures"]')!.children
+    expect(cells[2]!.textContent).toBe('—')
+    expect(cells[2]!.className).toContain('text-muted-foreground')
+  })
+
+  it('a lot on another order is dimmed and shows its position beside its label', () => {
     const { getByText, container } = card()
     expect(getByText('on RS-2488')).toBeTruthy()
     const placed = container.querySelector('[data-placed]') as HTMLElement
     expect(placed.className).toContain('opacity-60')
+    expect(within(placed).getByText('$484.65')).toBeTruthy()
     expect(container.querySelectorAll('li')).toHaveLength(3)
   })
 
@@ -84,10 +125,12 @@ describe('OrderCard', () => {
     expect(getByText('+3 more').className).toContain('h-9')
   })
 
-  it('the reference is a link when href is given, and a context menu handler passes through', () => {
+  it('the customer name links to the order when href is given, and a context menu handler passes through', () => {
     const onContextMenu = vi.fn()
     const { getByRole, container } = card({ href: '/admin/orders/1', onContextMenu })
-    expect(getByRole('link', { name: 'PO-2481' }).getAttribute('href')).toBe('/admin/orders/1')
+    expect(getByRole('link', { name: 'Marguerite Whitfield' }).getAttribute('href')).toBe(
+      '/admin/orders/1'
+    )
     fireEvent.contextMenu(container.querySelector('article') as HTMLElement)
     expect(onContextMenu).toHaveBeenCalled()
   })
@@ -132,7 +175,6 @@ describe('OrderCard whole-card selection', () => {
     const notPrevented = fireEvent.click(getByText('14K Gold'), { detail: 1 })
     expect(onToggle).toHaveBeenCalledTimes(1)
     expect(notPrevented).toBe(false)
-    // keyboard activation of the link still opens the order
     fireEvent.click(container.querySelector('a') as HTMLElement, { detail: 0 })
     expect(onToggle).toHaveBeenCalledTimes(1)
   })
@@ -152,5 +194,79 @@ describe('OrderCard whole-card selection', () => {
     expect(onToggle).toHaveBeenCalledTimes(1)
     fireEvent.pointerUp(article)
     vi.useRealTimers()
+  })
+})
+
+describe('OrderCard as a link to the order', () => {
+  const linked = (extra: Partial<React.ComponentProps<typeof OrderCard>> = {}) => {
+    const onOpen = vi.fn()
+    const onSelectedChange = vi.fn()
+    const view = card({
+      href: '/admin/orders/1',
+      onOpen,
+      onSelectedChange,
+      selectable: true,
+      onToggle: () => {},
+      ...extra,
+    })
+    return { ...view, onOpen, onSelectedChange }
+  }
+
+  it('a click on the card body opens the order', () => {
+    const { getByText, onOpen } = linked()
+    fireEvent.click(getByText('Awaiting Finalize'), { detail: 1 })
+    fireEvent.click(getByText('Received Sep 2'), { detail: 1 })
+    expect(onOpen).toHaveBeenCalledTimes(2)
+  })
+
+  it('a click on a lot row or the more line does not open the order', () => {
+    const { getByText, onOpen } = linked()
+    fireEvent.click(getByText('14K Gold'), { detail: 1 })
+    fireEvent.click(getByText('$484.65'), { detail: 1 })
+    fireEvent.click(getByText('+3 more'), { detail: 1 })
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('a click on the checkbox selects and does not open the order', () => {
+    const { getByRole, onOpen, onSelectedChange } = linked()
+    fireEvent.click(getByRole('checkbox'), { detail: 1 })
+    expect(onSelectedChange).toHaveBeenCalledWith(true)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('the card is focusable and Enter opens it', () => {
+    const { container, onOpen } = linked()
+    const article = container.querySelector('article') as HTMLElement
+    expect(article.tabIndex).toBe(0)
+    article.focus()
+    expect(document.activeElement).toBe(article)
+    fireEvent.keyDown(article, { key: 'Enter' })
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('Enter on the checkbox does not open the order', () => {
+    const { getByRole, onOpen } = linked()
+    fireEvent.keyDown(getByRole('checkbox'), { key: 'Enter' })
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('once a selection is active a body click toggles instead of opening', () => {
+    const onToggle = vi.fn()
+    const { getByText, onOpen } = linked({ selectionActive: true, onToggle })
+    fireEvent.click(getByText('Received Sep 2'), { detail: 1 })
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('takes the Card State=Hover surface (1412:4702) and a pointer cursor', () => {
+    const { container } = linked()
+    const article = container.querySelector('article') as HTMLElement
+    expect(article.className).toContain('cursor-pointer')
+    expect(article.className).toContain('hover:bg-highest')
+  })
+
+  it('has no axe violations', async () => {
+    const { container } = linked()
+    await expectNoAxeViolations(container)
   })
 })

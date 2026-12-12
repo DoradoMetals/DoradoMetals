@@ -4,16 +4,15 @@ import * as React from 'react'
 import { ImageIcon } from '@dorado/icons'
 import type { OrderState as OrderStateValue } from '@dorado/contracts'
 import { OrderState } from './OrderState'
-import { Checkbox, cn, ItemDetails, Link } from '@dorado/components'
+import { Checkbox, cn, Link } from '@dorado/components'
 
 export type OrderCardLot = {
   id: string
   name: string
   reference: string
   imageSrc?: string
-  weight?: React.ReactNode
-  qty?: React.ReactNode
-  purity?: React.ReactNode
+  fineOz?: React.ReactNode
+  value?: React.ReactNode
   position?: React.ReactNode
 }
 
@@ -27,6 +26,7 @@ export type OrderCardProps = Omit<React.HTMLAttributes<HTMLElement>, 'children' 
   summary: React.ReactNode
   date: React.ReactNode
   href?: string
+  onOpen?: () => void
   selected?: boolean
   onSelectedChange?: (selected: boolean) => void
   selectLabel?: string
@@ -61,27 +61,31 @@ function LotRow({ lot }: { lot: OrderCardLot }) {
           <ImageIcon className="size-md text-muted-foreground" />
         )}
       </span>
-      <p
-        className={cn(
-          'min-w-0 flex-1 truncate text-small font-medium',
-          placed ? 'text-muted-foreground' : 'text-foreground'
-        )}
-      >
-        {lot.name}
-      </p>
-      <p className="font-mono text-micro font-medium text-muted-foreground">{lot.reference}</p>
-      {placed ? (
-        <p className="text-small text-muted-foreground">{lot.position}</p>
-      ) : (
-        <ItemDetails
-          tone="muted"
-          weight={lot.weight}
-          qty={lot.qty}
-          purity={lot.purity}
-          leading={lot.weight != null ? 'weight' : lot.qty != null ? 'qty' : undefined}
-          className="flex-nowrap"
-        />
-      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center justify-between gap-sm">
+          <p
+            className={cn(
+              'min-w-0 truncate text-small font-medium',
+              placed ? 'text-muted-foreground' : 'text-foreground'
+            )}
+          >
+            {lot.name}
+          </p>
+          {placed && <p className="shrink-0 text-small text-muted-foreground">{lot.position}</p>}
+        </div>
+        <div
+          data-part="lot-figures"
+          className="flex items-center justify-between gap-sm font-mono text-micro font-medium"
+        >
+          <span className="text-muted-foreground">{lot.reference}</span>
+          <span className="text-muted-foreground">{lot.fineOz}</span>
+          <span
+            className={placed || lot.value == null ? 'text-muted-foreground' : 'text-foreground'}
+          >
+            {lot.value ?? '—'}
+          </span>
+        </div>
+      </div>
     </li>
   )
 }
@@ -96,6 +100,7 @@ export function OrderCard({
   summary,
   date,
   href,
+  onOpen,
   selected = false,
   onSelectedChange,
   selectLabel = 'Select order',
@@ -105,6 +110,7 @@ export function OrderCard({
   layout = 'desktop',
   className,
   onClick,
+  onKeyDown,
   onPointerDown,
   onPointerUp,
   onPointerLeave,
@@ -120,31 +126,46 @@ export function OrderCard({
   }
   const mobile = layout === 'mobile'
   const more = moreCount != null && moreCount > 0 ? (moreLabel ?? `+${moreCount} more`) : null
+  const headline = React.useId()
   return (
     <article
       data-layout={layout}
       data-selected={selected ? '' : undefined}
+      tabIndex={onOpen != null ? 0 : undefined}
+      aria-labelledby={headline}
       className={cn(
         'flex flex-col justify-between rounded-lg border bg-card',
-        // 673:20388 is 372 tall at 332 wide; the grid at the call site still stretches rows
         !mobile && 'min-h-[372px]',
         selected ? 'border-(length:--stroke-emphasis) border-primary' : 'border-border',
+        onOpen != null &&
+          'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        onOpen != null && 'hover:bg-highest',
         className
       )}
       onClick={(event) => {
         onClick?.(event)
-        if (!canSelect || event.defaultPrevented) return
+        if (event.defaultPrevented) return
         const target = event.target as HTMLElement
         if (longPressed.current) {
           longPressed.current = false
           event.preventDefault()
           return
         }
-        // a keyboard activation (detail 0) on the link still opens the order
-        const keyboard = event.detail === 0
-        if (!selectionActive || keyboard || target.closest('[role="checkbox"],button')) return
+        if (target.closest('[role="checkbox"],button')) return
+        if (canSelect && selectionActive && event.detail !== 0) {
+          event.preventDefault()
+          onToggle()
+          return
+        }
+        if (target.closest('a,[data-part="lots"]')) return
+        onOpen?.()
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (event.defaultPrevented || event.key !== 'Enter') return
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
-        onToggle()
+        onOpen?.()
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event)
@@ -173,13 +194,21 @@ export function OrderCard({
         <header className="flex items-start justify-between gap-sm p-sm">
           <div className="flex min-w-0 flex-col">
             {href != null ? (
-              <Link href={href} intent="neutral">
-                {reference}
+              <Link
+                id={headline}
+                href={href}
+                intent="neutral"
+                tabIndex={onOpen != null ? -1 : undefined}
+                className="truncate text-small font-medium text-foreground"
+              >
+                {customer}
               </Link>
             ) : (
-              <p className="text-small font-medium text-foreground">{reference}</p>
+              <p id={headline} className="truncate text-small font-medium text-foreground">
+                {customer}
+              </p>
             )}
-            <p className="truncate text-micro text-muted-foreground">{customer}</p>
+            <p className="truncate text-micro text-muted-foreground">{reference}</p>
           </div>
           {onSelectedChange != null && (
             <Checkbox
@@ -192,24 +221,26 @@ export function OrderCard({
         <div className="flex items-center gap-xs px-sm pb-sm">
           <OrderState state={state} />
         </div>
-        {lots.length > 0 && (
-          <ul className="flex flex-col gap-xs px-sm pt-sm">
-            {lots.map((lot) => (
-              <LotRow key={lot.id} lot={lot} />
-            ))}
-          </ul>
-        )}
-        {(more != null || (!mobile && lots.length > 0)) && (
-          <p
-            data-part="more"
-            className={cn(
-              'flex items-center text-small font-medium text-muted-foreground',
-              mobile ? 'h-9 px-sm-plus' : 'h-7 justify-center pt-xs'
-            )}
-          >
-            {more}
-          </p>
-        )}
+        <div data-part="lots" className="flex cursor-default flex-col">
+          {lots.length > 0 && (
+            <ul className="flex flex-col gap-xs px-sm pt-sm">
+              {lots.map((lot) => (
+                <LotRow key={lot.id} lot={lot} />
+              ))}
+            </ul>
+          )}
+          {(more != null || (!mobile && lots.length > 0)) && (
+            <p
+              data-part="more"
+              className={cn(
+                'flex items-center text-small font-medium text-muted-foreground',
+                mobile ? 'h-9 px-sm-plus' : 'h-7 justify-center pt-xs'
+              )}
+            >
+              {more}
+            </p>
+          )}
+        </div>
       </div>
       <footer className="flex items-center justify-between gap-sm p-sm">
         <p className="shrink-0 whitespace-nowrap text-micro font-medium text-foreground">

@@ -27,4 +27,4 @@ export const useStaff = () => useEmployees()
 
 export const useAssigneeLoads = (enabled: boolean) => useLeadAssignees({ enabled })
 
-export const useActivityFeed = () => useLeadActivity({ limit: 20 })
+export const useActivityFeed = (days: number, limit: number) => useLeadActivity({ days, limit })

@@ -22,6 +22,8 @@ import {
 const sql = sqlFrom(import.meta.dirname)
 
 export const ORDER_VALUE = expression(sql('order_value'))
+export const LOT_VALUE = expression(sql('lot_value'))
+export const LOT_FINE_OZ = expression(sql('lot_fine_oz'))
 const SELECTION_SQL = sql('selection').replaceAll('/*__order_estimated_value__*/', ORDER_VALUE)
 
 export async function directionOf(

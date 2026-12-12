@@ -2,19 +2,13 @@
 
 import * as React from 'react'
 import { Text } from '@dorado/components'
-import { Mail, MessageSquare, Pencil, Phone } from '@dorado/icons'
 import type { LeadTimeline } from '@dorado/contracts'
 
 import { formatStamp } from '@/shared/utils/formatStamp'
 
-import { LeadSection } from './LeadSection'
+import { activityIcon } from '../../_lib'
 
-const ICONS: Record<string, React.ElementType> = {
-  call: Phone,
-  sms: MessageSquare,
-  text: MessageSquare,
-  email: Mail,
-}
+import { LeadSection } from './LeadSection'
 
 export type TimelineCardProps = {
   since: string
@@ -40,10 +34,14 @@ export function TimelineCard({ since, events, failed, onRetry }: TimelineCardPro
       ) : (
         <ul className="flex flex-col gap-md">
           {(events ?? []).map((event, index) => {
-            const Icon = ICONS[event.kind] ?? Pencil
-            const who = event.actor_name ?? 'Dorado'
+            const Icon = activityIcon(event)
+            const who = event.actor_name
             return (
-              <li key={`${event.at}-${index}`} className="flex items-start gap-sm">
+              <li
+                key={`${event.at}-${index}`}
+                data-kind={event.kind}
+                className="flex items-start gap-sm"
+              >
                 <Icon aria-hidden className="mt-3xs size-4 shrink-0 text-muted-foreground" />
                 <div className="flex min-w-0 flex-1 flex-col gap-3xs">
                   <Text variant="small-medium">{event.summary}</Text>

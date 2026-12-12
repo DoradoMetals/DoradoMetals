@@ -10,6 +10,11 @@ const cents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 
 const ounces = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 
+const thousandths = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+})
+
 const grams = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 const percent = new Intl.NumberFormat('en-US', {
@@ -22,7 +27,13 @@ export const formatEstimate = (value: number): string => whole.format(value)
 export const formatTotal = (value: number): string => cents.format(value)
 
 export const formatFineOz = (metal: string, oz: number): string =>
-  `${ounces.format(oz)} oz fine ${metal.toLowerCase()}`
+  `${ounces.format(oz)} toz fine ${metal.toLowerCase()}`
+
+export const formatToz = (oz: number | null): string | undefined =>
+  oz == null ? undefined : `${thousandths.format(oz)} toz`
+
+export const formatLotValue = (value: number | null): string | undefined =>
+  value == null ? undefined : cents.format(value)
 
 export const formatWeight = (weight: number | null, unit: string): string | undefined =>
   weight == null

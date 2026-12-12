@@ -56,7 +56,7 @@ export const formatChange = (
   return pct == null ? head : `${head} (${bareNumber.format(pct)}%)`
 }
 
-export const formatQuantity = (value: number, unit = 'ozt'): string =>
+export const formatQuantity = (value: number, unit = 'toz'): string =>
   `${quantity.format(value)} ${unit}`
 
 export const formatMarketOpen = (iso: string): string =>
