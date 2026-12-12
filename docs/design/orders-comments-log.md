@@ -459,3 +459,7 @@ Note: Jacob's four `Party=Customer` instances carry NO badge at all, so they fol
   - Stepper, Footer, Review, Lots, Fulfillment and Transaction pages: no overlaps, not touched.
   - Node counts before = after: Create Order Drawer page 12673 (78 COMPONENT, 1 COMPONENT_SET), Body page 10968 (78, 1). Positions before: tools/orders/snapshots/drawer-body-positions-before-2026-10-21.json. REST renders checked (API capped the 2x scale on these large sets).
   - Reply 1976477260 on thread 1972388843.
+
+## 2026-12-12
+- 1976469287 (2026-10-22, pin 620:5115, "Flip name and id"): item 6 of the staging punch list; relayed to the worker and the people-orders lane.
+- 1976471066 (2026-10-22, pin 620:5115, "descriptive label, then a flex row justified between: lot_id | content (toz) | $ amount"): relayed; lot lines on the order card.
