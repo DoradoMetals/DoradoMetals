@@ -478,3 +478,4 @@ Note: Jacob's four `Party=Customer` instances carry NO badge at all, so they fol
   - 618:4776 deleted: zero-instance check inside the script, tripwire -293 nodes, -1 set, -4 components as predicted.
   - Fresh 2x renders checked: 634:12216 (Refiners), 634:13094 (Completed), 620:5888 (Sales).
   - Reply 2044922825 on root 2044921309.
+- Sync fix (coordinator relay): Lot Tile 618:4497 Content default 1.42 toz -> 1.429 toz (three decimals) and Amount default $5,794.72 -> $5,832.77, both variants; every placed tile already used three decimals (check found 0 left with two). Unit kept as "toz", as on the Card set. Fresh 2x render of 618:4497 checked. Reply 2044924398 on 2044921309.

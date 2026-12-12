@@ -907,6 +907,13 @@ file named at the top of this file.
   column config and its mobile row slot. Applies to every feature file.
   Source: Jacob, chat 2026-10-20.
 
+- **173 — Troy ounces are written "toz" as a unit symbol; "Troy Oz" is the
+  unit's label.** Decided by majority across the twelve files on 2026-12-12
+  ("toz" 920, "t oz" 623, "ozt" 155): every figure reads "10.232 toz" (and
+  "toz fine" for fine content); the weight unit lookup keeps its label
+  "Troy Oz" where a unit is named, never abbreviated as "t oz" or "ozt".
+  Code formatters match. Source: orchestrator, under ruling 154.
+
 ## Numbering
 
 Every number from 1 to 157 has an entry, plus 26b and 26c. Two rulings carry the
