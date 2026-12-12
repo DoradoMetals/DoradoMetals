@@ -37,7 +37,16 @@ import {
   useStaff,
   useSummary,
 } from '../_api'
-import { formatLeadTotals, saveBlob, stageOf, toIsoDate, type StatusFilter } from '../_lib'
+import {
+  ACTIVITY_WINDOW_DAYS,
+  activityLimit,
+  formatLeadTotals,
+  saveBlob,
+  stageOf,
+  toIsoDate,
+  widerWindow,
+  type StatusFilter,
+} from '../_lib'
 import { AssignLeadsDrawer } from './AssignLeadsDrawer'
 import { ConvertLeadFlow } from './ConvertLeadFlow'
 import { DeleteLeadDialog } from './DeleteLeadDialog'
@@ -108,7 +117,9 @@ export function LeadsScreen() {
   const sources = useSources().data ?? []
   const preferences = usePreferences().data ?? []
   const staff = (useStaff().data ?? []).filter((employee) => employee.enabled)
-  const activity = useActivityFeed().data
+  const [activityDays, setActivityDays] = React.useState(ACTIVITY_WINDOW_DAYS)
+  const activity = useActivityFeed(activityDays, activityLimit(activityDays)).data
+  const widerActivity = widerWindow(activityDays)
   const loads = useAssigneeLoads(assigning.length > 0).data
 
   const archive = useArchiveMany()
@@ -313,7 +324,11 @@ export function LeadsScreen() {
           )}
           <LeadStatTiles summary={summary} />
         </div>
-        <LeadActivityFeed entries={activity} />
+        <LeadActivityFeed
+          entries={activity}
+          days={activityDays}
+          onViewMore={widerActivity == null ? undefined : () => setActivityDays(widerActivity)}
+        />
       </div>
 
       <DeleteLeadDialog

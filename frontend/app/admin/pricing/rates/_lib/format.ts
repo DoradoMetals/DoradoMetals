@@ -7,7 +7,7 @@ const quantity = new Intl.NumberFormat('en-US', {
 export const formatFraction = (value: number | null | undefined): string =>
   value == null ? '—' : percent.format(value)
 
-export function rangeLabel(min: number | null, max: number | null, unit = 'ozt'): string {
+export function rangeLabel(min: number | null, max: number | null, unit = 'toz'): string {
   if (min == null) return '—'
   const low = quantity.format(min)
   return max == null ? `${low}+ ${unit}` : `${low} – ${quantity.format(max)} ${unit}`

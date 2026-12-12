@@ -30,6 +30,8 @@ export const item = (
         reference: `${number}-A`,
         form: 'Scrap',
         destination: null,
+        fine_oz: 2.8225,
+        value: 11516.567,
       },
     ],
     lot_count: 3,

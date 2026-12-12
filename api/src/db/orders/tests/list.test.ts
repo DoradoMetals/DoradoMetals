@@ -103,7 +103,7 @@ test('a card carries its lot count, up to three lot rows and the rest as more_co
     assert.equal(card.more_count, 2, 'more_count does not account for the lots left out')
     assert.deepEqual(
       card.lots.map((lot) => lot.reference),
-      [`Lot ${order.number}-A`, `Lot ${order.number}-B`, `Lot ${order.number}-C`],
+      [`${order.number}-A`, `${order.number}-B`, `${order.number}-C`],
       'the lot rows are not the first three by seat'
     )
     assert.equal(card.lots[0]!.form, 'Scrap', 'a declared lot is not named Scrap')
@@ -158,6 +158,61 @@ test('estimated_value is the pricing expression over the lots, never a stored nu
       Math.abs(list.items[0]!.estimated_value - expected) < EXACT,
       `estimated_value ${list.items[0]!.estimated_value} != hand-computed ${expected}`
     )
+  })
+})
+
+test('each lot row carries its fine troy oz and its value, priced the way the card total is', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const owner = await aUser(c)
+    const product = await aProduct(c, { metal_id: 'Gold', content: 1 })
+    const order = await anOrder(c, owner, { direction: 'purchase' })
+      .withLines(
+        { metal_id: 'Gold', content: 2, premium: 1, quantity: 1 },
+        {
+          metal_id: product.metal_id,
+          bullion_id: product.id,
+          content: product.content,
+          premium: 0.8,
+          quantity: 3,
+        },
+        { metal_id: 'Gold', content: 0.5, premium: null, quantity: 1 }
+      )
+      .withSpots({ bid: BID })
+    await lockSpots(c, order.id)
+
+    const card = (await orders.list({ user_id: owner.id }, c)).items[0]!
+    const coins = card.lots.find((lot) => lot.product_name != null)
+    const scrap = card.lots.find((lot) => lot.product_name == null && lot.fine_oz === 2)
+    const unpriced = card.lots.find((lot) => lot.product_name == null && lot.fine_oz !== 2)
+    assert.ok(coins && scrap && unpriced, JSON.stringify(card.lots))
+
+    assert.ok(Math.abs(scrap!.value! - 2 * 1 * BID) < EXACT, `scrap value ${scrap!.value}`)
+    assert.equal(coins!.fine_oz, 3, 'a catalogue lot counts its quantity')
+    assert.ok(Math.abs(coins!.value! - 1 * 0.8 * BID * 3) < EXACT, `coin value ${coins!.value}`)
+    assert.equal(unpriced!.fine_oz, 0.5)
+    assert.equal(unpriced!.value, null, 'a lot with no premium has no value rather than $0')
+    assert.ok(
+      Math.abs(scrap!.value! + coins!.value! - card.estimated_value) < EXACT,
+      'the lot values do not add up to the card estimate'
+    )
+  })
+})
+
+test('a lot with no spot to price it has no value, not $0, and adds nothing to the estimate', async () => {
+  await inRollback(async (c: PoolClient) => {
+    await c.query(`INSERT INTO metals.metals (id) VALUES ('Rhodium')`)
+    const owner = await aUser(c)
+    await anOrder(c, owner, { direction: 'purchase' }).withLines({
+      metal_id: 'Rhodium',
+      content: 1,
+      premium: 1,
+      quantity: 1,
+    })
+
+    const card = (await orders.list({ user_id: owner.id }, c)).items[0]!
+    assert.equal(card.lots[0]!.fine_oz, 1)
+    assert.equal(card.lots[0]!.value, null, 'an unpriced lot read as a number')
+    assert.equal(card.estimated_value, 0)
   })
 })
 

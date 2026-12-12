@@ -180,8 +180,8 @@ export const summary: LeadSummary = {
 export const activity: ActivityEntry[] = [
   {
     at: ago(12 * MINUTE),
-    kind: 'lead_created',
-    label: 'New lead',
+    kind: 'created',
+    label: 'Created',
     actor_id: '00000000-0000-4000-8000-0000000000b1',
     actor_name: 'Pedro Gonzalez',
     subject_kind: 'lead',
@@ -199,6 +199,28 @@ export const activity: ActivityEntry[] = [
     subject_id: LEAD_B,
     subject_name: 'Richard Meyer',
     summary: 'Richard Meyer was contacted',
+  },
+  {
+    at: ago(5 * HOUR),
+    kind: 'note',
+    label: 'Note',
+    actor_id: null,
+    actor_name: 'System',
+    subject_kind: 'lead',
+    subject_id: LEAD_B,
+    subject_name: 'Richard Meyer',
+    summary: 'Note added',
+  },
+  {
+    at: ago(6 * HOUR),
+    kind: 'email',
+    label: 'Email',
+    actor_id: null,
+    actor_name: 'System',
+    subject_kind: 'lead',
+    subject_id: LEAD_B,
+    subject_name: 'Richard Meyer',
+    summary: 'Email sent: Your quote',
   },
 ]
 
@@ -321,8 +343,8 @@ export const itemImages: EstimateItemImageView[] = [
 export const timeline: LeadTimeline[] = [
   {
     at: '2026-09-10T01:12:00.000Z',
-    kind: 'estimate',
-    label: 'Estimate',
+    kind: 'estimate_item',
+    label: 'Estimate line',
     actor_id: USER_JACOB,
     actor_name: 'Jacob Johnson',
     summary: 'Added estimate',
@@ -336,6 +358,15 @@ export const timeline: LeadTimeline[] = [
     actor_name: 'Jacob Johnson',
     summary: 'Outgoing call · no answer',
     detail: null,
+  },
+  {
+    at: '2026-09-10T16:00:00.000Z',
+    kind: 'email',
+    label: 'Email',
+    actor_id: null,
+    actor_name: 'System',
+    summary: 'Email sent',
+    detail: 'Your quote',
   },
 ]
 

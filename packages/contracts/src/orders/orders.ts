@@ -73,6 +73,8 @@ export const OrderCardLot = z
     reference: z.string(),
     form: z.string(),
     destination: z.string().nullable(),
+    fine_oz: Lot.shape.content,
+    value: z.number().nullable(),
   })
 export type OrderCardLot = z.infer<typeof OrderCardLot>
 

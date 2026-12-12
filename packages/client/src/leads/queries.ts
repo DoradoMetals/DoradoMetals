@@ -210,12 +210,13 @@ export function useLeadNotes(leadId: string, options: { enabled?: boolean } = {}
 }
 
 export function useLeadActivity(
-  page: { limit?: number | null } = {},
+  page: { limit?: number | null; days?: number | null } = {},
   options: { enabled?: boolean } = {}
 ) {
   return useQuery<ActivityEntry[]>({
     queryKey: keys.leads.activity(page),
     enabled: options.enabled ?? true,
+    placeholderData: (previous) => previous,
     queryFn: () => apiRequest<ActivityEntry[]>('GET', '/activity', undefined, page),
   })
 }

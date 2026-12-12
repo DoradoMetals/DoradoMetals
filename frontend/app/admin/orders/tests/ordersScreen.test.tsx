@@ -5,8 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { OrdersScreen } from '../_components'
 import { ID_A, ID_B, desktop, item, stubApi, type Routes } from './fixtures'
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/admin/orders',
   useSearchParams: () => new URLSearchParams(),
 }))
@@ -85,6 +87,26 @@ afterEach(() => {
 })
 
 describe('the orders screen', () => {
+  test('a click on a card body opens the order; a click on its lot row does not', async () => {
+    push.mockClear()
+    stubApi(routes())
+    mount()
+    const name = (await screen.findAllByText('Marguerite Whitfield'))[0]!
+    const card = name.closest('article') as HTMLElement
+    fireEvent.click(within(card).getByText('14K Gold'), { detail: 1 })
+    expect(push).not.toHaveBeenCalled()
+    fireEvent.click(within(card).getByText('PO-2481'), { detail: 1 })
+    expect(push).toHaveBeenCalledWith(`/admin/orders/${ID_A}`)
+  })
+
+  test('a lot line shows the server fine oz and value, formatted', async () => {
+    stubApi(routes())
+    mount()
+    await screen.findByText('PO-2481')
+    expect(screen.getAllByText('2.823 toz')).toHaveLength(2)
+    expect(screen.getAllByText('$11,516.57')).toHaveLength(2)
+  })
+
   test('renders the frame and one card per order with the server estimate', async () => {
     stubApi(routes())
     mount()
@@ -232,7 +254,7 @@ describe('the orders screen', () => {
     fireEvent.click(boxes[1])
     const bar = await screen.findByRole('region', { name: 'Selection' })
     expect(await within(bar).findByText('2 orders selected · 10 lots')).toBeTruthy()
-    expect(within(bar).getByText('$15,532.70 est. · 6.18 oz fine gold')).toBeTruthy()
+    expect(within(bar).getByText('$15,532.70 est. · 6.18 toz fine gold')).toBeTruthy()
     expect(within(bar).getByText('Batch into')).toBeTruthy()
   })
 

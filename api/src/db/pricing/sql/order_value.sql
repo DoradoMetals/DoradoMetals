@@ -9,17 +9,16 @@
 -- direction-aware spot (bid for a purchase, ask for a sale; the order's own
 -- frozen row once it is locked, the live feed until then), the same per-unit
 -- multiplication for a catalogue line - so a card and the order's own quote
--- cannot print different money.
+-- cannot print different money. A lot with no content, premium or spot is
+-- NULL here as it is in lot_value.sql, and the sum skips it.
 (SELECT COALESCE(sum(
-          CASE WHEN li.content IS NULL OR li.premium IS NULL THEN 0
+          CASE WHEN li.content IS NULL OR li.premium IS NULL THEN NULL
                ELSE li.content * li.premium
-                    * COALESCE(
-                        CASE WHEN o.direction = 'sale'
-                             THEN CASE WHEN o.spots_locked THEN COALESCE(eos.ask, esp.ask)
-                                       ELSE esp.ask END
-                             ELSE CASE WHEN o.spots_locked THEN COALESCE(eos.bid, esp.bid)
-                                       ELSE esp.bid END END,
-                        0)
+                    * CASE WHEN o.direction = 'sale'
+                           THEN CASE WHEN o.spots_locked THEN COALESCE(eos.ask, esp.ask)
+                                     ELSE esp.ask END
+                           ELSE CASE WHEN o.spots_locked THEN COALESCE(eos.bid, esp.bid)
+                                     ELSE esp.bid END END
                     * CASE WHEN li.bullion_id IS NULL THEN 1 ELSE li.quantity END
           END), 0)
    FROM orders.lots eol

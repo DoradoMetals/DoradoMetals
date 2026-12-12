@@ -36,7 +36,7 @@ function bar(list: SelectionAction[], layout: 'desktop' | 'mobile' = 'desktop') 
     <SelectionActions
       layout={layout}
       summary="2 orders selected · 10 lots"
-      totals="$15,532.70 est. · 6.18 oz fine gold"
+      totals="$15,532.70 est. · 6.18 toz fine gold"
       actions={list}
       onDismiss={() => {}}
     />
@@ -47,7 +47,7 @@ describe('SelectionActions', () => {
   it('All enabled (1035:21970) shows summary, totals, both actions and buttons', async () => {
     const { container, getByText, getByRole } = bar(actions())
     expect(getByText('2 orders selected · 10 lots')).toBeTruthy()
-    expect(getByText('$15,532.70 est. · 6.18 oz fine gold')).toBeTruthy()
+    expect(getByText('$15,532.70 est. · 6.18 toz fine gold')).toBeTruthy()
     expect(getByText('Batch into')).toBeTruthy()
     expect(getByText('Send to')).toBeTruthy()
     expect((getByRole('button', { name: 'Batch' }) as HTMLButtonElement).disabled).toBe(false)

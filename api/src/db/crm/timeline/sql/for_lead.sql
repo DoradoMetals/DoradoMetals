@@ -23,7 +23,9 @@
 --
 -- The ACTOR is read from the audit columns of whichever table holds the fact.
 -- media.emails carries none, so an email's actor is nobody - true, and better
--- than attributing it to whoever last edited the lead.
+-- than attributing it to whoever last edited the lead. Nobody is named
+-- "System" here, not in a screen; actor_id stays NULL. A real actor with no
+-- name reads as their email.
 WITH l AS (
   SELECT id, name, number, created_at, updated_at,
          created_by_id, updated_by_id, assigned_to_id,
@@ -130,7 +132,8 @@ SELECT to_char(f.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at,
        f.kind,
        k.label,
        f.actor_id,
-       u.name AS actor_name,
+       CASE WHEN f.actor_id IS NULL THEN 'System'
+            ELSE coalesce(u.name, u.email) END AS actor_name,
        f.summary,
        f.detail
   FROM facts f

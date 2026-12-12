@@ -142,7 +142,7 @@ test('the lead timeline reads its actor from the audit columns', async () => {
   )
 })
 
-test('an email with no audit columns has no actor rather than a borrowed one', async () => {
+test('an email with no audit columns has no actor rather than a borrowed one, and reads System', async () => {
   await inRollback(async (client) => {
     const tag = aTag()
     const email = `${tag}@dorado.test`
@@ -156,7 +156,20 @@ test('an email with no audit columns has no actor rather than a borrowed one', a
     const rows = await repo.forLead(lead.id, client)
     const sent = rows.find((r) => r.kind === 'email')
     assert.equal(sent?.actor_id, null)
-    assert.equal(sent?.actor_name, null)
+    assert.equal(sent?.actor_name, 'System')
+  })
+})
+
+test('a lead timeline actor with no name reads as their email, never System', async () => {
+  await inRollback(async (client) => {
+    const nameless = await aUser(client)
+    await client.query(`UPDATE auth.users SET name = NULL WHERE id = $1`, [nameless.id])
+    await client.query(`SELECT set_config('app.actor_id', $1, true)`, [nameless.id])
+    const lead = await aLead(client, { phone: '5125557777' })
+
+    const created = (await repo.forLead(lead.id, client)).find((r) => r.kind === 'created')
+    assert.equal(created?.actor_id, nameless.id)
+    assert.equal(created?.actor_name, nameless.email)
   })
 })
 

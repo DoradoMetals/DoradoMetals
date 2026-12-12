@@ -255,6 +255,35 @@ describe('lead reads', () => {
     expect(paramsOf(url).get('limit')).toBe('20')
   })
 
+  it('reads the activity feed over its window in days', async () => {
+    const fetchMock = respond([])
+    vi.stubGlobal('fetch', fetchMock)
+    const result = renderHook(() => useLeadActivity({ days: 30 }), {
+      wrapper: wrapperFor(newClient()),
+    })
+    await waitFor(() => expect(result.result.current.isSuccess).toBe(true))
+    const { url } = callOf(fetchMock)
+    expect(pathOf(url)).toBe('/activity')
+    expect(paramsOf(url).get('days')).toBe('30')
+  })
+
+  it('keeps the previous activity rows while a wider window loads', async () => {
+    const rows = [{ kind: 'note' }]
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(rows), { status: 200 }))
+      .mockReturnValueOnce(new Promise(() => {}))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = renderHook(({ days }) => useLeadActivity({ days }), {
+      wrapper: wrapperFor(newClient()),
+      initialProps: { days: 7 },
+    })
+    await waitFor(() => expect(result.result.current.data).toEqual(rows))
+    result.rerender({ days: 30 })
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(result.result.current.data).toEqual(rows)
+  })
+
   it('stays idle with no id, no number or no leads to price', () => {
     const fetchMock = respond([])
     vi.stubGlobal('fetch', fetchMock)

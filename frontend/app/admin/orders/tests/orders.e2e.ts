@@ -8,7 +8,7 @@ type ListItem = { id: string; reference: string; actions: { name: string }[] }
 type ListBody = { counts: { orders: number; unassigned_lots: number }; items: ListItem[] }
 
 const isList = (response: Response) =>
-  response.request().method() === 'GET' && /\/orders\?/.test(response.url())
+  response.request().method() === 'GET' && /\/api\/orders\?/.test(response.url())
 
 const isSelection = (response: Response) => /\/pricing\/selection\?/.test(response.url())
 
@@ -34,7 +34,11 @@ for (const size of SIZES) {
       await expect(page.getByRole('heading', { name: 'Orders & Lots' })).toBeVisible({
         timeout: 30_000,
       })
-      await expect(page.getByRole('tab', { name: 'Orders' })).toBeVisible()
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Admin' })
+          .getByRole('link', { name: 'Orders', exact: true })
+      ).toBeVisible()
       await expect(page.getByRole('button', { name: 'Purchases' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Sales' })).toBeVisible()
       await expect(page.getByRole('radio', { name: 'Cancelled' })).toBeAttached()
@@ -48,9 +52,16 @@ for (const size of SIZES) {
           new RegExp(`/admin/orders/${body.items[0].id}$`)
         )
       }
-      await expect(
-        page.getByText(`${body.counts.orders} order${body.counts.orders === 1 ? '' : 's'}`).first()
-      ).toBeVisible()
+      await expect(page.getByText(`${body.counts.orders} matching`).first()).toBeVisible()
+    })
+
+    test('a click on a card body opens the order', async ({ page }) => {
+      const body = await openList(page)
+      test.skip(body.items.length === 0, 'no order on the list to open')
+      const card = page.locator('article').first()
+      await expect(card).toBeVisible({ timeout: 30_000 })
+      await card.locator('footer').click()
+      await expect(page).toHaveURL(new RegExp(`/admin/orders/${body.items[0].id}$`))
     })
 
     test('defaults to In progress, shows pagination and keeps the choice in the URL', async ({

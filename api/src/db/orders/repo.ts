@@ -3,7 +3,7 @@ import { buildUpdate } from '#shared/db/patch.ts'
 import { expression, sqlFrom } from '#shared/db/sql.ts'
 import { ARRIVED } from '#db/fulfillments/repo.ts'
 import { LOT_POSITION } from '#db/inventory/lots/repo.ts'
-import { ORDER_VALUE } from '#db/pricing/repo.ts'
+import { LOT_FINE_OZ, LOT_VALUE, ORDER_VALUE } from '#db/pricing/repo.ts'
 import type {
   AbandonedSale,
   Direction,
@@ -51,6 +51,8 @@ const LIST_SQL = sql('list')
   .replaceAll('/*__order_state__*/', ORDER_STATE)
   .replaceAll('/*__lot_position__*/', LOT_POSITION)
   .replaceAll('/*__order_estimated_value__*/', ORDER_VALUE)
+  .replaceAll('/*__lot_fine_oz__*/', LOT_FINE_OZ)
+  .replaceAll('/*__lot_value__*/', LOT_VALUE)
   .replaceAll('/*__order_completed_at__*/', COMPLETED_AT.replace('/*__state__*/', 'p.state'))
   .replaceAll(
     '/*__order_action_facts__*/',

@@ -1,8 +1,8 @@
 export const WEIGHT_UNITS = [
-  { value: 'troy_oz', label: 'Troy ounce', short: 'ozt' },
-  { value: 'g', label: 'Gram', short: 'g' },
-  { value: 'dwt', label: 'Pennyweight', short: 'dwt' },
-  { value: 'lb', label: 'Pound', short: 'lb' },
+  { value: 'troy_oz', label: 'Troy Oz', short: 'toz' },
+  { value: 'g', label: 'Grams', short: 'g' },
+  { value: 'dwt', label: 'DWT', short: 'dwt' },
+  { value: 'lb', label: 'LBs', short: 'lb' },
 ]
 
 export const DEFAULT_UNIT = 'g'

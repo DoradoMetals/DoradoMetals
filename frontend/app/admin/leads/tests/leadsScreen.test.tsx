@@ -531,7 +531,76 @@ describe('the activity feed', () => {
     expect(within(feed).getByText('Pedro Gonzalez · 12m ago')).toBeTruthy()
     expect(within(feed).getByText('Richard Meyer was contacted')).toBeTruthy()
     expect(within(feed).getByText('Dana Whitfield · 4h ago')).toBeTruthy()
-    expect(within(feed).getByText('PG')).toBeTruthy()
+  })
+
+  test('a row with no actor reads System, never null', async () => {
+    stubApi(routes())
+    mount()
+    const feed = await screen.findByTestId('lead-activity')
+    expect(await within(feed).findByText('System · 5h ago')).toBeTruthy()
+    expect(within(feed).queryByText(/null/)).toBeNull()
+  })
+
+  test('every row draws the icon of its kind, never a ? fallback', async () => {
+    stubApi(routes())
+    mount()
+    const feed = await screen.findByTestId('lead-activity')
+    await within(feed).findByText('Note added')
+    const rows = within(feed).getAllByRole('listitem')
+    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual([
+      'created',
+      'contacted',
+      'note',
+      'email',
+    ])
+    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull()
+    expect(within(feed).queryByText('?')).toBeNull()
+  })
+
+  test('a row draws its kind glyph (645:145) even with no actor: an email reads Mail and System', async () => {
+    stubApi(routes())
+    mount()
+    const feed = await screen.findByTestId('lead-activity')
+    await within(feed).findByText('Email sent: Your quote')
+    const glyph = (kind: string) =>
+      feed.querySelector(`li[data-kind="${kind}"] svg`)?.getAttribute('class') ?? ''
+    expect(glyph('email')).toContain('lucide-mail')
+    expect(glyph('note')).toContain('lucide-file')
+    expect(glyph('contacted')).toContain('lucide-phone')
+    expect(within(feed).getByText('System · 6h ago')).toBeTruthy()
+  })
+
+  test('the feed asks for the last 7 days, and View more widens the window', async () => {
+    const user = userEvent.setup()
+    const calls = stubApi(routes())
+    mount()
+    const feed = await screen.findByTestId('lead-activity')
+    expect(within(feed).getByText('Last 7 days')).toBeTruthy()
+    const reads = () => calls.filter((call) => call.url.pathname.endsWith('/activity'))
+    await waitFor(() => expect(reads().at(-1)?.url.searchParams.get('days')).toBe('7'))
+    await user.click(within(feed).getByRole('button', { name: 'View more' }))
+    await waitFor(() => expect(reads().at(-1)?.url.searchParams.get('days')).toBe('30'))
+    expect(within(feed).getByText('Last 30 days')).toBeTruthy()
+  })
+
+  test('the limit grows with the window, and the rows stay while the wider read is in flight', async () => {
+    const user = userEvent.setup()
+    const calls = stubApi(
+      routes({
+        'GET /activity': (url: URL) =>
+          url.searchParams.get('days') === '30' ? pending() : activity,
+      })
+    )
+    mount()
+    const feed = await screen.findByTestId('lead-activity')
+    await within(feed).findByText('Note added')
+    const reads = () => calls.filter((call) => call.url.pathname.endsWith('/activity'))
+    expect(reads().at(-1)?.url.searchParams.get('limit')).toBe('50')
+    await user.click(within(feed).getByRole('button', { name: 'View more' }))
+    await waitFor(() => expect(reads().at(-1)?.url.searchParams.get('days')).toBe('30'))
+    expect(reads().at(-1)?.url.searchParams.get('limit')).toBe('150')
+    expect(within(feed).getByText('Note added')).toBeTruthy()
+    expect(within(feed).queryByRole('status', { name: 'Loading activity' })).toBeNull()
   })
 })
 

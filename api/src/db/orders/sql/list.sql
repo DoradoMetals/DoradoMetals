@@ -7,11 +7,12 @@
 -- page of them, because `6 orders - 18 unassigned lots` is a statement about
 -- the filter, not about the page.
 --
--- Four expressions are substituted rather than written here, so the chip, the
+-- Six expressions are substituted rather than written here, so the chip, the
 -- badge, the position and the money cannot disagree with the single order
 -- view: the order state and the order reference from db/orders/sql, the lot
--- position from db/inventory/lots/sql, and the estimated value from
--- db/pricing/sql - ruling 75, only pricing prices.
+-- position from db/inventory/lots/sql, and the estimated value, each lot's
+-- fine troy ounces and each lot's value from db/pricing/sql - ruling 75, only
+-- pricing prices.
 --
 -- `sort` is a row of orders.list_sorts (ruling 116). A row names a field and a
 -- way, never a fragment of SQL: `rank` is the named field's own number
@@ -136,24 +137,28 @@ SELECT jsonb_build_object(
                               (SELECT jsonb_agg(
                                         jsonb_build_object(
                                           'lot_id', top.lot_id,
-                                          'reference', 'Lot ' || o.number || '-' || chr(64 + top.seat::int),
+                                          'reference', o.number || '-' || chr(64 + top.seat::int),
                                           'product_name', top.product_name,
                                           'form', top.form,
                                           'weight', COALESCE(top.post_melt, top.pre_melt),
                                           'unit', top.unit,
                                           'purity', top.purity,
-                                          'destination', top.destination)
+                                          'destination', top.destination,
+                                          'fine_oz', top.fine_oz,
+                                          'value', top.value)
                                         ORDER BY top.seat ASC)
                                  FROM (
                                    SELECT ol.lot_id,
                                           row_number() OVER (ORDER BY ol.created_at ASC, ol.id ASC) AS seat,
                                           b.name AS product_name,
                                           COALESCE(b.type, 'Scrap') AS form,
-                                          li2.post_melt, li2.pre_melt, li2.unit, li2.purity,
+                                          li.post_melt, li.pre_melt, li.unit, li.purity,
+                                          /*__lot_fine_oz__*/ AS fine_oz,
+                                          /*__lot_value__*/ AS value,
                                           dest.reference AS destination
                                      FROM orders.lots ol
-                                     JOIN inventory.lots li2 ON li2.id = ol.lot_id
-                                     LEFT JOIN products.bullion b ON b.id = li2.bullion_id
+                                     JOIN inventory.lots li ON li.id = ol.lot_id
+                                     LEFT JOIN products.bullion b ON b.id = li.bullion_id
                                      LEFT JOIN LATERAL (
                                             SELECT d.reference
                                               FROM (

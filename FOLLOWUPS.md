@@ -180,6 +180,7 @@ Twelve questions, each with a recommendation already written into the doc:
 
 ## 6. Other queued work
 
+- **The activity kind to icon map lives in `frontend/app/admin/leads/_lib/activity.ts` until `@dorado/icons` has the action icon map (ruling 166).** It lists the twelve `crm.timeline_kinds` keys; the Leads activity feed and the lead Timeline card both read it. Move it into the shared map when that lands (people-orders-fixes lane, 2026-12-12).
 - **A partial unique index on live lead phones** (`leads.leads (phone) WHERE archived_at IS NULL`), after a production count of duplicate live phones and with phone normalisation (one stored form, so `+15125550307` and `5125550307` match). Until then the create path serialises on `pg_advisory_xact_lock(hashtext(phone))` and refuses a phone a live lead holds, matching exact text (leads-port lane, 2026-10-19).
 - **The lead Documents card's named kinds** (Rates Sheet, Quote Guide, Sell Form, Assay Results) wait on Jacob: `named_kinds.sql` lists the rate sheet only, the one kind that exists today (leads-port lane, 2026-10-19).
 - **Drop the `created_by` / `updated_by` TEXT columns** once the `audit_stamp`

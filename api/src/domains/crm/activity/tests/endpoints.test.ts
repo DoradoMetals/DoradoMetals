@@ -75,6 +75,22 @@ test('the limit is honoured and a silly one is refused', async () => {
   )
 })
 
+test('days widens the window and a silly one is refused', async () => {
+  await inPinnedTransaction(
+    async () => {
+      await asAdmin(async () => {
+        const wide = await request(app).get('/api/activity?days=30')
+        assert.equal(wide.status, 200, JSON.stringify(wide.body))
+
+        assert.equal((await request(app).get('/api/activity?days=0')).status, 400)
+        assert.equal((await request(app).get('/api/activity?days=5000')).status, 400)
+        assert.equal((await request(app).get('/api/activity?days=week')).status, 400)
+      })
+    },
+    { actor: TEST_ACTOR.id }
+  )
+})
+
 test('an employee_id that is not a uuid is refused, and an unknown query key too', async () => {
   await inPinnedTransaction(
     async () => {

@@ -24,8 +24,8 @@ describe('rate band drafts', () => {
 
   test('a change cell reads as the band and its rate, the side with no band as a dash', () => {
     const band = { min_qty: 20, max_qty: 50, unit: 'troy_oz', scrap_pct: 0.94, bullion_pct: 0.985 }
-    expect(bandCell(band, 'bullion', unitShort)).toBe('20–50 ozt · 98.5%')
-    expect(bandCell({ ...band, max_qty: null }, 'scrap', unitShort)).toBe('20+ ozt · 94%')
+    expect(bandCell(band, 'bullion', unitShort)).toBe('20–50 toz · 98.5%')
+    expect(bandCell({ ...band, max_qty: null }, 'scrap', unitShort)).toBe('20+ toz · 94%')
     expect(bandCell(null, 'scrap', unitShort)).toBe('—')
   })
 

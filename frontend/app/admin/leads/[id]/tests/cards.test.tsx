@@ -418,6 +418,22 @@ describe('the Timeline card', () => {
     expect(within(tl).getByText('Jacob Johnson')).toBeTruthy()
   })
 
+  test('a row with no actor reads System, and every kind draws its own icon', async () => {
+    stubApi(leadRoutes())
+    mountLead()
+    await ready()
+    const tl = card('timeline')
+    expect(await within(tl).findByText('System · Your quote')).toBeTruthy()
+    expect(within(tl).queryByText(/Dorado/)).toBeNull()
+    const rows = within(tl).getAllByRole('listitem')
+    expect(rows.map((row) => row.getAttribute('data-kind'))).toEqual([
+      'estimate_item',
+      'call',
+      'email',
+    ])
+    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull()
+  })
+
   test('Empty: no events says so', async () => {
     stubApi(leadRoutes({ [`GET /leads/${LEAD_A}/timeline`]: [] }))
     mountLead()

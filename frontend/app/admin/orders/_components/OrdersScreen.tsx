@@ -37,9 +37,9 @@ import {
   chooseState,
   formatEstimate,
   formatFineOz,
-  formatPurity,
+  formatLotValue,
   formatTotal,
-  formatWeight,
+  formatToz,
   pluralize,
   requestStates,
   sharedByAll,
@@ -250,12 +250,13 @@ export function OrdersScreen() {
           customer={item.customer?.name ?? '—'}
           state={item.state}
           href={`${protectedRoutes.adminOrders.path}/${item.id}`}
+          onOpen={() => router.push(`${protectedRoutes.adminOrders.path}/${item.id}`)}
           lots={item.lots.map((lot) => ({
             id: lot.lot_id,
             name: lot.product_name ?? lot.form,
             reference: lot.reference,
-            weight: formatWeight(lot.weight, lot.unit),
-            purity: formatPurity(lot.purity),
+            fineOz: formatToz(lot.fine_oz),
+            value: formatLotValue(lot.value),
             position: lot.destination ? `on ${lot.destination}` : undefined,
           }))}
           moreCount={item.more_count}

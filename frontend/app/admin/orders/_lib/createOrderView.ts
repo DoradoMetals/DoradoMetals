@@ -33,10 +33,10 @@ export const KIND_LABEL: Record<OrderKind, string> = {
 export const METALS = ['Gold', 'Silver', 'Platinum', 'Palladium']
 
 export const UNITS = [
-  { value: 'g', label: 'g' },
-  { value: 't oz', label: 't oz' },
-  { value: 'dwt', label: 'dwt' },
-  { value: 'lb', label: 'lb' },
+  { value: 'g', label: 'Grams' },
+  { value: 't oz', label: 'Troy Oz' },
+  { value: 'dwt', label: 'DWT' },
+  { value: 'lb', label: 'LBs' },
 ]
 
 export const PURITIES = [
@@ -86,7 +86,7 @@ const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-dig
 
 export const formatTime = (iso: string): string => clock.format(new Date(iso))
 
-export const formatOz = (oz: number): string => `${oz.toFixed(3)} t oz fine`
+export const formatOz = (oz: number): string => `${oz.toFixed(3)} toz fine`
 
 export const lotsWord = (count: number): string => `${count} ${count === 1 ? 'lot' : 'lots'}`
 
