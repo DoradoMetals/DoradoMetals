@@ -686,6 +686,13 @@ Detail in `docs/waves/auth-passwordless.md`.
 - [ ] `@dorado/client` leads module rebuilt; `frontend/app/admin/leads` and `leads/[id]` per docs/waves/frontend-conventions.md.
 - [ ] Assignment reads depend on the roles lane (migrations 296-298).
 
+## State 2026-12-12 (resumed after a seven-week pause)
+
+- dev on GitHub = gate 39: the six staging punch-list items of docs/waves/staging-fixes-2026-12-12.md are on UAT (pricing trend lines, source health with providerless sources hidden, data-aware ranges and the formatted tooltip, admin-only activity, nFusion IPv4 with a retry; People activity kinds and System actor with a 7-day window; the order card with the name headline, whole-card link and the lot id | toz | value row; ruling 173 "toz").
+- Waits on Jacob: "delete" or "hide" for Kitco and LBMA (hidden now); Library publish (unit suffix "toz", the 48 Selection bar copies, the focus-ring fields, earlier items); Orders, Inventory and Fulfillment publishes; the roles "go"; the four lot screens and the Inventory restores from the Oct 9 loss (docs/design/audit-2026-12-12 note in audit-2026-10-20.md); the ruling 172 pass on Pricing, Inventory, Media, Fulfillment; the ask series on the spot chart.
+- Figma: handoff `docs/design/handoff-figma-2026-10-19.md` section 14 plus today's log entries under "2026-12-12" in orders-, pricing-, people-, library-comments-log.md.
+- Interim kind-to-icon map in `frontend/app/admin/leads/_lib/activity.ts` until `@dorado/icons` carries the registry map (ruling 166).
+
 ## Paused 2026-10-20 night
 
 - dev on GitHub = `24bdc4e3` (gate 36). No code lane running. Scratch test databases as listed below.
