@@ -28,6 +28,7 @@ import { SpotAdjustmentChange } from './adjustment_history.js'
 import { SpotAdjustmentMode, SpotAdjustmentRead } from './adjustments.js'
 import { SpotSource } from './sources.js'
 import { SpotSourceEvent } from './source_events.js'
+import { SpotCandleSpan } from './candles.js'
 
 export const SpotState = z.enum(['live', 'stale', 'frozen'])
 export type SpotState = z.infer<typeof SpotState>
@@ -101,10 +102,11 @@ export const MetalSpot = SpotTicker.extend({
   follows_default: z.boolean(),
   mode: SpotAdjustmentMode.nullable(),
   adjustment: SpotAdjustmentRead.nullable(),
+  ranges: z.array(SpotCandleSpan),
 })
 export type MetalSpot = z.infer<typeof MetalSpot>
 
-export const SpotActivityKind = z.enum(['lock', 'unlock', 'adjustment', 'source'])
+export const SpotActivityKind = z.enum(['lock', 'unlock', 'adjustment', 'source', 'rate'])
 export type SpotActivityKind = z.infer<typeof SpotActivityKind>
 
 export const SpotActivity = z

@@ -71,6 +71,7 @@ export const keys = {
     board: () => ['spots', 'board'] as const,
     stream: () => ['spots', 'stream'] as const,
     ticker: () => ['spots', 'ticker'] as const,
+    sparkline: () => ['spots', 'sparkline'] as const,
     sources: () => ['spots', 'sources'] as const,
     metal: (metalId: string) => ['spots', 'metal', metalId] as const,
     activity: (metalId: string, days: number) => ['spots', 'activity', metalId, days] as const,

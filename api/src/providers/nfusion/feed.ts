@@ -6,6 +6,7 @@ export const SOURCE_ID = 'nfusion'
 export async function fetchQuotes(): Promise<SpotPatch[]> {
   const response = await axios.get(process.env.SPOT_API_URL as string, {
     headers: { Accept: 'application/json', 'User-Agent': 'DoradoMetalsExchange/1.0' },
+    family: 4,
   })
 
   const quotes: SpotPatch[] = []

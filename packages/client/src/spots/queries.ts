@@ -21,6 +21,7 @@ import type {
   SpotSettingsPatch,
   SpotSourcePatch,
   SpotSourceRead,
+  SpotSparkline,
   SpotTickerRow,
 } from '@dorado/contracts'
 
@@ -126,6 +127,14 @@ export function useSpotCandles(
         undefined,
         { range, source }
       ),
+  })
+}
+
+export function useSpotSparklines(options: { enabled?: boolean } = {}) {
+  return useQuery<SpotSparkline[]>({
+    queryKey: keys.spots.sparkline(),
+    enabled: options.enabled ?? true,
+    queryFn: () => apiRequest<SpotSparkline[]>('GET', '/spots/sparkline'),
   })
 }
 

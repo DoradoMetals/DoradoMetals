@@ -1,8 +1,11 @@
--- The metal page Activity: the metal's lock events, its adjustment and
--- active-source changes, and the events of the feeds it reads (its own
--- source, its override and the default), merged and newest first over the
--- last $2 days. Every row has the same columns; the ones a kind does not
--- carry are NULL. `event` is the label, derived here and never stored.
+-- The metal page Activity: admin actions only. The metal's lock events, its
+-- adjustment and active-source changes, its rate changes, and an admin turning
+-- a feed it reads (its own source, its override and the default) on or off or
+-- making it the default, merged and newest first over the last $2 days. Feed
+-- polls - a first tick, a failure, a recovery - stay in spots.source_events
+-- for audit and are not listed. Every row has the same columns; the ones a
+-- kind does not carry are NULL. `event` is the label, derived here and never
+-- stored.
 WITH metal AS (
   SELECT r.metal_id, r.source_id FROM spots.resolved r WHERE r.metal_id = $1
 ),
@@ -61,10 +64,7 @@ SELECT ev.*
     UNION ALL
     SELECT e.id,
            'source',
-           CASE e.kind WHEN 'tick_ok' THEN 'feed started'
-                       WHEN 'tick_failed' THEN 'feed failed'
-                       WHEN 'recovered' THEN 'feed recovered'
-                       WHEN 'enabled' THEN 'source turned on'
+           CASE e.kind WHEN 'enabled' THEN 'source turned on'
                        WHEN 'disabled' THEN 'source turned off'
                        ELSE 'made the default source' END,
            e.created_at,
@@ -80,6 +80,25 @@ SELECT ev.*
            e.detail
       FROM spots.source_events e
      WHERE e.source_id IN (SELECT id FROM feeds)
+       AND e.kind IN ('enabled', 'disabled', 'made_default')
        AND e.created_at >= (SELECT at FROM since)
+    UNION ALL
+    SELECT h.id,
+           'rate',
+           'rate changed',
+           h.changed_at,
+           h.actor_id,
+           NULL::uuid,
+           NULL::text,
+           NULL::text,
+           h.field,
+           h.old_value,
+           h.new_value,
+           NULL::numeric,
+           NULL::numeric,
+           NULL::text
+      FROM rates.rate_history h
+     WHERE h.metal_id = $1
+       AND h.changed_at >= (SELECT at FROM since)
   ) ev
  ORDER BY ev.at DESC, ev.id ASC

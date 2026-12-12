@@ -8,9 +8,16 @@ import {
   useSpotCandles,
   useSpotLocks,
   useSpotSources,
+  useSpotSparklines,
   useSpotStream,
 } from '@dorado/client'
-import type { SpotCandleRange, SpotLockStatusFilter, SpotSourceRead } from '@dorado/contracts'
+import type {
+  SpotCandleRange,
+  SpotCandleSpan,
+  SpotLockStatusFilter,
+  SpotSourceRead,
+  SpotSparklinePoint,
+} from '@dorado/contracts'
 
 import { rangeWindow } from '../_lib'
 
@@ -37,24 +44,21 @@ export function useLocks(filters: {
   return useSpotLocks(filters)
 }
 
-export function useSparkline(metalId: string) {
-  const candles = useSpotCandles(metalId, '1D').data ?? []
-  const now = Date.now()
-  const x = candles.map((candle) => Date.parse(candle.bucket_start))
-  return {
-    data: candles.map((candle) => candle.close),
-    domain: { x, min: x[0] ?? now, max: now },
-  }
+const NO_POINTS: SpotSparklinePoint[] = []
+
+export function useSparkline(metalId: string): SpotSparklinePoint[] {
+  const lines = useSpotSparklines().data
+  return lines?.find((line) => line.metal_id === metalId)?.points ?? NO_POINTS
 }
 
-export function useHistory(metalId: string, range: SpotCandleRange) {
+export function useHistory(metalId: string, range: SpotCandleRange, spans: SpotCandleSpan[]) {
   const query = useSpotCandles(metalId, range)
   const candles = query.data ?? []
   return {
     closes: candles.map((candle) => candle.close),
     domain: rangeWindow(
       range,
-      Date.now(),
+      spans.find((span) => span.range === range),
       candles.map((candle) => candle.bucket_start)
     ),
     isLoading: query.isLoading,

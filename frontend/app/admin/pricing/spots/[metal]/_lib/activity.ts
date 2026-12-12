@@ -13,6 +13,10 @@ export function activityTitle(entry: SpotActivity, sources: SpotSourceRead[]): s
       .filter(Boolean)
       .join(' ')
   }
+  if (entry.kind === 'rate') {
+    const field = (entry.field ?? '').replace(/_pct$/, '')
+    return `${capitalize(entry.event)}: ${field} ${entry.old_value ?? '—'} to ${entry.new_value ?? '—'}`
+  }
   const to = entry.new_value ? ` to ${entry.new_value}` : ''
   const on = entry.source_id ? ` on ${sourceName(sources, entry.source_id)}` : ''
   return `${capitalize(entry.event)}${to}${on}`
@@ -20,7 +24,7 @@ export function activityTitle(entry: SpotActivity, sources: SpotSourceRead[]): s
 
 export const RANGE_TITLES = {
   '1D': 'today',
-  '1W': 'this week',
+  '1W': 'last 7 days',
   '1M': 'this month',
   '1Y': 'this year',
 }

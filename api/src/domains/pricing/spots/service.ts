@@ -13,6 +13,7 @@ import * as current from '#db/spots/current/repo.ts'
 import * as candles from '#db/spots/candles/repo.ts'
 import * as ticks from '#db/spots/ticks/repo.ts'
 import * as stream from '#pricing/spots/stream.ts'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { reportError } from '#shared/observability/report.ts'
 import { observe } from '#shared/observe.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
@@ -39,6 +40,7 @@ import type {
   SpotSettingsPatch,
   SpotSourcePatch,
   SpotSourceRead,
+  SpotSparkline,
 } from '@dorado/contracts'
 
 export async function getSpotPrices(executor?: Executor): Promise<SpotPrice[]> {
@@ -52,6 +54,12 @@ export async function ticker(): Promise<SpotTickerRow[]> {
 export async function board(): Promise<SpotBoard> {
   return await spots.board()
 }
+
+export const SPARKLINE_POINTS = 48
+
+export const RETRY_BACKOFF_MS = 250
+
+const PROVIDED_SOURCES = [nfusion.SOURCE_ID]
 
 function clientFor(source_id: string): typeof nfusion.fetchQuotes | undefined {
   return source_id === nfusion.SOURCE_ID ? nfusion.fetchQuotes : undefined
@@ -68,12 +76,25 @@ function reportUnstamped(source_id: string, stamped: boolean, written: number): 
   })
 }
 
+async function fetchWithRetry(
+  source_id: string,
+  fetchQuotes: typeof nfusion.fetchQuotes,
+  retryDelayMs: number
+) {
+  const what = `pricing.spots.fetchQuotes.${source_id}`
+  const first = await observe(what, fetchQuotes)
+  if (first.ok) return first
+  await sleep(retryDelayMs)
+  return await observe(what, fetchQuotes)
+}
+
 async function pollSource(
   source_id: string,
-  fetchQuotes: typeof nfusion.fetchQuotes
+  fetchQuotes: typeof nfusion.fetchQuotes,
+  retryDelayMs: number
 ): Promise<number> {
   const polled = await sources.stampAttempt(source_id)
-  const polledQuotes = await observe(`pricing.spots.fetchQuotes.${source_id}`, fetchQuotes)
+  const polledQuotes = await fetchWithRetry(source_id, fetchQuotes, retryDelayMs)
   if (!polledQuotes.ok) {
     reportUnstamped(
       source_id,
@@ -101,12 +122,12 @@ async function pollSource(
   return written
 }
 
-export async function updateSpotPrices(): Promise<number> {
+export async function updateSpotPrices(retryDelayMs: number = RETRY_BACKOFF_MS): Promise<number> {
   let written = 0
-  for (const source of await sources.list()) {
+  for (const source of await sources.list(null)) {
     const fetchQuotes = clientFor(source.id)
     if (!source.enabled || !fetchQuotes) continue
-    written += await pollSource(source.id, fetchQuotes)
+    written += await pollSource(source.id, fetchQuotes, retryDelayMs)
   }
   stream.publish(await board())
   return written
@@ -123,6 +144,10 @@ export async function candlesFor(metal_id: string, query: SpotCandleQuery): Prom
   return await candles.list(metal_id, source_id, query.range)
 }
 
+export async function sparklines(): Promise<SpotSparkline[]> {
+  return await candles.sparklines(SPARKLINE_POINTS)
+}
+
 export async function pruneHistory(): Promise<void> {
   await withTransaction(async (tx) => {
     await ticks.addPartitions(tx)
@@ -131,13 +156,13 @@ export async function pruneHistory(): Promise<void> {
   })
 }
 
-export async function refresh(): Promise<SpotBoard> {
-  await updateSpotPrices()
+export async function refresh(retryDelayMs: number = RETRY_BACKOFF_MS): Promise<SpotBoard> {
+  await updateSpotPrices(retryDelayMs)
   return await board()
 }
 
 export async function listSources(): Promise<SpotSourceRead[]> {
-  return await sources.list()
+  return await sources.list(PROVIDED_SOURCES)
 }
 
 export async function updateSource(id: string, patch: SpotSourcePatch): Promise<SpotSourceRead> {

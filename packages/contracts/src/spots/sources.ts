@@ -30,8 +30,12 @@ import { Metal } from '../metals/metals.js'
 export const SpotStatus = z.enum(['Live', 'Standby', 'Off'])
 export type SpotStatus = z.infer<typeof SpotStatus>
 
+export const SpotSourceHealth = z.enum(['Live', 'Degraded', 'Down', 'Off'])
+export type SpotSourceHealth = z.infer<typeof SpotSourceHealth>
+
 export const SpotSourceRead = SpotSource.extend({
   status: SpotStatus,
+  health: SpotSourceHealth,
   metal_ids: z.array(Metal.shape.id),
 })
 export type SpotSourceRead = z.infer<typeof SpotSourceRead>

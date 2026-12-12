@@ -56,6 +56,10 @@ export const metalCandles = asyncHandler(async (req, res) => {
   res.status(200).json(await spotService.candlesFor(param(req, 'metal_id'), filter))
 })
 
+export const listSparklines = asyncHandler(async (_req, res) => {
+  res.status(200).json(await spotService.sparklines())
+})
+
 export const refreshSpots = asyncHandler(async (_req, res) => {
   res.status(200).json(await spotService.refresh())
 })

@@ -9,6 +9,7 @@ import {
   listAdjustments,
   listLocks,
   listSources,
+  listSparklines,
   listSpots,
   listTicker,
   metalActivity,
@@ -45,6 +46,7 @@ router.delete('/adjustments/:metal_id', requireAdmin, cancelAdjustment)
 router.post('/freeze', requireAdmin, freezeAll)
 router.post('/refresh', requireAdmin, refreshSpots)
 router.get('/ticker', listTicker)
+router.get('/sparkline', requireAdmin, listSparklines)
 router.get('/stream', streamSpots)
 router.get('/', listSpots)
 

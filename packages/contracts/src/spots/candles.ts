@@ -42,3 +42,18 @@ export const SpotCandleQuery = z.object({
   range: SpotCandleRange.default('1D'),
 })
 export type SpotCandleQuery = z.infer<typeof SpotCandleQuery>
+
+export const SpotSparklinePoint = SpotCandleRow.pick({ bucket_start: true, close: true })
+export type SpotSparklinePoint = z.infer<typeof SpotSparklinePoint>
+
+export const SpotSparkline = SpotCandleRow.pick({ metal_id: true }).extend({
+  points: z.array(SpotSparklinePoint),
+})
+export type SpotSparkline = z.infer<typeof SpotSparkline>
+
+export const SpotCandleSpan = z.object({ range: SpotCandleRange }).extend({
+  has_data: z.boolean(),
+  first_at: SpotCandleRow.shape.bucket_start.nullable(),
+  last_at: SpotCandleRow.shape.bucket_start.nullable(),
+})
+export type SpotCandleSpan = z.infer<typeof SpotCandleSpan>
