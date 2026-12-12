@@ -233,3 +233,13 @@ Snapshot: tools/people/snapshots/leads-page-pre-new-lead-assign-2026-10-19.json 
 - Row restore (ruling 172 clause: every table feature keeps Row Desktop+Mobile): Desktop variants re-added as components 635:6774 (Leads Row 625:17406, 1028 wide) and 635:7125 (Customers Row 625:1208, 1376 wide), each holding a clone of the screen's configured Library Table Row (I502:3885;56:46 and I206:6883;564:18917;56:46) as an exposed nested instance; old desktop-only text props not re-created (their layers were the deleted local row); judgement stated in the reply. Fresh 2x renders checked.
 - Image bubbles: Library fix (see library log); lead thread samples follow on the Library publish. Reply in 1972288177.
 - Documents card rows: Library Paperwork Row fix (see library log); lead/customer cards follow on publish. Reply in 1972288177.
+
+## 2026-12-12
+
+- Page check after the pause: 48 pages, matches handoff section 14; no version since 2026-10-20 21:26Z. Customers has no Activity page (its Timeline Row 197:6861 already has a Kind icon swap); the Activity feed lives on Leads / Activity 628:22542.
+- Item 5 (staging punch list). Snapshot tools/people/snapshots/leads-activity-page-pre-2026-12-12.json; deletion list deletion-list-2026-12-12.json (Avatar 6:38 only).
+  - Item 6:37 became set Item 645:145 with axis Kind: Note 6:37 (id kept), Call 645:103, Text 645:109, Email 645:115, Estimate 645:121, Assignment 645:127, Status change 645:133, System 645:139. Leading Avatar replaced by a "Kind icon" frame cloned from the Timeline Row (20 px, 16 px glyph) with the registry glyph (Icons 36:2): sticky-note, phone, message-square, mail, calculator, clipboard-list, circle-dot, cog. Property keys are now Event#645:0, Meta#645:1. Delta +68 as predicted.
+  - Feed 207:4792: Title row (Activity | Last 7 days) 645:641 desktop, 645:649 mobile; Footer with Library Link "View more" 645:648 desktop (new, with hairline), 645:651 mobile (the existing "View more activity" link, relabelled). Description notes the default window.
+  - Feed items: kinds set from each event; new-lead events read "System · <time>"; "last week" became "6 days ago" (inside the window); 360:2931 became a Note and 360:2943 an Estimate so every kind shows.
+  - Fresh 2x renders checked: 645:145, 178:3341, 207:4791.
+  - Root comment 2044922332 on 645:145 (NEW pin; asks whether the Timeline rows follow the same glyphs).

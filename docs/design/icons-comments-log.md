@@ -15,3 +15,8 @@ Pages: Lucide Icons 7:2 (1748 components), Action Icons Docs 36:2 (Jacob's page 
 
 ## 2026-10-20 (sixth worker)
 - People 1974097388 (customer actions): rows added after Archive in 39:32: Adjust credit wallet 45:43, Link bank account landmark 45:55, Request SMS consent message-square-check 45:67, Add note sticky-note 45:79, Ban ban Danger 45:91. Used in updated: New / Add, Text, More / Row actions, Edit, Restore, Archive (Customer Header and Customer Actions Menu). Table now Head + 46 rows. Fresh 2x render checked.
+
+## 2026-12-12
+
+- Page check after the pause: 3 pages (Lucide Icons, Action Icons Docs, Brand Logos), unchanged since 2026-10-20.
+- Registry 39:28 / Rows 39:32: four rows added for the People activity feed kinds (cloned from Row · Call): Row · Note 52:43 (sticky-note), Row · Estimate 52:56 (calculator), Row · Status change 52:69 (circle-dot), Row · System 52:82 (cog). Used-in on Call 39:442, Text 39:454, Email 39:466 and Assign 39:118 now names the activity feed Item. Rows 42 -> 46. Fresh 2x renders checked. Root comment 2044922334 on 52:43 (NEW pin).
