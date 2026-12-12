@@ -472,3 +472,9 @@ Note: Jacob's four `Party=Customer` instances carry NO badge at all, so they fol
   - Fresh 2x REST renders checked: 1392:8098, 618:4497, 620:5115, 917:13214, 1412:4702, 620:5789.
   - Replies 2044921302 (on 1976469287), 2044921308 (on 1976471066); root comment 2044921309 on 1392:8098 (NEW pin; asks keep or fold the old Card set).
   - Seen, not touched: the Sales screen 620:5789 header shows "Bullion" tabs and "14 Karat" chips (override damage from an earlier Library publish).
+- Fold (coordinator relay 2026-12-12: "fold it"). Snapshot tools/orders/snapshots/old-card-instances-pre-fold-2026-12-12.json; 618:4776 added to deletion-list-2026-12-12.json with proof. It was published as "Order Card"; a full REST read of the other 11 files found 0 references to its set or variant keys.
+  - 11 instances re-pointed in place (same parent, index, 332 width) to Card 1392:8098 Selected=false / Desktop / State=Default (Purchase 671:28446 x8, Sale 671:28494 x3); swap, resetOverrides, then each card's order, customer, summary, date, lots (name, lot, state, content, amount, position) and More label re-applied. Instance counts: old 11 -> 0, new 16 -> 27. No new State variant needed.
+  - Status mapping (old payment + fulfillment badges -> Order State): PO-2495 Awaiting Receipt; PO-2493, PO-2479 In Transit; PO-2486 Awaiting Finalize; PO-2461, PO-2454, PO-2448, PO-2440 Completed; SO-1112, SO-1104 Awaiting Payment; SO-1115 Preparing. Four-lot cards show three lots and "+N more" (N includes the old "+2 more").
+  - 618:4776 deleted: zero-instance check inside the script, tripwire -293 nodes, -1 set, -4 components as predicted.
+  - Fresh 2x renders checked: 634:12216 (Refiners), 634:13094 (Completed), 620:5888 (Sales).
+  - Reply 2044922825 on root 2044921309.
