@@ -605,3 +605,49 @@ Seventh worker, paused on Jacob's word. Detail: each <file>-comments-log.md, "20
 1. Inventory: rebuild the 4 missing lot screens. Lock ounces becomes frames from the snapshot. Refiner lot needs the Details overrides (4) and Worth overrides (12) from the snapshot.
 2. Inventory ruling 172: Rows/Table/Select become Lots table (Row with Desktop+Mobile, Head, Toolbar), Lot select, and so on. Then the twin merges, tidy, reply on 1974368387, and log.
 3. Media and Fulfillment ruling 172, then the Admin, Auth, Payments and Locations check, each with a reply and a log entry.
+
+## 15. 2026-12-12
+
+Ninth worker, after the seven-week pause. Detail: each <file>-comments-log.md, "2026-12-12". Staging punch list: docs/waves/staging-fixes-2026-12-12.md. All six code items are merged and on UAT.
+
+### 15.1 Pause check
+- Page structure in all 12 files matches section 14. During the pause, only Orders (Jacob, 2026-10-22, plus an autosave) and Inventory (autosave 2026-10-22) changed.
+- Found on the way: Lot Tile 618:4497 and More Tile 618:4498 had no page (off-canvas mains). The Sales screen 620:5789 header shows "Bullion" tabs and "14 Karat" chips (old override damage; not touched).
+
+### 15.2 Orders (root comment 2044921309; replies 2044921302, 2044921308, 2044922825, 2044924398)
+- Card 1392:8098: customer name is the headline and the order number is the muted line under it, in every variant. A State axis was added with Hover 1412:4702 (fill surface/highest; there is no card-hover token). Annotation: the whole card opens the order; the lots area and the checkbox are not part of the hit target.
+- Lot Tile 618:4497 moved onto the Cards page 1386:17. It is now Photo | Body (Label: name, plus the position on Assigned | Figures: lot id, content to three decimals "1.429 toz", amount, justified between). New properties: Content#1412:0 and Amount#1412:3.
+- Fold: the old Card 618:4776 (published as "Order Card"; 0 references in the other 11 files) is deleted. Before that, its 11 cards on Refiners 634:12204, Completed 634:13082 and Sales 620:5789 were re-pointed to 1392:8098 and their data re-applied. The payment and fulfillment badge pair became Order State.
+- Deletion list: tools/orders/snapshots/deletion-list-2026-12-12.json (12 entries: 618:4776, the Unassigned Meta 952:23709 and 10 Order Link instances). Snapshots are beside it.
+
+### 15.3 Pricing (root comment 2044921893; reply 2044922913)
+- Sources: Row 411:175 is a set with State Live / Degraded / Down / Off (feed health Badge). The Card 30:3429 sample lists only nFusion; the Kitco and LBMA rows are deleted (list in tools/pricing/snapshots).
+- Metal detail: Chart 413:1982 = Range=All 413:1526 and Range=Partial 413:1772 (1M and 1Y chips Disabled). It wraps the Library Chart / Line and draws one bid line with no legend.
+- Tooltip 413:1518: date with no year in the current year (ruling 129), then one line per series.
+- Both Gold screens (306:3859, 328:4486) use the Chart; the mobile one hides the tooltip.
+
+### 15.4 People and Icons (comments 2044922332, 2044922334)
+- Item 645:145 has a Kind axis (Note, Call, Text, Email, Estimate, Assignment, Status change, System), each with its registry glyph in place of the avatar. The actor reads "System" when no person is set.
+- Feed 207:4792: "Last 7 days" in the title row, and a "View more" footer (desktop 645:648, mobile 645:651).
+- Icons registry rows: Note 52:43, Estimate 52:56, Status change 52:69, System 52:82.
+
+### 15.5 Unit "toz" (ruling 173; detail in library-comments-log.md)
+- Before: "toz" 920, "t oz" 623, "ozt" 155, "oz fine" 139 (plus 32 "t oz fine"). Every local text and override is now "toz" / "toz fine". "Troy Oz" / "Troy Ounces" stay as labels.
+- Waits on the Library publish: 480 "t oz" copies of the Input suffix (Admin 1, Auth 21, Fulfillment 2, Inventory 47, Locations 6, Orders 146, Payments 16, People 221, Pricing 20) and 48 "oz fine" copies of the Selection bar Totals content (Orders 8, People 39, Inventory 1). No overrides were added on them.
+
+### 15.6 Publishes Jacob owes
+- Library: section 14.3 list, plus the "toz" Input suffix and the Selection bar Totals text.
+- Orders: Card 1392:8098 changes, Lot Tile, and the removed Order Card. Pricing: Row, Chart, Tooltip. People: Item and Feed. Icons: the four new rows. Inventory and Fulfillment: first publish (section 14).
+
+### 15.7 Open (carried from section 14, plus today)
+- Section 14.5 items 1 to 3 are not started: Inventory lot screens (Lock ounces, Refiner lot), Inventory ruling 172 and twin merges, Media and Fulfillment ruling 172, and the Admin / Auth / Payments / Locations check.
+- Section 14.3 waits on Jacob: still open.
+- New today:
+  - Kitco and LBMA delete-or-hide (Global Default 217:944, metal Source picker 313:4059 and an Adjustments row still name them).
+  - Should the customer Timeline rows use the eight activity glyphs?
+  - A surface/card-hover token?
+  - The Sales screen header override damage.
+
+### 15.8 Exact next step
+1. After the Library publish: accept the update in every file, recount "t oz" / "oz fine" by REST (target 0), and re-render the Hover states (protocol).
+2. Then section 14.5 step 1 (Inventory lot screens).
