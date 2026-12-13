@@ -913,6 +913,13 @@ file named at the top of this file.
   "toz fine" for fine content); the weight unit lookup keeps its label
   "Troy Oz" where a unit is named, never abbreviated as "t oz" or "ozt".
   Code formatters match. Source: orchestrator, under ruling 154.
+- **174 — Cards that share a row share its height.** Cards laid out on one
+  row stretch to the tallest card in the row, content top-aligned, even when
+  one carries little. Cards stacked in a column, or on different rows, size
+  to their content; nothing gets a fixed height. In code the row container
+  is a grid or flex row with the default stretch, never `items-start`; in
+  Figma the cards in a row are "Fill container" tall. Jacob, 2026-12-13
+  (Spots page: Adjustments, Global Default and Sources).
 
 ## Numbering
 

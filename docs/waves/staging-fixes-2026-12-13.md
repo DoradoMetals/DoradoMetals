@@ -47,6 +47,12 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      bottom (the rows the list had, minus the metal name; "No adjustments
      yet" when empty).
 
+4. **Cards in a row share its height (ruling 174).** The Spots page's
+   Adjustments / Global Default / Sources row, and any other row of cards on
+   the pricing screens: the two grids in `SpotsScreen.tsx` set `items-start`,
+   which is what makes them content-sized; drop it. Figma: the cards in the
+   row are "Fill container" tall.
+
 ## Also seen
 
 - The refiner order draft screen has no breadcrumb either; orders, leads
