@@ -192,13 +192,6 @@ export function rangeWindow(
   }
 }
 
-export function sparklineSeries(points: SpotSparklinePoint[]): {
-  data: number[]
-  domain: { x: number[]; min: number; max: number }
-} {
-  const x = points.map((point) => Date.parse(point.bucket_start))
-  return {
-    data: points.map((point) => point.close),
-    domain: { x, min: x[0] ?? 0, max: x[x.length - 1] ?? 0 },
-  }
+export function sparklineSeries(points: SpotSparklinePoint[]): number[] {
+  return points.map((point) => point.close)
 }

@@ -244,7 +244,8 @@ test('an admin reads the sources with their derived status and patches one', asy
         assert.equal(missing.status, 404, 'patching a feed that does not exist was accepted')
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 
@@ -277,7 +278,8 @@ test('an admin sets an adjustment, reads it back in adjust mode, logs it and cle
         assert.equal(again.status, 404)
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 
@@ -321,7 +323,8 @@ test('an admin can run the feed once from the API', async () => {
         assert.equal(Number(gold.last_bid).toFixed(2), '2344.56')
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 
@@ -341,7 +344,8 @@ test('an admin reads the settings row and can patch the stale threshold', async 
         assert.equal(patched.body.stale_after_seconds, before.body.stale_after_seconds + 5)
       })
     },
-    { actor: TEST_ACTOR.id, lock: LOCKS.SPOTS_SETTINGS }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.SPOTS_SETTINGS] }
   )
 })
 
@@ -423,7 +427,8 @@ test('an admin reads a metal, points it at a source, back to the default, and re
         assert.equal((await request(app).get('/api/spots/metals/Unobtainium')).status, 404)
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 
@@ -447,7 +452,8 @@ test('an admin freezes everything, sees it on the board, and cancels one metal',
         assert.notEqual(gold.body.state, 'frozen')
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 
@@ -514,7 +520,8 @@ test('an admin makes another source the default in one PATCH', async () => {
         assert.equal(refused.status, 422)
       })
     },
-    { actor: TEST_ACTOR.id }
+    // service.test.ts's locks: a sources row lock vs add_tick_partitions' lock on spots.sources
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
 })
 

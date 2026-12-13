@@ -24,6 +24,7 @@ import {
   formatChartStamp,
   rangeWindow,
   sourceHealthBadge,
+  sparklineSeries,
 } from '../_lib'
 
 const spot: SpotTicker = {
@@ -77,13 +78,30 @@ describe('the spot card trend line', () => {
     )
     const line = screen.getByTestId('sparkline')
     expect(JSON.parse(line.dataset.points ?? '')).toEqual([1990, 1995.5, 2000])
-    const x = [
-      Date.parse('2026-12-12T13:00:00Z'),
-      Date.parse('2026-12-12T13:30:00Z'),
-      Date.parse('2026-12-12T14:00:00Z'),
-    ]
-    expect(JSON.parse(line.dataset.x ?? '')).toEqual(x)
-    expect(JSON.parse(line.dataset.span ?? '')).toEqual([x[0], x[2]])
+    expect(line.dataset.x).toBeUndefined()
+    expect(line.dataset.span).toBe(JSON.stringify([null, null]))
+  })
+
+  test('sparklineSeries returns the closes in order and nothing else', () => {
+    const series = sparklineSeries([
+      { bucket_start: '2026-12-11T21:00:00Z', close: 5 },
+      { bucket_start: '2026-12-13T23:10:00Z', close: 7.5 },
+    ])
+    expect(series).toEqual([5, 7.5])
+    expect(sparklineSeries([])).toEqual([])
+  })
+
+  test('a 24-point series still renders the sparkline, evenly spaced by index', () => {
+    const points = Array.from({ length: 24 }, (_, i) => ({
+      bucket_start: new Date(Date.parse('2026-12-13T23:00:00Z') + i * 60000).toISOString(),
+      close: 2000 + i,
+    }))
+    render(
+      <SpotCard spot={spot} sparkline={points} footer="now" href="/admin/pricing/spots/Gold" />
+    )
+    const line = screen.getByTestId('sparkline')
+    expect(JSON.parse(line.dataset.points ?? '')).toHaveLength(24)
+    expect(line.dataset.x).toBeUndefined()
   })
 })
 
