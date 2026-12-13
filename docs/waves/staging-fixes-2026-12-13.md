@@ -31,6 +31,17 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      mirrors the identity block row for row: breadcrumb on the eyebrow row,
      the two amounts on the title baseline with "Bid" / "Ask" as inline
      micro prefixes, the change lines on the reference row.
+   - Third layout, after "don't love this either": the figures leave the
+     right column. "Gold" stays the headline and, on the same line, "Bid
+     $2,411.20 +$18.40 (0.76%)" then "Ask $2,412.80 +$18.60 (0.77%)" (micro
+     label, Stat-xs amount, small change), through the Entity Header's
+     identity slot (Quote Layout=Inline). The right column holds only the
+     breadcrumb. Mobile keeps the stacked figures under the hairline.
+   - The reference line reads "nFusion · last updated 14s ago": no "Source"
+     word, "last updated" for "last tick".
+   - The Spots page Order Locks panel defaults to All, not Active (proposal;
+     an empty Active table read as broken on staging where every order from
+     the dump is settled).
    - One Adjustments card, not two: the left "Adjustments" accordion goes;
      the right-hand Adjustment card carries a History section at the
      bottom (the rows the list had, minus the metal name; "No adjustments
