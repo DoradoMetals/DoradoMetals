@@ -26,6 +26,14 @@ The API review of 2026-09-07 raised 63 findings. Four fix lanes are merged and
   still throws out of `place()` on a carrier outage: the order is committed, the
   basket is not cleared and no confirmation goes out.
 
+- **Spot poll lock order (2026-12-13).** The feed poll's row `UPDATE` on
+  `spots.sources` and `spots.add_tick_partitions` (ShareRowExclusiveLock on
+  `spots.sources`, from the tick partition's foreign key) run in two different
+  orders, so two concurrent polls (the timer and an admin `POST /spots/refresh`)
+  can deadlock with 40P01. Seen under the test suite; the tests now serialize
+  behind advisory locks. Production fix: take the partitions step before the
+  sources update, or run it only from the prune sweep.
+
 ## 2. Production day
 
 Rehearsed end to end on a production-shaped copy with zero aborts. Nothing has
