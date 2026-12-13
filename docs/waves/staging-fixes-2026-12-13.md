@@ -37,8 +37,16 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      label, Stat-xs amount, small change), through the Entity Header's
      identity slot (Quote Layout=Inline). The right column holds only the
      breadcrumb. Mobile keeps the stacked figures under the hairline.
+   - Fourth layout, Jacob after the inline render: "put the spot prices back
+     where they were on the right side, stacked in a column with
+     bid/spot/velocity." The right column holds the breadcrumb at the top
+     and, at the bottom, three right-aligned rows: Bid $2,411.20, Spot
+     $2,412.80 (the ask), Velocity +$18.40 (0.76%) (the day's change). The
+     title row is "Gold" again. Mobile keeps Bid left and Ask right-justified
+     under the hairline ("ask should be justified right here").
    - The reference line reads "nFusion · last updated 14s ago": no "Source"
-     word, "last updated" for "last tick".
+     word, "last updated" for "last tick". Under it, the meta line counts the
+     metal's active order locks: "12 active locks".
    - The Spots page Order Locks panel defaults to All, not Active (proposal;
      an empty Active table read as broken on staging where every order from
      the dump is settled).
