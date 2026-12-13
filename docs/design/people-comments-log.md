@@ -243,3 +243,6 @@ Snapshot: tools/people/snapshots/leads-page-pre-new-lead-assign-2026-10-19.json 
   - Feed items: kinds set from each event; new-lead events read "System · <time>"; "last week" became "6 days ago" (inside the window); 360:2931 became a Note and 360:2943 an Estimate so every kind shows.
   - Fresh 2x renders checked: 645:145, 178:3341, 207:4791.
   - Root comment 2044922332 on 645:145 (NEW pin; asks whether the Timeline rows follow the same glyphs).
+
+## 2026-12-13
+- Customer entity Orders card (desktop 195:6191 on 37:2248, mobile 195:6241 on 37:2558): Jacob saw an avatar stack over the "Orders" title; no such node exists in the file (every avatar, hidden node and "D" text checked). Overrides added: trailing "14 orders", spacing/sm right padding on the title row. The three icon buttons are the Orders library set "Orders Card Actions" (Export, Delete disabled until selection, New order); the log says Delete was to be hidden on customer cards. Source fix belongs in the Orders file 1271:28328.

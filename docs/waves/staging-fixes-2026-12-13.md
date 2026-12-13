@@ -53,6 +53,18 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    which is what makes them content-sized; drop it. Figma: the cards in the
    row are "Fill container" tall.
 
+## Documents
+
+5. **Shipment row's TO block right-justified like Payment.** Jacob, from the
+   Sales Invoice: "shipment right side should be justified right just like
+   the payment is." The header details already reached the right edge; the
+   TO block's lines were stacked left while Payment's METHOD column stacks
+   right. Figma: the Shipping component's End · TO frame now aligns right
+   (Sales Invoice and Shipment Manifest follow). Code: `Pair` in
+   `packages/components/src/document/primitives.ts` left-aligns the right
+   `End` block whenever `connector` is on; the right block is always
+   right-aligned, connector or not.
+
 ## Also seen
 
 - The refiner order draft screen has no breadcrumb either; orders, leads
