@@ -26,6 +26,15 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    section (Last tick and Last attempt stay). The Entity Header shows the
    breadcrumb Admin › Pricing › Spots › Metal. Figma: Pricing file, spot
    entity screens, before the code.
+   - Jacob, on the first render: the breadcrumb stays top right; the
+     figures looked like a loose column under it. The right column now
+     mirrors the identity block row for row: breadcrumb on the eyebrow row,
+     the two amounts on the title baseline with "Bid" / "Ask" as inline
+     micro prefixes, the change lines on the reference row.
+   - One Adjustments card, not two: the left "Adjustments" accordion goes;
+     the right-hand Adjustment card carries a History section at the
+     bottom (the rows the list had, minus the metal name; "No adjustments
+     yet" when empty).
 
 ## Also seen
 
