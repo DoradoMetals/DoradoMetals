@@ -73,11 +73,23 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    `End` block whenever `connector` is on; the right block is always
    right-aligned, connector or not.
 
+## Leads
+
+6. **Ten per page.** Jacob: "lets only show 10 per pagination for now."
+   `PAGE_SIZE` in `LeadsScreen.tsx` goes 25 to 10.
+7. **The table matches the Figma layout.** Jacob: "the figma table looks
+   WAY better in terms of layout?" On staging the Name column swallows the
+   width and the other five hug their content at the right edge. The All
+   leads table in the People file (34:2477) spreads its columns the way the
+   design does; the code table takes those proportions (a `DataTable`
+   column-width mode if one is missing, never a per-page hack), desktop and
+   mobile.
+
 ## Also seen
 
-- The refiner order draft screen has no breadcrumb either; orders, leads
-  and the refiner order header do. Fix with item 3 once the Orders file
-  shows it.
+- The refiner order draft screen has no breadcrumb in code; the Orders file
+  now shows Admin › Orders › Refiners › New on both draft screens. Code in
+  the pricing-screens lane with item 3.
 
 ## Lanes
 
