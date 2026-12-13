@@ -1,0 +1,40 @@
+# Staging fixes, 2026-12-13
+
+Jacob, from staging, 2026-12-13 (a Sunday, right after the 23:00 UTC market
+open). Every UI change lands in Figma first (ruling 154); tests first (153).
+
+## Pricing
+
+1. **Trend lines still blank.** Root cause, read on staging: the sparkline
+   SQL took the wall-clock day ending at the newest minute candle and
+   bucketed it into 48 half-hour slots. After a weekend only 23 minutes of
+   candles fell inside that day, so every metal had one point and nothing
+   drew. Decision: the sparkline window is the newest 1440 minute candles
+   on the metal's resolved source (a trading day of candles, not a
+   wall-clock day), downsampled by rank into at most 48 points, the newest
+   candle in each slot. The frontend draws the points evenly spaced by
+   index, not on a time axis, so a Friday-to-Sunday gap does not stretch
+   the line. No candles reads `[]`; one candle reads one point.
+2. **Charts move to TanStack Charts.** `chart.js` and `react-chartjs-2`
+   leave `@dorado/components`; `@tanstack/react-charts` 1.5.0 renders
+   `LineChart`, `AreaChart`, `BarChart`, `DonutChart` and `Sparkline`
+   behind the same props. The five chart test files are the spec and stay
+   as they are; appearance matches the Library Chart components.
+3. **Spot entity screen.** The Spot section (the "price card": Bid and Ask
+   with their changes) is removed; the two figures sit on the right side of
+   the Entity Header, desktop and mobile. The "Using" row leaves the Source
+   section (Last tick and Last attempt stay). The Entity Header shows the
+   breadcrumb Admin › Pricing › Spots › Metal. Figma: Pricing file, spot
+   entity screens, before the code.
+
+## Also seen
+
+- The refiner order draft screen has no breadcrumb either; orders, leads
+  and the refiner order header do. Fix with item 3 once the Orders file
+  shows it.
+
+## Lanes
+
+- `trend-fix`: item 1, then item 3 once the design is accepted.
+- `charts-tanstack`: item 2.
+- Figma worker (Pricing file): item 3.
