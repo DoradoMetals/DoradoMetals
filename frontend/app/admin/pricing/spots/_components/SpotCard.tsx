@@ -81,9 +81,8 @@ export function SpotCard({ spot, sparkline, footer, href }: SpotCardProps) {
           />
         </div>
         <Sparkline
-          data={trend.data}
-          domain={trend.domain}
-          label={`${spot.id} today`}
+          data={trend}
+          label={`${spot.id} trend`}
           direction={spot.direction === 'down' ? 'down' : 'up'}
           className="w-full"
         />
