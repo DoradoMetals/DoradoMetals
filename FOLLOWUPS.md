@@ -154,6 +154,15 @@ the day.
 `ANONYMOUS_SWEEP_SCHEDULE`, `GOOGLE_PLACES_API_KEY` and `TEST_DATABASE_URL` are
 all present and correct.
 
+- **The lane copy of `api/.env` cannot boot the API (2026-12-13).** Boot-time
+  validation (`shared/env/validate.ts`) requires fourteen keys the lane env
+  does not hold: `GOOGLE_PLACES_API_KEY`, the seven `TWILIO_*`, the four
+  `MOOV_*`, `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_TRUIST_ACCESS_TOKEN`.
+  Railway holds them, so staging boots; `pnpm dev` and Playwright on this
+  machine do not until Jacob's checkout env carries them and the lanes copy
+  it. Separately, `server.ts` ran the validator before `#env` loaded the file
+  at all; fixed in the pricing-screens lane.
+
 ## 5. The lots model
 
 `docs/model/lots.md` is a complete written proposal for lots, link tables,

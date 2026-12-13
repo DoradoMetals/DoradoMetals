@@ -246,3 +246,4 @@ Snapshot: tools/people/snapshots/leads-page-pre-new-lead-assign-2026-10-19.json 
 
 ## 2026-12-13
 - Customer entity Orders card (desktop 195:6191 on 37:2248, mobile 195:6241 on 37:2558): Jacob saw an avatar stack over the "Orders" title; no such node exists in the file (every avatar, hidden node and "D" text checked). Overrides added: trailing "14 orders", spacing/sm right padding on the title row. The three icon buttons are the Orders library set "Orders Card Actions" (Export, Delete disabled until selection, New order); the log says Delete was to be hidden on customer cards. Source fix belongs in the Orders file 1271:28328.
+- Proposal · Lead activity (2026-12-13) section 655:3436, right of the Leads screens: 60 Activity rows (Item set 645:145) in the eight groups of docs/waves/lead-activity.md, for Jacob to strike. 18 icon registry gaps listed in the handoff (new lead, merge, follow-ups, consent, appointments, shipping kit, source corrected).
