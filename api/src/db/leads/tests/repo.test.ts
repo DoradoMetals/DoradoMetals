@@ -4,8 +4,9 @@ import { randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import pool from '#pool'
 import { inRollback } from '#shared/testing/rollback.ts'
-import { aLead, contactPreferenceId, leadSourceId } from '#shared/testing/builders/index.ts'
+import { aLead, aUser, contactPreferenceId, leadSourceId } from '#shared/testing/builders/index.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
+import { LOCKS } from '#shared/testing/locks.ts'
 import * as leads from '#db/leads/repo.ts'
 
 beforeAll(async () => {
@@ -265,5 +266,150 @@ test('create carries a location when given and works without one', async () => {
     const placed = await leads.create({ name: 'Placed', city: 'Reno', state: 'NV' }, c)
     assert.equal(placed.city, 'Reno')
     assert.equal(placed.state, 'NV')
+  })
+})
+
+// The export, narrowed to the one lead whose name, phone or email holds
+// `search`: its eight quoted fields, exactly as written. The columns are
+// number, name, phone, email, source, status, assigned_to, created_at.
+async function exportedFields(c: PoolClient, search: string): Promise<string[]> {
+  const csv = await leads.exportCsv({ ...NO_FILTER, search }, null, c)
+  const lines = csv
+    .split('\n')
+    .slice(1)
+    .filter((line) => line !== '')
+  assert.equal(lines.length, 1, `the export held ${lines.length} lines for ${search}`)
+  const fields = lines[0]!.match(/"(?:[^"]|"")*"/g) ?? []
+  assert.equal(fields.length, 8, `the line held ${fields.length} fields`)
+  return fields
+}
+
+const cellOf = (field: string): string => field.slice(1, -1).replaceAll('""', '"')
+
+const NAME = 1
+const PHONE = 2
+const EMAIL = 3
+const SOURCE = 4
+const STATUS = 5
+const ASSIGNED_TO = 6
+const CREATED_AT = 7
+
+test('a lead named =1+1 exports its name with a leading apostrophe', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { name: '=1+1', email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[NAME], `"'=1+1"`)
+  })
+})
+
+for (const [label, name] of [
+  ['a plus sign', '+Alpha'],
+  ['a minus sign', '-Alpha'],
+  ['an at sign', '@Alpha'],
+  ['a tab', '\tAlpha'],
+  ['a carriage return', '\rAlpha'],
+] as const) {
+  test(`a name starting with ${label} exports with a leading apostrophe`, async () => {
+    await inRollback(async (c: PoolClient) => {
+      const tag = randomUUID().slice(0, 8)
+      await aLead(c, { name, email: `${tag}@dorado.test` })
+
+      const fields = await exportedFields(c, tag)
+      assert.equal(cellOf(fields[NAME]!), `'${name}`)
+    })
+  })
+}
+
+test('a phone number of a plus sign and digits exports unchanged', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { phone: '+15125550134', email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[PHONE], '"+15125550134"')
+  })
+})
+
+test('a phone number that starts with a plus sign and holds more than digits gets a leading apostrophe', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { phone: '+1 (512) 555-0134', email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[PHONE], `"'+1 (512) 555-0134"`)
+  })
+})
+
+test('an email and a source label that start with a sign get a leading apostrophe', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO leads.sources (key, label, sort_order) VALUES ($1, '@here', 99) RETURNING id`,
+      [`test-${tag}`]
+    )
+    await aLead(c, { name: `Export ${tag}`, email: '=x@y.example', source_id: rows[0]!.id })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[EMAIL], `"'=x@y.example"`)
+    assert.equal(fields[SOURCE], `"'@here"`)
+  })
+})
+
+test('an assigned-to name that starts with a sign gets a leading apostrophe', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      const tag = randomUUID().slice(0, 8)
+      const owner = await aUser(c, { name: '-Pat Doe' })
+      await aLead(c, { email: `${tag}@dorado.test`, assigned_to_id: owner.id })
+
+      const fields = await exportedFields(c, tag)
+      assert.equal(fields[ASSIGNED_TO], `"'-Pat Doe"`)
+    },
+    { lock: LOCKS.USERS }
+  )
+})
+
+test('a name with a hyphen or an equals sign inside it exports unchanged', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const first = randomUUID().slice(0, 8)
+    const second = randomUUID().slice(0, 8)
+    await aLead(c, { name: 'Smith-Jones', email: `${first}@dorado.test` })
+    await aLead(c, { name: 'a=b', email: `${second}@dorado.test` })
+
+    assert.equal((await exportedFields(c, first))[NAME], '"Smith-Jones"')
+    assert.equal((await exportedFields(c, second))[NAME], '"a=b"')
+  })
+})
+
+test('a quote inside a name is doubled', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { name: 'say "hi"', email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[NAME], '"say ""hi"""')
+  })
+})
+
+test('a quote inside a name that gets the leading apostrophe is doubled', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { name: '=say "hi"', email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[NAME], `"'=say ""hi"""`)
+  })
+})
+
+test('the status and created_at cells are written as the database gives them', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const tag = randomUUID().slice(0, 8)
+    await aLead(c, { name: `Plain ${tag}`, email: `${tag}@dorado.test` })
+
+    const fields = await exportedFields(c, tag)
+    assert.equal(fields[STATUS], '"New"')
+    assert.match(cellOf(fields[CREATED_AT]!), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   })
 })

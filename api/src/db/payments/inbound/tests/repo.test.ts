@@ -124,7 +124,146 @@ test('a matched row leaves the unmatched list', async () => {
         unmatched.some((r) => r.id === row.id),
         false
       )
-      assert.equal((await inbound.candidates(order, null, c)).some((r) => r.id === row.id), false)
+      assert.equal(
+        (await inbound.candidates(order, null, c)).some((r) => r.id === row.id),
+        false
+      )
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+async function rungOf(c: PoolClient, order: string, wire_id: string): Promise<string | undefined> {
+  const candidates = await inbound.candidates(order, null, c)
+  return candidates.find((row) => row.id === wire_id)?.rung
+}
+
+test('a customer named with a percent sign never ranks a wire as heuristic', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: '%' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-pct', 500.25, 'ACH', 'ACME LLC'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a percent sign between letters of a customer name matches only a percent sign', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: 'A%E' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-pct-inside', 500.25, 'ACH', 'ACME LLC'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('an empty customer name never ranks a wire as heuristic', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: '' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-blank', 500.25, 'ACH', 'ABC TRADING'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a two-character customer name inside the wire name never ranks heuristic', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: 'ab' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-short', 500.25, 'ACH', 'ABC TRADING'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a customer name of two characters between spaces never ranks heuristic', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: '  ab  ' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(
+        movement('txn-padded-short', 500.25, 'ACH', 'ABC TRADING'),
+        c
+      )
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a three-character customer name inside the wire name ranks heuristic', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: 'Acm' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-three', 500.25, 'ACH', 'ACME LLC'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'heuristic')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('an underscore in a customer name matches only an underscore', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: 'A_ME' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-under', 500.25, 'ACH', 'ACME LLC'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a customer name inside the wire name ranks heuristic inside fifty cents and manual outside', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: 'Acme' })
+      const [order] = await aSale(c, user.id, 500)
+      const inside = await inbound.create(movement('txn-acme-in', 500.25, 'ACH', 'ACME LLC'), c)
+      const outside = await inbound.create(movement('txn-acme-out', 501.5, 'ACH', 'ACME LLC'), c)
+      assert.ok(inside && outside)
+
+      assert.equal(await rungOf(c, order, inside.id), 'heuristic')
+      assert.equal(await rungOf(c, order, outside.id), 'manual')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('spaces around a customer name are ignored when it is looked for in the wire name', async () => {
+  await inRollback(
+    async (c) => {
+      const user = await aUser(c, { name: '  Acme  ' })
+      const [order] = await aSale(c, user.id, 500)
+      const wire = await inbound.create(movement('txn-padded', 500.25, 'ACH', 'ACME LLC'), c)
+      assert.ok(wire)
+
+      assert.equal(await rungOf(c, order, wire.id), 'heuristic')
     },
     { lock: LOCKS.ORDERS }
   )
