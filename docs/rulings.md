@@ -929,6 +929,14 @@ file named at the top of this file.
   like that that might have many states well documented for past and future
   features."
 
+- **176 — A breadcrumb mirrors the URL path.** One crumb per path segment,
+  in order, and nothing else. A tab, chip or filter that does not change the
+  path adds no crumb (`/admin/orders?direction=sale` reads Admin › Orders,
+  never Admin › Orders › Sales). A crumb links to its own path; the last one
+  is the page and does not link. If a level should be a crumb, it becomes a
+  route first. Jacob, 2026-12-13 (Orders list): "Breadcrumb should match the
+  url."
+
 ## Numbering
 
 Every number from 1 to 157 has an entry, plus 26b and 26c. Two rulings carry the

@@ -44,6 +44,14 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      $2,412.80 (the ask), Velocity +$18.40 (0.76%) (the day's change). The
      title row is "Gold" again. Mobile keeps Bid left and Ask right-justified
      under the hairline ("ask should be justified right here").
+   - Fifth layout, Jacob from staging: "Not quite. It should just look like
+     how the mobile one does, with it underneath the breadcrumb, bid and ask
+     left and right aligned. Literally that same styling tbh. Same as it is
+     on the Spots cards in the main screen." Desktop takes the mobile Quote:
+     one row under the breadcrumb, Bid at the left and Ask at the right, the
+     same labels, type and change lines as the Spot Metal Card. No
+     Bid / Spot / Velocity column, no "Spot" or "Velocity" words. One Quote
+     component serves the card, the mobile header and the desktop header.
    - The reference line reads "nFusion · last updated 14s ago": no "Source"
      word, "last updated" for "last tick". Under it, the meta line counts the
      metal's active order locks: "12 active locks".
@@ -94,6 +102,76 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    four options beside the Leads stat tiles (People `34:2477`), from Library
    chart components where one fits. An option that needs data the summary does
    not return (a history per channel) says so. Jacob picks one; then the code.
+
+   - Jacob, after the pixel-width build: "I don't know if we should be
+     doing fixed px columns like that." The column model changes before the
+     lane merges: a column is **fit** (as wide as its widest value, never
+     clipped: Status, Estimated value, Created, the checkbox) or **fill**
+     (shares the spare width by weight, has a minimum, clips with an
+     ellipsis: Name 2, Source 1, Assigned to 1). No pixel width on a text
+     column. In Figma this is Hug and Fill with a min width, which the worker
+     protocol already asks of tables. The lane (`leads-table`, commit
+     4eb4c198, reviewed) holds until the Figma table is redrawn that way.
+
+9. **Spot banners, every state.** `docs/waves/spot-banners.md`. Figma first
+   (two sets on the Pricing Cards page); code after.
+
+10. **New order button looks wrong.** Jacob: "does not look right at all.
+    Audit figma, component, and call site." Read-only audit of the Library
+    Button, `packages/components` Button and `NewOrderButton.tsx` beside the
+    Orders Admin Header; fix in the `orders-header` lane after the report.
+
+11. **Breadcrumbs mirror the URL (ruling 176).** The Orders list reads
+    Admin › Orders (the Purchases / Sales chip is a query parameter, not a
+    path). Every other breadcrumb is checked against its route in the same
+    audit. Figma: the Orders Admin Header, then code.
+
+## Documents, again
+
+12. **"Gold" where "14K Gold" belongs.** Jacob, from a shipment manifest: a
+    26.0 g line at 56.3% reads "Gold"; the 73.0% line reads "18K Gold". The
+    name is the purity label within the label's tolerance
+    (`metals.purity_labels`, migration 176: 14K covers 0.5633 to 0.6033). The
+    line holds 0.563, the band's lower edge rounded to three places, so it
+    misses by 0.0003; 18K at 0.730 lands exactly on its edge and matches.
+    14K is the only karat whose edge rounds the wrong way. Fix: the distance
+    is compared at three decimal places (the precision a purity is entered
+    at) in every statement that names a line from its purity. Tests first.
+    Lane `purity-label`.
+
+## Parked
+
+- **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
+  But lets not mess with it for now." The proposal section stays in the People
+  file untouched. The incoming-call banner moves to the global banners.
+- **Global banners.** A "Banners" page in the Global file
+  (`Z6veQwny6uWfx2qochRU4D`), every banner with every state, the incoming
+  call first. Drawn now; no code.
+
+## Left from the spot screen review
+
+Not fixed in `pricing-screens`; each needs a Library change or Jacob's word.
+The fifth header layout replaces the right-hand column, so 1 and 3 are
+measured again after it.
+
+1. Header height: the animated number (`Amount`, NumberFlow) draws a 36 px
+   line box where Figma has 28 px, so the header's right column was 100 px
+   against 84 px. The fix is in the Library `Amount`, and it moves every
+   screen that shows an animated price.
+2. Right side alignment: `EntityHeader.tsx:110` top-aligns the two halves
+   (`items-start`); the Library Entity Header in Figma bottom-aligns the
+   right half. Changing it moves the actions on the order, lead and refiner
+   headers too.
+3. Reference line: the Pricing header draws it at 12 px; the code header
+   always uses 13 px (the Library's size). One of the two is wrong.
+4. History rows: `RecordTable` pads every row 12 px left and right
+   (`px-sm`); the History list in the Adjustment card is drawn flush with
+   the card's content edge.
+5. Empty price: the dash for a missing price uses `stat-sm`; a real figure
+   in the same place uses `stat-xs`.
+6. Refiners crumb: Admin › Orders › Refiners › New links "Refiners" to
+   `/admin/orders`, because no `/admin/orders/refiners` list route exists.
+   Under ruling 176 the crumb needs the route, or it goes.
 
 ## Also seen
 

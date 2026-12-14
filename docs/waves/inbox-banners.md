@@ -14,6 +14,12 @@ Three parts: the Inbox banners (proposed now, in Figma), the global admin
 banners (later, in the Global file `Z6veQwny6uWfx2qochRU4D`, empty today) and
 the state catalogue (ruling 175). Nothing here is built.
 
+> **Parked, 2026-12-13.** Jacob: "We'll have to try again on the inbox
+> banners. But lets not mess with it for now. That incoming call one should be
+> a global banner though." Section 1 stays as written and nothing is built
+> from it. The incoming call moves to section 2, and section 2 is drawn now
+> on a "Banners" page in the Global file.
+
 ## 1 · Inbox banners (proposal)
 
 A banner is a count over a filter the list can also show. Its action applies
@@ -87,9 +93,12 @@ strike or add.
 | 14 | follow-ups | no table yet |
 | 1 | Twilio call status `ringing` | a live channel to the browser; none exists |
 
-## 2 · Global admin banners (later)
+## 2 · Global admin banners
 
-Not drawn yet. Candidates, for when Jacob opens the work in the Global file:
+Jacob, 2026-12-13: "You can edit the global file, that's why I created it.
+Make a new page for the global banners." Drawn on a "Banners" page in the
+Global file, every banner with every state (ruling 175). No code yet.
+Candidates:
 
 - Incoming call, from any screen.
 - A shipment was delivered for an order you manage.
@@ -99,8 +108,9 @@ Not drawn yet. Candidates, for when Jacob opens the work in the Global file:
 - An inbound package arrived; a refiner settlement arrived.
 - The spot feed is down; a spot lock is about to expire.
 
-Decisions that work will need: the live transport (server-sent events or a
-poll), scoping per employee, sound and do-not-disturb, and where they sit (a
+Decisions that work will need: the live transport (a connection the server
+holds open to each browser tab so it can push an event, by server-sent events
+or a WebSocket; today a screen only learns something when it asks), scoping per employee, sound and do-not-disturb, and where they sit (a
 band under the shell header, or a toast stack).
 
 ## 3 · The state catalogue (ruling 175)
