@@ -63,11 +63,15 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      bottom (the rows the list had, minus the metal name; "No adjustments
      yet" when empty).
 
-4. **Cards in a row share its height (ruling 174).** The Spots page's
-   Adjustments / Global Default / Sources row, and any other row of cards on
-   the pricing screens: the two grids in `SpotsScreen.tsx` set `items-start`,
-   which is what makes them content-sized; drop it. Figma: the cards in the
-   row are "Fill container" tall.
+4. **The Spots card row shares one height (ruling 174, narrowed).** The
+   Spots page's Adjustments / Global Default / Sources row: the two grids in
+   `SpotsScreen.tsx` set `items-start`, which is what makes them
+   content-sized; drop it. Figma: the cards in that row are "Fill container"
+   tall. Jacob narrowed this the same day: it is not a rule, it holds on the
+   Spots page only, and he points out any other row. The Rates page's metal
+   card grid also lost `items-start` in gate 41; Jacob, asked whether it
+   goes back to content height: "No, I like those heights matching." It
+   stays stretched, and ruling 174 names that row too.
 
 ## Documents
 
@@ -126,6 +130,22 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     path). Every other breadcrumb is checked against its route in the same
     audit. Figma: the Orders Admin Header, then code.
 
+    **Audit, 2026-12-13** (captures in `tools/orders-header-audit/`). The
+    button: the call site is at fault. `NewOrderButton.tsx` sets
+    `size="sm"` (32 px, 12 px text); every Figma instance is Size=Default
+    (40 px, 13 px text), and on mobile it has no leading icon. Figma and the
+    Button component are right. Fix: drop `size="sm"`; no icon on mobile.
+    The breadcrumb: the Orders list adds a chip crumb in code and on six
+    Figma list frames (Purchases, Sales, Refiners, Completed); both become
+    Admin > Orders. The refiner screens wait on Jacob: `/admin/orders/refiners`
+    has no route, `RefinerHeader` skips the segment and `RefinerDraft` links
+    it to `/admin/orders`. Every other breadcrumb matches its URL.
+    Two differences found on the way, not scheduled: Figma draws the
+    breadcrumb on mobile (Orders, Leads, entity screens) and code hides it
+    on mobile everywhere (`EntityHeader.tsx:75`, list screens pass
+    `undefined`); the Primary button carries `border border-transparent`,
+    so it is 2 px wider than Figma's (120 against 118).
+
 ## Documents, again
 
 12. **"Gold" where "14K Gold" belongs.** Jacob, from a shipment manifest: a
@@ -134,10 +154,88 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     (`metals.purity_labels`, migration 176: 14K covers 0.5633 to 0.6033). The
     line holds 0.563, the band's lower edge rounded to three places, so it
     misses by 0.0003; 18K at 0.730 lands exactly on its edge and matches.
-    14K is the only karat whose edge rounds the wrong way. Fix: the distance
-    is compared at three decimal places (the precision a purity is entered
-    at) in every statement that names a line from its purity. Tests first.
-    Lane `purity-label`.
+    Jacob, the same day: "Purity label match thresholds can be a little
+    higher probably ... can match when purity is further away than label
+    states. If no purity label, just needs to be like Scrap Metal X."
+    Ruling 177. The real cause is wider than one rounding: a payable purity
+    is about half a karat under its standard (0.0208), so 0.02 misses most of
+    them (10K at 0.396, 22K at 0.896). Fix: a data migration sets each
+    label's reach to half the distance to that metal's next standard, capped
+    at 0.03 (was 0.02); the comparison stays a plain `<=`. A scrap line with
+    no label in reach is named "Scrap Gold", never the bare metal. Every
+    statement that names a line from its purity follows. Tests first. Lane
+    `purity-label`.
+
+## Decided by Jacob, 2026-12-13 (second round)
+
+13. **Kitco and LBMA are deleted.** Jacob: "Delete kitco and LBMA. From
+    database and frontend. Those were just placeholder examples." Checked
+    read-only on dev before anything is written
+    (`tools/kitco-refs-dev.txt`): both rows are disabled, never the default,
+    never ticked, and no row in any table that references `spots.sources`
+    names them (ticks, candles, current, active sources, adjustments and
+    their history, source events: all 0). The lane, after the purity lane
+    merges: a migration that asserts no row references either id and then
+    deletes the two `spots.sources` rows; the provider filter in the
+    sources read goes if it exists only to hide them (delete, do not
+    neuter); the tests that pin the two rows are replaced by one that pins
+    their absence. Figma: every Kitco and LBMA sample in the Pricing file
+    becomes nFusion or goes.
+14. **Leads mobile row keeps selection.** A checkbox in its own column,
+    upper left of the row. The only other mobile selection drawn is the
+    Orders card, whose checkbox sits top right of the card header; it stays
+    unless Jacob says to match.
+15. **Lead activity: one "Became a lead from {source}" row.** Jacob: not
+    every source drawn out. One row in the Activity component; the source
+    is a component property whose options are the `leads.sources` labels.
+    The section `655:3436` proposal is redrawn to that.
+16. **Unused Pricing components are deleted.** Jacob: "yeah can delete."
+    The worker counts instances, writes
+    `tools/pricing/snapshots/deletion-list-unused-2026-12-13.json`, and
+    deletes only proven zero-instance components; never a screen.
+17. **Response rate tile: deferred.** Jacob works on it himself later; the
+    four options (661:3319) stay as drawn and nothing is built.
+
+## Decided by Jacob, 2026-12-13 (third round)
+
+18. **No Refiners crumb.** Jacob: "we have refiner orders as a filter on the
+    orders screen ... If we ever end up with individual customer/refiner
+    order screens, then we can have a breadcrumb for it." No
+    `/admin/orders/refiners` list page is built. A path segment with no page
+    of its own has no crumb: the refiner screens read Admin › Orders ›
+    {page}; the URLs do not move. Figma: the two refiner draft screens in
+    the Orders file lose "Refiners" from the crumb; then code
+    (`RefinerDraft`, `RefinerHeader` already skips it). Ruling 176 amended.
+19. **Mobile shows the breadcrumb.** Figma is right ("probably figma"); code
+    hid it on every mobile screen (`EntityHeader.tsx:75`, the list screens
+    pass `undefined`). Code follows the Figma mobile headers.
+20. **12K gold gets a label.** "I guess we can add a 12k label, why not?" A
+    `metals.purity_labels` row for gold at 0.500, reach by the migration 309
+    rule. In the ruling 177 follow-up lane.
+21. **The Orders card checkbox stays top right.** "Leave where it is. This
+    one is different from what the rest will be." The Leads mobile row keeps
+    its own column, upper left (item 14).
+22. **Rates metal cards keep one height.** See item 4; ruling 174 names the
+    row.
+23. **Search title and order-received email follow ruling 177 as written:**
+    the karat label within reach, "Scrap {Metal}" only outside it.
+24. **The Primary button matches Figma.** "I think it should just match
+    figma personally." The `border border-transparent` that makes it 2 px
+    wider (120 against 118) goes, without a height or width shift on the
+    bordered variants beside it.
+25. **Go ahead:** Leads table columns as fit / fill; label reach stays 0.03;
+    the spot header code follows Figma on review differences 1 to 5.
+26. **Publishes are done** (Jacob: Library, Orders, Inventory, Fulfillment).
+    Unblocks the Inventory and Fulfillment component moves and the next
+    Library sync to code.
+27. **Later:** lane keys (Twilio, Moov, Plaid, Google Places, Railway staging
+    token) and production day.
+
+Asked again in plain words, no answer yet: the chart line and rest point
+(Figma: straight segments, grey rest point; code: smoothed, series colour),
+the three icon buttons on the customer screen's Orders card, the roles lane,
+the Oct 9 Inventory restores, the Library Entity Header's "Assign and
+buttons" row.
 
 ## Parked
 

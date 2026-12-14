@@ -913,13 +913,18 @@ file named at the top of this file.
   "toz fine" for fine content); the weight unit lookup keeps its label
   "Troy Oz" where a unit is named, never abbreviated as "t oz" or "ozt".
   Code formatters match. Source: orchestrator, under ruling 154.
-- **174 — Cards that share a row share its height.** Cards laid out on one
-  row stretch to the tallest card in the row, content top-aligned, even when
-  one carries little. Cards stacked in a column, or on different rows, size
-  to their content; nothing gets a fixed height. In code the row container
-  is a grid or flex row with the default stretch, never `items-start`; in
-  Figma the cards in a row are "Fill container" tall. Jacob, 2026-12-13
-  (Spots page: Adjustments, Global Default and Sources).
+- **174 — Withdrawn as a rule: card height in a row is a per-layout choice
+  Jacob points out.** First written as "cards that share a row share its
+  height"; Jacob, the same day: *"this shouldn't be a hard and fast rule ...
+  it would look stupid on the leads card or any of the entity screens ...
+  Shouldn't even be a rule, only where visually I want that to be the case
+  which I will point out."* It holds on two rows he has named: the Spots
+  page's Adjustments / Global Default / Sources row, and the Rates page's
+  metal cards (*"No, I like those heights matching."*). There the cards
+  stretch to the tallest, content top-aligned, the grid carries no
+  `items-start`, and in Figma the cards are "Fill container" tall.
+  Everywhere else the Figma frame decides, and no worker or lane stretches a
+  row of cards unless Jacob named that row. Jacob, 2026-12-13.
 - **175 — Anything with many states is catalogued and drawn before it is
   built.** A banner, an activity kind, a status, a badge: every state, its
   wording, intent and icon, the table or enum that holds it and the Figma
@@ -935,7 +940,20 @@ file named at the top of this file.
   never Admin › Orders › Sales). A crumb links to its own path; the last one
   is the page and does not link. If a level should be a crumb, it becomes a
   route first. Jacob, 2026-12-13 (Orders list): "Breadcrumb should match the
-  url."
+  url." A segment with no page of its own has no crumb and the URL stays:
+  `/admin/orders/refiners/...` reads Admin › Orders › {page}, because refiner
+  orders are a filter on the Orders screen (*"If we ever end up with
+  individual customer/refiner order screens, then we can have a breadcrumb
+  for it."*). The breadcrumb shows on mobile as on desktop; Figma draws it
+  there and the code follows.
+
+- **177 — A scrap line is named by its karat label, or "Scrap {Metal}".**
+  A scrap line whose purity is within reach of a standard takes the label
+  ("14K Gold", ".925 Silver"). A label reaches half the distance to that
+  metal's next standard, capped at 0.03, so a payable purity half a karat
+  under its standard (0.563 for 14K) still matches. With no label in reach
+  the line reads "Scrap Gold", never the bare metal name. Bullion keeps its
+  product name. Jacob, 2026-12-13 (a manifest line read "Gold" for 14K).
 
 ## Numbering
 
