@@ -1371,6 +1371,41 @@ he can veto; none is a ruling until he reads it.
      next: a small lane in which the rules read the tree of the `yaml`
      package in place of the hand reader.
 
+172. **`payout-doors`.** A call to Moov ends as `sent`, `refused` or
+     `unknown`, and an unknown outcome leaves the row `Processing` with
+     a note; a resend carries the same idempotency key (spec
+     `docs/waves/payout-doors.md`; helper `api/src/shared/outbound.ts`).
+     Each door that moves money reads the order first: `openPayout`,
+     `addFunds`, `patchDetails`, `actionsFor`. A charge draws from the
+     one debit method of the link's own bank account. Decisions I made,
+     each one Jacob can veto: a refused token call is a refused call; a
+     refused resend moves the row to `Failed` and an unknown one keeps
+     it `Processing`; a `Processing` charge with no provider reference
+     may be requested again with an override reason and a step-up;
+     `openPayout` reads the order view's `credited` flag (the same
+     ledger fact, one read) and answers 404 for an order that does not
+     exist; the debit type is `ach-debit-collect` (Moov's documents,
+     read 2026-12-14; the first live charge confirms it); a link with
+     no rail is not paid; a link that staff recorded by hand is not
+     offered for a customer's order. Not under test by decision: a
+     charge resend on a refiner order, and two resends at one moment.
+     Second round (section E of the spec):
+     the send reads the order as the open does; a failure by hand of
+     an unanswered `Processing` row needs an override reason and a
+     step-up (not a hard refusal: staff must be able to close a row
+     the provider never saw); a late `sent` answer keeps the
+     state and writes a note, writes the reference only when the row
+     holds none, and keeps a reference or a text staff typed (rule 9);
+     that override on a refiner order's row with a bank link is the
+     owner's (rule 10); "a payout transfer stands" reads every payout
+     row of the order; a charge resend names
+     the row's own link; a `ProviderError` is a 502 with a fixed
+     message; a method any link holds stays with that link. Left for
+     a later lane, Jacob's call: whether the payout resend is as
+     narrow as the charge resend.
+     Staging and dev hold no bank link, so no row that exists is
+     blocked. API only; no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

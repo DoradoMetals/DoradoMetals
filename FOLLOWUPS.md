@@ -287,6 +287,18 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 54 (`payout-doors`, 2026-12-14)
+
+- **`payout-doors` is merged.** Open after it: the capability a charge's
+  destination needs is not settled by Moov's documents, and the first
+  live charge says; two resends of one row at one moment have no test;
+  a charge resend on a refiner order has no test. The screens do not
+  yet show the `Processing` note or the resend action (Figma first,
+  ruling 154). The payout resend takes any row past `Not sent` with a reason;
+  whether it is as narrow as the charge resend is Jacob's call. Moov
+  keeps an idempotency key for a limited time, which belongs in the
+  payout runbook. The remaining list is with the lane's reviews.
+
 ### Left by gate 53 (`ci-hardening`, 2026-12-14)
 
 - **`ci-hardening` is merged.** A change to a file under `.github/` passes
