@@ -52,6 +52,21 @@ export function mailRedirectUnsafe(env: NodeJS.ProcessEnv = process.env): boolea
   return env.NODE_ENV === 'production' && Boolean((env.MAIL_REDIRECT_TO ?? '').trim())
 }
 
+export const READBACK_KEY_MIN_LENGTH = 32
+
+// The fake only records a text. A production process that picked it would tell
+// a customer a code was sent and send nothing.
+export function smsFakeInProduction(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV === 'production' && env.SMS_PROVIDER !== 'twilio'
+}
+
+// An empty value is "not set". A value that is set must be long enough to
+// resist guessing; the process never prints it.
+export function readbackKeyTooShort(env: NodeJS.ProcessEnv = process.env): boolean {
+  const key = env.READBACK_KEY ?? ''
+  return key !== '' && key.length < READBACK_KEY_MIN_LENGTH
+}
+
 export function validateEnv(env: NodeJS.ProcessEnv = process.env): void {
   const missing = missingEnvNames(env)
   if (missing.length > 0) {
@@ -64,6 +79,20 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): void {
     console.error(
       'Refusing to start: MAIL_REDIRECT_TO is set in production. It exists to keep staging ' +
         'mail off real inboxes, and must never touch a production send.'
+    )
+    process.exit(1)
+  }
+  if (smsFakeInProduction(env)) {
+    console.error(
+      'Refusing to start: SMS_PROVIDER must be twilio in production. Without it the SMS ' +
+        'fake would take every text and send none.'
+    )
+    process.exit(1)
+  }
+  if (readbackKeyTooShort(env)) {
+    console.error(
+      `Refusing to start: READBACK_KEY is set but shorter than ${READBACK_KEY_MIN_LENGTH} ` +
+        'characters. Use a longer key, or leave it unset.'
     )
     process.exit(1)
   }

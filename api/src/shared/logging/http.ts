@@ -3,6 +3,10 @@ import { logger } from '#shared/logging/logger.ts'
 
 let nextRequestId = 0
 
+// The path alone. A query string can hold a value that must never be logged: the
+// read-back key, a phone number, an email address.
+export const pathOf = (url: string | undefined): string | undefined => url?.split('?')[0]
+
 export const httpLogger = pinoHttp({
   logger,
   autoLogging: logger.level !== 'silent',
@@ -13,9 +17,9 @@ export const httpLogger = pinoHttp({
     return 'info'
   },
   serializers: {
-    req: (req) => ({ method: req.method, url: req.url }),
+    req: (req) => ({ method: req.method, url: pathOf(req.url) }),
     res: (res) => ({ status: res.statusCode }),
   },
   customErrorMessage: (_req, res) => `request errored ${res.statusCode}`,
-  customSuccessMessage: (req, res) => `${req.method} ${req.url} ${res.statusCode}`,
+  customSuccessMessage: (req, res) => `${req.method} ${pathOf(req.url)} ${res.statusCode}`,
 })

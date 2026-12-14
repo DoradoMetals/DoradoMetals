@@ -566,13 +566,14 @@ export function lastCode(number: string | undefined, email: string | undefined):
   return null
 }
 
-export function authFakes(): AuthFakesView {
-  return { sms: sms.isFake(), email: emailIsFake() }
+// A channel is reported as a fake only to a caller that could read it back.
+export function authFakes(readableBack: boolean): AuthFakesView {
+  return { sms: readableBack && sms.isFake(), email: readableBack && emailIsFake() }
 }
 
 export function readsBackCodes(): boolean {
-  const fakes = authFakes()
-  return (fakes.sms || fakes.email) && process.env.NODE_ENV !== 'production'
+  const fakes = authFakes(true)
+  return (fakes.sms || fakes.email) && rules.readbackGate() !== 'closed'
 }
 
 export async function stepUpDestination(user_id: string): Promise<string> {

@@ -2,6 +2,7 @@ import axios from 'axios'
 import type { NextFunction, Request, Response } from 'express'
 import chalk from 'chalk'
 import { statusOfDomainError } from '#shared/errors.ts'
+import { pathOf } from '#shared/logging/http.ts'
 
 function termWidth() {
   return Number(process.stdout?.columns) || 120
@@ -167,7 +168,7 @@ function toAxiosSafe(err: any, req?: Request) {
     status,
     url: err.config?.url,
     method: (err.config?.method || req?.method || '').toUpperCase(),
-    path: req?.originalUrl,
+    path: pathOf(req?.originalUrl),
     where,
     request: {
       headers: redactHeaders(pick(err.config?.headers, ['Content-Type', 'Accept', 'User-Agent'])),
@@ -191,7 +192,7 @@ function toAppSafe(err: any, req?: Request) {
     name: err?.name,
     code: err?.code,
     method: (req?.method || '').toUpperCase(),
-    path: req?.originalUrl,
+    path: pathOf(req?.originalUrl),
     where,
     _rawStack: err?.stack,
   }
