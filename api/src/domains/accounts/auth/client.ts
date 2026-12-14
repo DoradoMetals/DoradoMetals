@@ -1,6 +1,8 @@
 import '#env'
 import { betterAuth } from 'better-auth'
 import { admin, anonymous, emailOTP, phoneNumber } from 'better-auth/plugins'
+import { assignNewCustomer } from '#accounts/auth/assign.ts'
+import { adminAc, userAc } from 'better-auth/plugins/admin/access'
 import { stripe as stripePlugin } from '@better-auth/stripe'
 import { Pool } from 'pg'
 
@@ -36,7 +38,12 @@ export const auth = betterAuth({
   verification: { modelName: 'auth.verification' },
   advanced: { database: { generateId: false }, ...advancedCookieOptions() },
   databaseHooks: {
-    user: { create: { before: async (user) => fillMissingRole(user) } },
+    user: {
+      create: {
+        before: async (user) => fillMissingRole(user),
+        after: async (user) => assignNewCustomer(user.id, Boolean(user.isAnonymous)),
+      },
+    },
   },
   socialProviders: {
     google: {
@@ -89,7 +96,13 @@ export const auth = betterAuth({
       },
     }),
 
-    admin(),
+    // The plugin's own endpoints (impersonate, set-role, ban) are owner-only
+    // (ruling 155); its default adminRoles is ['admin'], a role no one holds
+    // after migration 311.
+    admin({
+      roles: { user: userAc, verified_user: userAc, employee: userAc, owner: adminAc },
+      adminRoles: ['owner'],
+    }),
 
     anonymous({
       emailDomainName: 'anonymous.dorado.invalid',

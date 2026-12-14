@@ -4,10 +4,15 @@ import { Writable } from 'node:stream'
 import request from 'supertest'
 import pino from 'pino'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
+import { LOCKS } from '#shared/testing/locks.ts'
+import { askForCode } from '#shared/testing/readback-cookie.ts'
 
 // Off loopback, a browser reads a code back only after it has shown the
 // read-back key. The gate reads the configuration, so each case builds the app
 // from a fresh module registry with its own environment.
+//
+// The cookie that names the destination is the server's own: it is earned once
+// by asking for a code, on a rig that reads codes back, and sent to every rig.
 
 const KEY = 'readback-fixture-key-0123456789-abcdefgh'
 const OTHER_KEY = 'another-readback-key-0123456789-abcdefgh'
@@ -53,10 +58,11 @@ async function boot(config: Config) {
   const sms = await import('#providers/twilio/fake.ts')
   const mail = await import('#providers/resend/fake.ts')
   const { default: pool } = await import('#pool')
+  const pinned = await import('#shared/testing/pinned-pool.ts')
   pools.push(pool)
   sms.reset()
   mail.reset()
-  return { app, session, sms, mail }
+  return { app, session, sms, mail, pinned }
 }
 
 type Rig = Awaited<ReturnType<typeof boot>>
@@ -66,6 +72,25 @@ afterAll(async () => {
   vi.resetModules()
   await Promise.all(pools.map((pool) => pool.end()))
 })
+
+// The cookie the server sets for a code asked for at each number. The route
+// sets it only where codes are read back, so a rig on loopback with no key asks
+// for it. Its value does not depend on READBACK_KEY or on the gate, so the
+// other rigs, closed ones too, are sent the same cookie. The send writes a
+// throttle row, so it runs in a transaction that is rolled back.
+const earned = new Map<string, string>()
+
+beforeAll(async () => {
+  const rig = await boot({ FRONTEND_URL: LOOPBACK })
+  await rig.pinned.inPinnedTransaction(
+    async () => {
+      for (const number of [PHONE, OTHER_PHONE]) {
+        earned.set(number, await askForCode(rig.app, { channel: 'sms', destination: number }))
+      }
+    },
+    { actor: TEST_ACTOR.id, lock: LOCKS.USERS }
+  )
+}, BOOT_MS)
 
 const forget = (rig: Rig): void => {
   rig.sms.reset()
@@ -91,8 +116,11 @@ function get(rig: Rig, url: string, options: Options = {}) {
   }
 }
 
-const pendingFor = (number: string): string =>
-  `${PENDING_COOKIE}=${encodeURIComponent(`sms:${number}`)}`
+const pendingFor = (number: string): string => {
+  const cookie = earned.get(number)
+  assert.ok(cookie, `no cookie was earned for ${number}`)
+  return cookie
+}
 
 const setCookies = (res: { headers: Record<string, unknown> }): string[] => {
   const raw = res.headers['set-cookie']

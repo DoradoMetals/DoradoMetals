@@ -4,6 +4,12 @@
 // Postgres enum types owned by the `crm` schema.
 import { z } from 'zod/v4'
 
+export const AssignmentStrategy = z.enum(['round_robin', 'least_open', 'fixed'])
+export type AssignmentStrategy = z.infer<typeof AssignmentStrategy>
+
+export const AssignmentSubjectKind = z.enum(['lead', 'order', 'customer'])
+export type AssignmentSubjectKind = z.infer<typeof AssignmentSubjectKind>
+
 export const CallDirection = z.enum(['inbound', 'outbound'])
 export type CallDirection = z.infer<typeof CallDirection>
 

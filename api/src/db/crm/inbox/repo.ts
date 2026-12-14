@@ -8,7 +8,10 @@ const sql = sqlFrom(import.meta.dirname)
 
 const LIST_SQL = sql('list').replace('/*__duration_label__*/', DURATION_LABEL)
 
-export async function list(executor?: Executor): Promise<InboxConversation[]> {
-  const { rows } = await query(LIST_SQL, [], executor)
+export async function list(
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<InboxConversation[]> {
+  const { rows } = await query(LIST_SQL, [viewer_id], executor)
   return rows.map((row) => InboxConversation.parse(row))
 }

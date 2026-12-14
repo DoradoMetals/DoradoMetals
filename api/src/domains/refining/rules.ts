@@ -1,4 +1,4 @@
-import { Conflict, Invalid, NotFound } from '#shared/errors.ts'
+import { Conflict, Invalid, NotAssigned, NotFound } from '#shared/errors.ts'
 import { WeightUnit } from '@dorado/contracts'
 import type {
   Action,
@@ -53,6 +53,21 @@ export function assertLotsExist(found: Lot[], asked: string[]): void {
 export function assertUnassigned(taken: string[], lot_ids: string[]): void {
   if (taken.length > 0) {
     throw new Conflict(`lot ${taken.join(', ')} is already on another refiner order`)
+  }
+}
+
+// Ruling 155: a refiner has one open sell order, and the lots an employee batches
+// or sells go into it only when it is theirs. Held by a colleague or by nobody,
+// it is out of their reach and so is what goes into it. creator_id is NULL for
+// an owner, who pools into any.
+export function assertOpenSellIsTheirs(
+  open: Pick<OpenRefinerSale, 'assigned_to_id' | 'reference'> | undefined,
+  creator_id: string | null
+): void {
+  if (open && creator_id && open.assigned_to_id !== creator_id) {
+    throw new NotAssigned(
+      `the open sell order ${open.reference} of this refiner is not assigned to you - ask an owner`
+    )
   }
 }
 

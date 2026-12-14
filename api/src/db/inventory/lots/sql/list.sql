@@ -81,5 +81,8 @@ SELECT li.id, li.bullion_id, li.metal_id, li.unit, li.quantity,
                                                  AND hrl.released_at IS NULL
                          WHERE held.source_lot_id = li.id AND held.kind = 'batch')
             AND NOT EXISTS (SELECT 1 FROM refining.lots held2 WHERE held2.lot_id = li.id)))
+   -- $8 viewer: an employee's id keeps only lots on orders assigned to them
+   -- (ruling 155); NULL for an owner.
+   AND ($8::uuid IS NULL OR od.assigned_to_id = $8::uuid)
    AND /*__own_lot__*/
  ORDER BY li.created_at DESC, li.id ASC

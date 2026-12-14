@@ -18,7 +18,7 @@ type UserFixture = { id: string; name: string | null; email: string | null }
 type Caller = UserFixture & { role: string }
 type OrderFixture = { id: string; user_id: string }
 
-const admin: Caller = { ...TEST_ACTOR, role: 'admin' }
+const admin: Caller = { ...TEST_ACTOR, role: 'owner' }
 const stranger: Caller = { ...TEST_CUSTOMER, role: 'user' }
 
 const anOwnedOrderWithFulfillment = async (c: PoolClient) => {

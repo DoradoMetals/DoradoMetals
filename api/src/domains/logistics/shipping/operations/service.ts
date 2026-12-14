@@ -60,10 +60,10 @@ export async function cancelLabel({
 
 export async function getTracking(
   shipment_id: string,
-  isAdmin: boolean,
+  isStaff: boolean,
   fetchTracking?: (shipment: ShipmentRow, client?: Executor) => Promise<ParsedTracking>
 ): Promise<ShipmentView | null> {
-  const view = await refreshTracking(shipment_id, isAdmin, fetchTracking)
+  const view = await refreshTracking(shipment_id, isStaff, fetchTracking)
   await notifyOnScan(shipment_id)
   return view
 }
@@ -77,7 +77,7 @@ async function notifyOnScan(shipment_id: string): Promise<void> {
 
 async function refreshTracking(
   shipment_id: string,
-  isAdmin: boolean,
+  isStaff: boolean,
   fetchTracking?: (shipment: ShipmentRow, client?: Executor) => Promise<ParsedTracking>
 ): Promise<ShipmentView | null> {
   const shipment = await shipmentRepo.getById(shipment_id)
@@ -99,7 +99,7 @@ async function refreshTracking(
   }
 
   if (!trackingInfo.scanEvents?.length) {
-    return await shipmentView.getById(shipment_id, isAdmin)
+    return await shipmentView.getById(shipment_id, isStaff)
   }
 
   return await withTransaction(async (tx) => {
@@ -117,7 +117,7 @@ async function refreshTracking(
       tx
     )
 
-    return await shipmentView.getById(shipment_id, isAdmin, tx)
+    return await shipmentView.getById(shipment_id, isStaff, tx)
   })
 }
 

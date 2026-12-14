@@ -5,8 +5,8 @@ import * as callsRepo from '#db/crm/calls/repo.ts'
 import * as rules from '#crm/inbox/rules.ts'
 import type { InboxConversation } from '@dorado/contracts'
 
-export async function list(): Promise<InboxConversation[]> {
-  return await inboxRepo.list()
+export async function list(viewer_id: string | null): Promise<InboxConversation[]> {
+  return await inboxRepo.list(viewer_id)
 }
 
 export async function markRead(key: string): Promise<void> {

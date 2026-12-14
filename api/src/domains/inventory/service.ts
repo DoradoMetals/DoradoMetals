@@ -20,8 +20,11 @@ import type {
   OrderLotView,
 } from '@dorado/contracts'
 
-export async function list(filter: LotFilter): Promise<InventoryLotView[]> {
-  return await lotsRepo.list(filter)
+export async function list(
+  filter: LotFilter,
+  viewer_id: string | null
+): Promise<InventoryLotView[]> {
+  return await lotsRepo.list(filter, viewer_id)
 }
 
 export async function detail(id: string): Promise<LotDetail> {

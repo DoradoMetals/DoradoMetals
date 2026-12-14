@@ -550,6 +550,19 @@ and two migrations report facts the operator is meant to see:
   one can still be re-priced.
 - **172** — how many customers got a sign-in number, and the ids of any two
   who would have shared one. Those two need a human, not a re-run.
+- **311** — `auth.users.role` `admin` becomes `owner` (roles lane, rulings 155
+  and 156). **Expect owners to be locked out until the new code is live.**
+  Production's ladder is `user, verified_user, admin` until the merge deploys,
+  so from the end of `migrate` every `owner` is level 0 there and gets 403 on
+  every guarded route, `requireUser` included; the reverse holds if the deploy
+  lands first or 311 is rolled back. Keep the gap short: merge straight after
+  verify and seal. The API reads the role fresh on every request
+  (`accounts/auth/session.ts`), so no stale `admin` is accepted and no session
+  needs revoking. The web client reads the better-auth cookie cache
+  (`accounts/auth/lifetime.ts`, 5 minutes): for up to 5 minutes after the
+  deploy an owner's browser may still say `admin` and send them to the customer
+  landing. That is expected. Sign out and in, or wait 5 minutes. It ends by
+  itself.
 
 **If it stops, do not stamp past it.** Every stop the rehearsal met is fixed at
 source. A new one is a new finding.

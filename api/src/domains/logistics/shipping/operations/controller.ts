@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   ShippingCancelLabelBody,
   ShippingCancelPickupBody,
@@ -29,7 +30,7 @@ export const checkPickup = asyncHandler(async (req, res) => {
 
 export const getTracking = asyncHandler(async (req, res) => {
   const body = parseStrict(ShippingGetTrackingBody, req.body, 'shipping/get_tracking body')
-  res.json(await operationsService.getTracking(body.shipment_id, req.user?.role === 'admin'))
+  res.json(await operationsService.getTracking(body.shipment_id, isStaff(req)))
 })
 
 export const getLocations = asyncHandler(async (req, res) => {

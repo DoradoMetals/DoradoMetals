@@ -142,7 +142,7 @@ test('the change log is searched by the actor current name and returns only the 
   await inRollback(
     async (c: PoolClient) => {
       await query(`DELETE FROM rates.rate_history`, [], c)
-      const actor = await aUser(c, { role: 'admin' })
+      const actor = await aUser(c, { role: 'owner' })
       await actingAs(c, actor.id)
       await rates.replaceBands('Silver', [band(0, null, 0.73)], c)
       await query(`UPDATE auth.users SET name = 'Renamed Rater zz' WHERE id = $1`, [actor.id], c)

@@ -16,7 +16,7 @@ import * as banks from '#transactions/banks/service.ts'
 
 function subjectOf(req: Parameters<typeof callerId>[0]): string {
   const body = parseStrict(LinkTokenBody, req.body, 'payments/banks link_token body')
-  if (body.user_id && req.user?.role !== 'admin') {
+  if (body.user_id && !isStaff(req)) {
     return refuseWith(403, 'only an admin may link a bank account for another customer')
   }
   return body.user_id ?? callerId(req)

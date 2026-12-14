@@ -43,7 +43,9 @@ export async function byPhone(phone: string, executor?: Executor): Promise<LeadV
   return rows[0]
 }
 
-function filterValues(filter: LeadFilter) {
+// $9 is the viewer (ruling 155): an employee's id scopes the list, its
+// export and the ids the estimated-value sort ranks; NULL for an owner.
+function filterValues(filter: LeadFilter, viewer_id: string | null) {
   return [
     filter.stage,
     filter.priority,
@@ -53,6 +55,7 @@ function filterValues(filter: LeadFilter) {
     filter.archived,
     filter.created_from,
     filter.created_to,
+    viewer_id,
   ]
 }
 
@@ -62,13 +65,14 @@ export async function lockPhone(phone: string, executor?: Executor): Promise<voi
 
 export async function list(
   filter: LeadFilter,
+  viewer_id: string | null,
   ordered_ids: readonly string[] | null,
   executor?: Executor
 ): Promise<LeadPage> {
   const { rows } = await query<{ page: unknown }>(
     GET_ALL_SQL,
     [
-      ...filterValues(filter),
+      ...filterValues(filter, viewer_id),
       filter.sort,
       filter.direction,
       filter.page,
@@ -80,15 +84,27 @@ export async function list(
   return LeadPage.parse(rows[0]?.page)
 }
 
-export async function matchingIds(filter: LeadFilter, executor?: Executor): Promise<string[]> {
-  const { rows } = await query<{ ids: string[] }>(MATCHING_IDS_SQL, filterValues(filter), executor)
+export async function matchingIds(
+  filter: LeadFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<string[]> {
+  const { rows } = await query<{ ids: string[] }>(
+    MATCHING_IDS_SQL,
+    filterValues(filter, viewer_id),
+    executor
+  )
   return rows[0]?.ids ?? []
 }
 
-export async function exportCsv(filter: LeadFilter, executor?: Executor): Promise<string> {
+export async function exportCsv(
+  filter: LeadFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<string> {
   const { rows } = await query<{ csv: string }>(
     EXPORT_SQL,
-    [...filterValues(filter), filter.sort, filter.direction],
+    [...filterValues(filter, viewer_id), filter.sort, filter.direction],
     executor
   )
   return rows[0]?.csv ?? ''

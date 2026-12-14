@@ -192,8 +192,8 @@ export function assertCheckoutSubject(
     throw new Invalid('name exactly one of checkout_id, order_id or refining_order_id')
 }
 
-export function assertAdminCreate(is_admin: boolean): void {
-  if (!is_admin) throw new Forbidden('only an admin can create a fulfillment for an order')
+export function assertStaffCreate(is_staff: boolean): void {
+  if (!is_staff) throw new Forbidden('only an admin can create a fulfillment for an order')
 }
 
 export function assertFulfillable(exists: boolean, order_id: string): void {

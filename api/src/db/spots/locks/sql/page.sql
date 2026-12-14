@@ -1,5 +1,6 @@
 -- The lock list: one page of eight, newest first, and the count over every
--- matching lock. $1 metal, $2 status (active when absent, or all), $3 search, $4 page. The search matches
+-- matching lock. $1 metal, $2 status (active when absent, or all), $3 search, $4 page, $5 viewer (an employee's id keeps only locks on orders
+-- assigned to them, ruling 155; NULL for an owner). The search matches
 -- the order reference (PO-1234), the bare number, or who locked it.
 WITH matched AS (
   SELECT v.*
@@ -9,6 +10,9 @@ WITH matched AS (
      AND (nullif(trim($3::text), '') IS NULL
           OR v.reference ILIKE '%' || trim($3::text) || '%'
           OR v.locked_by ILIKE '%' || trim($3::text) || '%')
+     AND ($5::uuid IS NULL
+          OR EXISTS (SELECT 1 FROM orders.orders vo
+                      WHERE vo.id = v.order_id AND vo.assigned_to_id = $5::uuid))
 ),
 page AS (
   SELECT m.*

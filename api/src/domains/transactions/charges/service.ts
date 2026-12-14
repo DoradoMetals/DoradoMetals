@@ -9,6 +9,8 @@ import {
   assertLink,
   assertOneOrder,
   assertOpenable,
+  assertOwned,
+  assertOwnerUsesRefinerLink,
   assertPayable,
   assertSendable,
   assertTransfer,
@@ -94,11 +96,19 @@ async function openRefiningCharge(
   })
 }
 
-export async function requestCharge(transfer_id: string, bank_link_id: string): Promise<Transfer> {
-  const opened = assertSendable(
-    assertKind(assertTransfer(transfer_id, await transfers.getOne(transfer_id)), 'charge')
+export async function requestCharge(
+  transfer_id: string,
+  bank_link_id: string,
+  is_owner = false
+): Promise<Transfer> {
+  const found = assertKind(
+    assertTransfer(transfer_id, await transfers.getOne(transfer_id)),
+    'charge'
   )
-  const link = assertPayable(opened, assertLink(bank_link_id, await bankLinks.getOne(bank_link_id)))
+  assertOwnerUsesRefinerLink(is_owner, found.refining_order_id, bank_link_id)
+  const opened = assertSendable(found)
+  const named = assertLink(bank_link_id, await bankLinks.getOne(bank_link_id))
+  const link = assertPayable(opened, assertOwned(named, opened.counterparty_user_id))
   const destination = assertWalletMethod(process.env.MOOV_WALLET_PAYMENT_METHOD_ID)
 
   await withTransaction(async (tx) => {

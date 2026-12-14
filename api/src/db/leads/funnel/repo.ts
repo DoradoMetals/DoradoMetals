@@ -11,13 +11,16 @@ export async function get(executor?: Executor): Promise<LeadFunnel> {
   return LeadFunnel.parse(rows[0]?.funnel)
 }
 
+// $3 is the viewer (ruling 155): an employee's id keeps every count to their
+// own leads, as the leads list does; NULL for an owner.
 export async function summary(
   window: LeadSummaryWindow,
+  viewer_id: string | null,
   executor?: Executor
 ): Promise<LeadSummary> {
   const { rows } = await query<{ summary: unknown }>(
     sql('summary'),
-    [window.created_from ?? null, window.created_to ?? null],
+    [window.created_from ?? null, window.created_to ?? null, viewer_id],
     executor
   )
   return LeadSummary.parse(rows[0]?.summary)

@@ -1,3 +1,4 @@
+import * as assignments from '#crm/assignments/service.ts'
 import { AdoptAssayBody, AdoptAssayProposal } from '@dorado/contracts'
 import * as ordersRepo from '#db/orders/repo.ts'
 import * as orderLots from '#db/orders/lots/repo.ts'
@@ -27,7 +28,6 @@ import * as rules from '#orders/rules.ts'
 import * as shippingRules from '#logistics/shipping/rules.ts'
 import * as pricing from '#pricing/index.ts'
 import * as accounts from '#accounts/auth/step-up.ts'
-import * as refiningService from '#refining/service.ts'
 import * as inventoryService from '#inventory/service.ts'
 
 import withTransaction from '#shared/db/withTransaction.ts'
@@ -50,7 +50,6 @@ import type {
   PayoutMethodsPutBody,
   LotUnlinkBody,
   LotView,
-  Lot,
 } from '@dorado/contracts'
 
 export async function patch(
@@ -67,6 +66,7 @@ export async function patch(
     const current = await ordersRepo.getOne(order_id, tx)
     rules.assertOrder(current, order_id)
     rules.assertFresh(current.updated_at, expected_updated_at, `order ${current.number}`)
+    await assignments.recordMove('order', order_id, current.assigned_to_id, changes, tx)
     return await ordersRepo.update(order_id, changes, {}, tx)
   })
   rules.assertOrder(written || null, order_id)
@@ -171,10 +171,10 @@ export async function editLot(
   expected_updated_at: string | null = null,
   override_reason: string | null = null,
   session_id: string | null = null
-): Promise<OrderLotView | Lot> {
+): Promise<OrderLotView> {
   rules.assertNamesAField(changes)
   const link = await orderLots.getOne(id)
-  if (!link) return await refiningService.recordAssay(id, changes)
+  rules.assertLot(link, id)
   const overridden = await guardChargedSale(
     link.order_id,
     override_reason,

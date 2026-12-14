@@ -22,7 +22,7 @@ type SalesOrderFixture = {
   number: number | null
 }
 
-const admin: Caller = { ...TEST_ACTOR, role: 'admin' }
+const admin: Caller = { ...TEST_ACTOR, role: 'owner' }
 const stranger: Caller = { ...TEST_CUSTOMER, role: 'user' }
 
 const aSalesOrder = async (c: PoolClient) => {

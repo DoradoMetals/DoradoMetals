@@ -1,3 +1,6 @@
+import { isOwner } from '#shared/middleware/authMiddleware.ts'
+import * as assignments from '#crm/assignments/service.ts'
+import { callerId, viewerScope } from '#shared/http/caller.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { refuseWith } from '#shared/http/refuse.ts'
 import { strictBody, uuidLike, uuidParam } from '#shared/http/validate.ts'
@@ -46,15 +49,18 @@ export const listRefiningOrders = asyncHandler(async (req, res) => {
   const limit = countIn(req, 'limit')
   if (limit === 0) refuseWith(400, '"limit" is at least 1')
   return res.json(
-    await refining.list({
-      refiner_id: idIn(req, 'refiner_id') ?? undefined,
-      direction: direction as never,
-      state: state as never,
-      assigned_to_id: idIn(req, 'assigned_to_id'),
-      sort: named(req, 'sort'),
-      limit,
-      offset: countIn(req, 'offset'),
-    })
+    await refining.list(
+      {
+        refiner_id: idIn(req, 'refiner_id') ?? undefined,
+        direction: direction as never,
+        state: state as never,
+        assigned_to_id: idIn(req, 'assigned_to_id'),
+        sort: named(req, 'sort'),
+        limit,
+        offset: countIn(req, 'offset'),
+      },
+      viewerScope(req)
+    )
   )
 })
 
@@ -63,15 +69,20 @@ export const getRefiningOrder = asyncHandler(async (req, res) => {
 })
 
 export const createRefiningOrder = asyncHandler(async (req, res) => {
-  return res.status(201).json(await refining.create(strictBody(RefiningOrderCreate, req.body)))
+  const body = strictBody(RefiningOrderCreate, req.body)
+  assignments.assertAssignsOnCreate(isOwner(req), callerId(req), body)
+  return res.status(201).json(await refining.create(body, viewerScope(req)))
 })
 
 export const batchRefiningOrders = asyncHandler(async (req, res) => {
-  return res.status(201).json(await refining.batch(strictBody(RefiningBatch, req.body)))
+  return res
+    .status(201)
+    .json(await refining.batch(strictBody(RefiningBatch, req.body), viewerScope(req)))
 })
 
 export const patchRefiningOrder = asyncHandler(async (req, res) => {
   const body = strictBody(RefiningOrderPatchBody, req.body)
+  assignments.assertOwnerAssigns(isOwner(req), body)
   return res.json(await refining.patch(uuidParam(req, 'id'), body))
 })
 
@@ -106,7 +117,9 @@ export const getRefiningSettlementLines = asyncHandler(async (req, res) => {
 
 export const sellToRefiner = asyncHandler(async (req, res) => {
   const { refiner_id } = strictBody(RefiningSupply, req.body)
-  return res.status(201).json(await refining.sellToRefiner(uuidParam(req, 'id'), refiner_id))
+  return res
+    .status(201)
+    .json(await refining.sellToRefiner(uuidParam(req, 'id'), refiner_id, viewerScope(req)))
 })
 
 export const getRefiningLots = asyncHandler(async (req, res) => {
@@ -152,5 +165,7 @@ export const getAllRefiners = asyncHandler(async (_req, res) => {
 
 export const supplyOrder = asyncHandler(async (req, res) => {
   const { refiner_id } = strictBody(RefiningSupply, req.body)
-  return res.status(201).json(await refining.supplyOrder(uuidParam(req, 'id'), refiner_id))
+  return res
+    .status(201)
+    .json(await refining.supplyOrder(uuidParam(req, 'id'), refiner_id, viewerScope(req)))
 })

@@ -14,10 +14,14 @@ export const VIEW = expression(sql('view')).replace(
 const PAGE_SQL = sql('page').replace('/*__view__*/', VIEW)
 const ONE_SQL = sql('get_one').replace('/*__view__*/', VIEW)
 
-export async function page(filter: SpotLockFilter, executor?: Executor): Promise<SpotLockPage> {
+export async function page(
+  filter: SpotLockFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<SpotLockPage> {
   const { rows } = await query<{ page: unknown }>(
     PAGE_SQL,
-    [filter.metal ?? null, filter.status ?? null, filter.q ?? null, filter.page],
+    [filter.metal ?? null, filter.status ?? null, filter.q ?? null, filter.page, viewer_id],
     executor
   )
   return SpotLockPage.parse(rows[0]?.page)

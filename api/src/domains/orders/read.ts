@@ -19,9 +19,13 @@ export async function sorts(executor?: Executor): Promise<OrderSort[]> {
   return await ordersRepo.sorts(executor)
 }
 
-export async function list(filter: OrderFilter, executor?: Executor): Promise<OrderList> {
+export async function list(
+  filter: OrderFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<OrderList> {
   rules.assertKnownSort(filter.sort ?? null, await ordersRepo.sorts(executor))
-  const facts = await ordersRepo.list(filter, executor)
+  const facts = await ordersRepo.list(filter, viewer_id, executor)
   return withDecisions(facts, {
     items: facts.items.map((item) =>
       withDecisions(item, { actions: rules.actionsFor(item.action_facts) })
@@ -31,13 +35,18 @@ export async function list(filter: OrderFilter, executor?: Executor): Promise<Or
 
 export async function summary(
   direction: Direction | null,
+  viewer_id: string | null,
   executor?: Executor
 ): Promise<OrderListSummary> {
-  return await ordersRepo.summary(direction, executor)
+  return await ordersRepo.summary(direction, viewer_id, executor)
 }
 
-export async function search(q: string, executor?: Executor): Promise<SearchHit[]> {
-  return await ordersRepo.search(q, executor)
+export async function search(
+  q: string,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<SearchHit[]> {
+  return await ordersRepo.search(q, viewer_id, executor)
 }
 
 export async function getOne(id: string, executor?: Executor): Promise<OrderRead | null> {

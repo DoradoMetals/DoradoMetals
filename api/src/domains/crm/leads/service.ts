@@ -28,18 +28,24 @@ export async function getOne(id: string): Promise<LeadView> {
   return row
 }
 
-export async function list(filter: LeadFilter): Promise<LeadPage> {
-  if (filter.sort !== 'estimated_value') return await leads.list(filter, null)
-  const ranked = await pricing.leadEstimateRank(await leads.matchingIds(filter), filter.direction)
-  return await leads.list(filter, ranked)
+// viewer_id scopes an employee to the leads assigned to them (ruling 155);
+// NULL for an owner.
+export async function list(filter: LeadFilter, viewer_id: string | null): Promise<LeadPage> {
+  if (filter.sort !== 'estimated_value') return await leads.list(filter, viewer_id, null)
+  const ranked = await pricing.leadEstimateRank(
+    await leads.matchingIds(filter, viewer_id),
+    filter.direction
+  )
+  return await leads.list(filter, viewer_id, ranked)
 }
 
-export async function exportCsv(filter: LeadFilter): Promise<string> {
-  return await leads.exportCsv(filter)
+export async function exportCsv(filter: LeadFilter, viewer_id: string | null): Promise<string> {
+  return await leads.exportCsv(filter, viewer_id)
 }
 
 export async function assign(body: LeadAssignBody): Promise<LeadView[]> {
   return withTransaction(async (client) => {
+    await assignmentsService.assertAssignable(body.assigned_to_id, 'lead', null, client)
     const written: LeadView[] = []
     for (const id of body.lead_ids) {
       const before = await leads.getOne(id, client)
@@ -58,8 +64,12 @@ export async function assign(body: LeadAssignBody): Promise<LeadView[]> {
   })
 }
 
-export async function create(lead: LeadPatch): Promise<LeadView> {
+// creator_id is the employee making a lead, NULL for an owner: a lead no parent
+// and no enabled rule assigns is theirs, so it is never out of their reach
+// (decision item 126).
+export async function create(lead: LeadPatch, creator_id: string | null = null): Promise<LeadView> {
   return withTransaction(async (client) => {
+    await assignmentsService.assertAssignable(lead.assigned_to_id, 'lead', null, client)
     if (lead.phone) {
       await leads.lockPhone(lead.phone, client)
       rules.assertPhoneFree(await leads.byPhone(lead.phone, client))
@@ -70,8 +80,12 @@ export async function create(lead: LeadPatch): Promise<LeadView> {
         { user_id: null, lead_id: row.id, assigned_to_id: row.assigned_to_id },
         client
       )
+      return row
     }
-    return row
+    if (!(await assignmentsService.autoAssign('lead', row.id, client, null, creator_id))) return row
+    const assigned = await leads.getOne(row.id, client)
+    rules.assertLead(assigned, row.id)
+    return assigned
   })
 }
 
@@ -79,10 +93,12 @@ export async function update(id: string, patch: LeadPatch): Promise<LeadView> {
   return withTransaction(async (client) => {
     const before = await leads.getOne(id, client)
     rules.assertLead(before, id)
+    const moved = rules.assignmentMoved(before, patch)
+    if (moved) await assignmentsService.assertAssignable(patch.assigned_to_id, 'lead', id, client)
     const row = await leads.update(id, patch, client)
     rules.assertLead(row, id)
 
-    if (rules.assignmentMoved(before, patch)) {
+    if (moved) {
       await assignmentsService.record(
         { user_id: null, lead_id: id, assigned_to_id: patch.assigned_to_id ?? null },
         client
@@ -139,7 +155,7 @@ export async function convert(id: string, body: LeadConvertBody): Promise<AdminU
     const email = body.email ?? lead.email
     rules.assertHasEmail(lead, email)
 
-    const user = await usersService.createFromLead(
+    const created = await usersService.createFromLead(
       {
         name,
         phone_number,
@@ -149,6 +165,11 @@ export async function convert(id: string, body: LeadConvertBody): Promise<AdminU
       },
       tx
     )
+    // Ruling 156: the customer keeps the lead's assignee; only a lead with
+    // none sends the customer through the customer rule.
+    await assignmentsService.autoAssign('customer', created.id, tx, lead.assigned_to_id)
+    const user = await usersService.getUser(created.id, tx)
+    rules.assertConvertedUser(user, created.id)
 
     if (phone_number) {
       await smsRepo.attachToUser(phone_number, user.id, tx)

@@ -1,11 +1,10 @@
 import { ReviewPatch } from '@dorado/contracts'
-import { requiredParam } from '#shared/http/caller.ts'
-import { parseStrict } from '#shared/http/validate.ts'
+import { parseStrict, uuidParam } from '#shared/http/validate.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import * as service from '#crm/reviews/service.ts'
 
 export const getOne = asyncHandler(async (req, res) => {
-  const id = requiredParam(req.params.id, 'id')
+  const id = uuidParam(req, 'id')
   return res.status(200).json(await service.getOne(id))
 })
 
@@ -24,14 +23,14 @@ export const create = asyncHandler(async (req, res) => {
 })
 
 export const update = asyncHandler(async (req, res) => {
-  const id = requiredParam(req.params.id, 'id')
+  const id = uuidParam(req, 'id')
   const body = parseStrict(ReviewPatch.strict(), req.body, 'reviews/update body')
   const review = await service.update(id, body)
   return res.status(200).json(review)
 })
 
 export const remove = asyncHandler(async (req, res) => {
-  const id = requiredParam(req.params.id, 'id')
+  const id = uuidParam(req, 'id')
   const removed = await service.remove(id)
   if (!removed) return res.status(404).json({ message: 'no such review' })
   return res.status(200).json({ message: 'Review deleted' })

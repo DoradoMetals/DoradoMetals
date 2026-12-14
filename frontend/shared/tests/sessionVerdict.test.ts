@@ -4,9 +4,9 @@ import { sessionVerdict } from '../hooks/sessionVerdict'
 
 describe('sessionVerdict', () => {
   test('a user is in, even while a refetch is pending or has failed', () => {
-    expect(sessionVerdict({ user: { role: 'admin' }, isPending: true })).toBe('in')
+    expect(sessionVerdict({ user: { role: 'owner' }, isPending: true })).toBe('in')
     expect(
-      sessionVerdict({ user: { role: 'admin' }, error: { status: 500 }, isPending: false })
+      sessionVerdict({ user: { role: 'owner' }, error: { status: 500 }, isPending: false })
     ).toBe('in')
   })
   test('pending is not signed out', () => {

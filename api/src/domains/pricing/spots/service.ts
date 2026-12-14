@@ -259,8 +259,11 @@ export async function listAdjustmentHistory(
   return await adjustmentHistory.list(days, metal_id)
 }
 
-export async function listLocks(filter: SpotLockFilter): Promise<SpotLockPage> {
-  return await locks.page(filter)
+export async function listLocks(
+  filter: SpotLockFilter,
+  viewer_id: string | null
+): Promise<SpotLockPage> {
+  return await locks.page(filter, viewer_id)
 }
 
 export async function unlock(id: string): Promise<SpotLock> {

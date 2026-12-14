@@ -1,3 +1,5 @@
+import { isStaff } from '@/shared/utils/roles'
+
 export const CUSTOMER_LANDING = '/'
 export const ADMIN_LANDING = '/admin'
 
@@ -17,7 +19,7 @@ export const nextFrom = (params: { get: (key: string) => string | null }): strin
   safeNext(params.get('next'))
 
 export const landingFor = (role: string | null | undefined, next?: string | null): string =>
-  safeNext(next) ?? (role === 'admin' ? ADMIN_LANDING : CUSTOMER_LANDING)
+  safeNext(next) ?? (isStaff(role) ? ADMIN_LANDING : CUSTOMER_LANDING)
 
 export function signInHref(from: string | null | undefined, base = '/auth/sign-in'): string {
   const next = safeNext(from)

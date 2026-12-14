@@ -1,6 +1,8 @@
 -- The refiner orders list, one read: a page of cards and the counts under the
 -- filter bar, in the customer orders list's shape. $1 refiner_id,
--- $2 direction, $3 state, $4 assigned_to_id, $5 sort key, $6 limit, $7 offset.
+-- $2 direction, $3 state, $4 assigned_to_id, $5 sort key, $6 limit, $7 offset,
+-- $8 viewer_id: an employee's id scopes the list to their orders (ruling 155),
+-- NULL for an owner.
 --
 -- The counts are measured over EVERY matching order and the items over one
 -- page, because a count is a statement about the filter, not about the page.
@@ -41,6 +43,7 @@ matched AS (
      AND ($2::refining.direction IS NULL OR ro.direction = $2::refining.direction)
      AND ($3::text IS NULL OR $3::text = /*__refining_state__*/)
      AND ($4::uuid IS NULL OR ro.assigned_to_id = $4::uuid)
+     AND ($8::uuid IS NULL OR ro.assigned_to_id = $8::uuid)
 ),
 ranked AS (
   SELECT m.*,

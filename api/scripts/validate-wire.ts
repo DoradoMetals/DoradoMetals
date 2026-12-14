@@ -110,7 +110,9 @@ add('GET /spots/sources', c.SpotSourceRead, () => spotsService.listSources())
 add('GET /spots/adjustments', c.SpotAdjustmentRead, () =>
   spotsService.listAdjustments({ status: 'all' })
 )
-add('GET /spots/locks', c.SpotLockPage, async () => [await spotsService.listLocks({ page: 1 })])
+add('GET /spots/locks', c.SpotLockPage, async () => [
+  await spotsService.listLocks({ page: 1 }, null),
+])
 add('GET /spots/metals/:metal_id', c.MetalSpot, async () =>
   Promise.all((await spotsService.getSpotPrices()).map((s) => spotsService.getMetal(s.id)))
 )
@@ -129,8 +131,8 @@ add('GET /rates/admin', c.AdminRate, () => ratesService.listAdminRates())
 add('GET /rates/tiers', c.RateTier, () => ratesService.listTiers())
 
 const orderRead = await import('#orders/read.ts')
-const orders = (await orderRead.list({ direction: 'purchase' })).items
-add('GET /orders', c.OrderList, async () => [await orderRead.list({})])
+const orders = (await orderRead.list({ direction: 'purchase' }, null)).items
+add('GET /orders', c.OrderList, async () => [await orderRead.list({}, null)])
 
 const orderSpotsRepo = await import('#db/orders/spots/repo.ts')
 add('GET /orders/:id/spots', c.OrderSpot, async () => {
@@ -139,19 +141,21 @@ add('GET /orders/:id/spots', c.OrderSpot, async () => {
 })
 const refining = await import('#refining/service.ts')
 add('GET /suppliers/get_all', c.RefinerView, () => refining.allRefiners())
-add('GET /refining/orders', c.RefiningOrderList, async () => [await refining.list({ limit: 500 })])
+add('GET /refining/orders', c.RefiningOrderList, async () => [
+  await refining.list({ limit: 500 }, null),
+])
 add('GET /refining/pool', c.PoolBalance, () => refining.balances(null, null))
 add('GET /refining/pool/entries', c.PoolEntryView, () => refining.entries(null, null, null))
 const refiningOrdersRepo = await import('#db/refining/orders/repo.ts')
 const refiningLotsRepo = await import('#db/refining/lots/repo.ts')
 const refiningDocumentsRepo = await import('#db/refining/documents/repo.ts')
 add('GET /refining/orders/:id/lots', c.RefiningLot, async () => {
-  const all = (await refiningOrdersRepo.list({ limit: 500 })).items
+  const all = (await refiningOrdersRepo.list({ limit: 500 }, null)).items
   const lists = await Promise.all(all.map((o) => refiningLotsRepo.getFor(o.id)))
   return lists.flat()
 })
 add('GET /refining/orders/:id/settlement-lines', c.SettlementLine, async () => {
-  const all = (await refiningOrdersRepo.list({ limit: 500 })).items
+  const all = (await refiningOrdersRepo.list({ limit: 500 }, null)).items
   const lists = await Promise.all(all.map((o) => refiningLotsRepo.settlementLines(o.id)))
   return lists.flat()
 })
@@ -284,7 +288,7 @@ add(
 
 add('GET /orders/sorts', c.OrderSort, () => orderRead.sorts())
 add('POST /quotes/refining_order', c.RefiningPricing, async () => {
-  const all = (await refiningOrdersRepo.list({ limit: 500 })).items
+  const all = (await refiningOrdersRepo.list({ limit: 500 }, null)).items
   return await Promise.all(all.slice(0, 5).map((o) => pricing.priceRefiningOrder(o.id)))
 })
 

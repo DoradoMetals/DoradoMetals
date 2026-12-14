@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   CancelPaymentIntentBody,
   PaymentIntentType,
@@ -63,7 +64,7 @@ export const handleStripeWebhook = asyncHandler(async (req, res) => {
 })
 
 export const retrievePaymentIntent = asyncHandler(async (req, res) => {
-  if (req.query.type === 'admin' && req.user?.role !== 'admin') {
+  if (req.query.type === 'admin' && !isStaff(req)) {
     return res.status(403).json({ error: 'Forbidden' })
   }
   const type = parseStrict(PaymentIntentType, oneString(req.query.type), 'type')
@@ -76,7 +77,7 @@ export const retrievePaymentIntent = asyncHandler(async (req, res) => {
 })
 
 export const updatePaymentIntent = asyncHandler(async (req, res) => {
-  if (req.body?.type === 'admin' && req.user?.role !== 'admin') {
+  if (req.body?.type === 'admin' && !isStaff(req)) {
     return res.status(403).json({ error: 'Forbidden' })
   }
   const body = parseStrict(UpdatePaymentIntentBody, req.body, 'stripe/update_payment_intent body')

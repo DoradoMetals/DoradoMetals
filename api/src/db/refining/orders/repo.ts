@@ -68,6 +68,7 @@ export async function view(
 
 export async function list(
   filter: RefiningOrderFilter,
+  viewer_id: string | null,
   executor?: Executor
 ): Promise<RefiningOrderListFacts> {
   const { rows } = await query<{ view: unknown }>(
@@ -80,6 +81,7 @@ export async function list(
       filter.sort ?? null,
       filter.limit ?? null,
       filter.offset ?? null,
+      viewer_id,
     ],
     executor
   )

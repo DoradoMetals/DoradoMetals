@@ -23,7 +23,7 @@ let lockClient: PoolClient
 
 const viewsOf = async (direction: 'purchase' | 'sale') => {
   const out: OrderView[] = []
-  for (const row of (await orderRead.list({ direction })).items) {
+  for (const row of (await orderRead.list({ direction }, null)).items) {
     const view = await orderRead.view(row.id)
     if (view) out.push(view)
   }

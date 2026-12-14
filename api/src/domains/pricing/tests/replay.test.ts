@@ -177,7 +177,7 @@ test('an admin may name a subject; a customer naming somebody else is refused', 
       const target = await aUser(c, { funds: 4321 })
       const query = { direction: 'sale', user_id: target.id }
 
-      await as({ id: buyer.id, name: buyer.name, email: buyer.email, role: 'admin' }, async () => {
+      await as({ id: buyer.id, name: buyer.name, email: buyer.email, role: 'owner' }, async () => {
         const res = await request(app).get('/api/quotes/checkout').query(query)
         assert.equal(res.status, 200, JSON.stringify(res.body))
         assert.equal(res.body.direction, 'sale')
@@ -220,7 +220,7 @@ test('the profit breakdown answers an admin and refuses everyone else', async ()
         assert.equal(res.status, 403, "a customer read the business's margins")
       })
 
-      await as({ id: buyer.id, name: buyer.name, email: buyer.email, role: 'admin' }, async () => {
+      await as({ id: buyer.id, name: buyer.name, email: buyer.email, role: 'owner' }, async () => {
         const res = await request(app).post('/api/quotes/profit_breakdown').send({ order_id })
         assert.equal(res.status, 200, JSON.stringify(res.body))
         assert.equal(res.body.order_id, order_id)

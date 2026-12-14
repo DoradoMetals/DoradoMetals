@@ -3,6 +3,8 @@
 //
 // Every entity of the `crm` schema, one namespace each.
 export * from './enums.js'
+export * from './assignment_rule_members.js'
+export * from './assignment_rules.js'
 export * from './assignments.js'
 export * from './calls.js'
 export * from './notes.js'

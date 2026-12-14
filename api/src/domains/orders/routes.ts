@@ -1,4 +1,5 @@
 import express from 'express'
+import { requireAssigned } from '#crm/assignments/guard.ts'
 
 import {
   addFundsToOrder,
@@ -46,56 +47,90 @@ import {
   refundOrder,
 } from '#transactions/refunds/controller.ts'
 
-import { requireUser, requireAdmin } from '#shared/middleware/authMiddleware.ts'
+import { requireUser, requireEmployee } from '#shared/middleware/authMiddleware.ts'
 import { requireOwnOrderParam } from '#shared/middleware/ownership.ts'
 
+// Ruling 155: an employee reaches a subject, and what hangs off it, only
+// when it is assigned to them.
+const assignedOrder = requireAssigned('order')
+const assignedOrderParam = requireAssigned('order', 'orderId')
+
+const adminCustomerAssigned = requireAssigned('customer', 'user_id', 'query-and-body')
 const router = express.Router()
 
 router.get('/', requireUser, listOrders)
-router.get('/sorts', requireAdmin, listOrderSorts)
-router.get('/summary', requireAdmin, getOrderSummary)
+router.get('/sorts', requireEmployee, listOrderSorts)
+// The business at a glance: an owner's counts every order, unassigned ones
+// included; an employee's counts only the orders assigned to them, as the
+// list does (ruling 155).
+router.get('/summary', requireEmployee, getOrderSummary)
 router.post('/', requireUser, createOrder)
-router.post('/admin', requireAdmin, adminCreateOrder)
+router.post('/admin', requireEmployee, adminCustomerAssigned, adminCreateOrder)
 
 router.use('/', lotRoutes)
 router.use('/', spotRoutes)
 router.use('/', addressRoutes)
 router.use('/', disputeRoutes)
 
-router.get('/:id', requireUser, requireOwnOrderParam, getOrder)
-router.get('/:id/activity', requireAdmin, getOrderActivity)
-router.get('/:id/notes', requireAdmin, getOrderNotes)
-router.post('/:id/notes', requireAdmin, createOrderNote)
-router.put('/:id/payout_methods', requireAdmin, putPayoutMethods)
-router.get('/:id/documents', requireUser, requireOwnOrderParam, getOrderDocuments)
-router.get('/:id/documents/:kind', requireUser, requireOwnOrderParam, downloadOrderDocument)
-router.post('/:id/documents/:kind/send', requireAdmin, sendOrderDocument)
+router.get('/:id', requireUser, requireOwnOrderParam, assignedOrder, getOrder)
+router.get('/:id/activity', requireEmployee, assignedOrder, getOrderActivity)
+router.get('/:id/notes', requireEmployee, assignedOrder, getOrderNotes)
+router.post('/:id/notes', requireEmployee, assignedOrder, createOrderNote)
+router.put('/:id/payout_methods', requireEmployee, assignedOrder, putPayoutMethods)
+router.get('/:id/documents', requireUser, requireOwnOrderParam, assignedOrder, getOrderDocuments)
+router.get(
+  '/:id/documents/:kind',
+  requireUser,
+  requireOwnOrderParam,
+  assignedOrder,
+  downloadOrderDocument
+)
+router.post('/:id/documents/:kind/send', requireEmployee, assignedOrder, sendOrderDocument)
 router.post(
   '/:id/documents/:kind',
-  requireAdmin,
+  requireEmployee,
+  assignedOrder,
   express.raw({ type: 'multipart/form-data', limit: '25mb' }),
   importOrderDocument
 )
 
-router.get('/:orderId/fulfillments', requireUser, requireOwnOrderParam, getFulfillmentByOrder)
-router.get('/:orderId/shipments', requireUser, requireOwnOrderParam, getShipmentsByOrder)
-router.get('/:id/claims', requireAdmin, getOrderClaims)
-router.get('/:orderId/pickups', requireAdmin, getPickupsByOrder)
-router.get('/:orderId/directs', requireAdmin, getDirectsByOrder)
-router.get('/:orderId/dropoffs', requireAdmin, getDropoffsByOrder)
-router.get('/:orderId/payment-details', requireUser, requireOwnOrderParam, getOrderPaymentDetails)
+router.get(
+  '/:orderId/fulfillments',
+  requireUser,
+  requireOwnOrderParam,
+  assignedOrderParam,
+  getFulfillmentByOrder
+)
+router.get(
+  '/:orderId/shipments',
+  requireUser,
+  requireOwnOrderParam,
+  assignedOrderParam,
+  getShipmentsByOrder
+)
+router.get('/:id/claims', requireEmployee, assignedOrder, getOrderClaims)
+router.get('/:orderId/pickups', requireEmployee, assignedOrderParam, getPickupsByOrder)
+router.get('/:orderId/directs', requireEmployee, assignedOrderParam, getDirectsByOrder)
+router.get('/:orderId/dropoffs', requireEmployee, assignedOrderParam, getDropoffsByOrder)
+router.get(
+  '/:orderId/payment-details',
+  requireUser,
+  requireOwnOrderParam,
+  assignedOrderParam,
+  getOrderPaymentDetails
+)
 
-router.post('/:id/add_funds', requireAdmin, addFundsToOrder)
-router.post('/:id/finalize', requireAdmin, finalizeOrder)
-router.post('/:id/cancel', requireAdmin, cancelOrder)
-router.get('/:id/refunds', requireAdmin, listOrderRefunds)
-router.post('/:id/refunds', requireAdmin, refundOrder)
-router.post('/:id/refunds/:refund_id/issue', requireAdmin, issueOrderRefund)
-router.post('/:id/supply', requireAdmin, supplyOrder)
-router.post('/:id/refining-sale', requireAdmin, sellToRefiner)
-router.get('/:id/adopt_assay', requireAdmin, getAdoptAssayProposal)
-router.post('/:id/adopt_assay', requireAdmin, adoptAssay)
+router.post('/:id/add_funds', requireEmployee, assignedOrder, addFundsToOrder)
+router.post('/:id/finalize', requireEmployee, assignedOrder, finalizeOrder)
+router.post('/:id/cancel', requireEmployee, assignedOrder, cancelOrder)
+router.get('/:id/refunds', requireEmployee, assignedOrder, listOrderRefunds)
+router.post('/:id/refunds', requireEmployee, assignedOrder, refundOrder)
+router.post('/:id/refunds/:refund_id/issue', requireEmployee, assignedOrder, issueOrderRefund)
+router.post('/:id/supply', requireEmployee, assignedOrder, supplyOrder)
+router.post('/:id/refining-sale', requireEmployee, assignedOrder, sellToRefiner)
+router.get('/:id/adopt_assay', requireEmployee, assignedOrder, getAdoptAssayProposal)
+router.post('/:id/adopt_assay', requireEmployee, assignedOrder, adoptAssay)
 
-router.patch('/:id', requireAdmin, patchOrder)
+router.patch('/:id', requireEmployee, assignedOrder, patchOrder)
 
 export default router

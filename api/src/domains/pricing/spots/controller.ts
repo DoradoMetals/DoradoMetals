@@ -1,7 +1,7 @@
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { parseStrict, strictBody, uuidParam } from '#shared/http/validate.ts'
 import { oneString } from '#shared/http/query.ts'
-import { param } from '#shared/http/caller.ts'
+import { param, viewerScope } from '#shared/http/caller.ts'
 import * as spotService from '#pricing/spots/service.ts'
 import {
   ActiveSpotSourcePatch,
@@ -71,7 +71,7 @@ export const freezeAll = asyncHandler(async (req, res) => {
 
 export const listLocks = asyncHandler(async (req, res) => {
   const filter = parseStrict(SpotLockFilter.strict(), req.query, 'query')
-  res.status(200).json(await spotService.listLocks(filter))
+  res.status(200).json(await spotService.listLocks(filter, viewerScope(req)))
 })
 
 export const unlockLock = asyncHandler(async (req, res) => {

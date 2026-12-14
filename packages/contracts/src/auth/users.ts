@@ -32,6 +32,14 @@ export type User = z.infer<typeof User>
 // generated:end
 import { Review } from '../reviews/reviews.js'
 
+// The ladder, lowest first (ruling 155). auth.users.role is CHECKed to these
+// four (migration 311); NULL is a customer with no role written yet.
+export const Role = z.enum(['user', 'verified_user', 'employee', 'owner'])
+export type Role = z.infer<typeof Role>
+
+export const StaffRole = Role.extract(['employee', 'owner'])
+export type StaffRole = z.infer<typeof StaffRole>
+
 export const UserSummary = User.pick({ id: true, name: true, email: true })
 export type UserSummary = z.infer<typeof UserSummary>
 
@@ -68,6 +76,7 @@ export const UserPatch = AdminUser.pick({
   ban_reason: true,
   ban_expires: true,
 })
+  .extend({ role: Role })
   .partial()
   .strict()
 export type UserPatch = z.infer<typeof UserPatch>

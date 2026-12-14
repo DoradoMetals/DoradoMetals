@@ -45,7 +45,8 @@ function dropLastCodeCookie(
 const mayReadBack = (req: Request): boolean =>
   rules.mayReadBack(readRawCookie(req.headers.cookie, rules.READBACK_COOKIE))
 
-// Ahead of every read-back route, and ahead of requireAdmin on the admin form.
+// Ahead of every read-back route, and ahead of requireOwner on the form that names a
+// number or an email.
 // Without the marker the answer is the one a route that is not mounted gives.
 export const requireReadbackMarker: RequestHandler = (req, _res, next) =>
   mayReadBack(req) ? next() : next('router')

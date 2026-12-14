@@ -1,5 +1,6 @@
 'use client'
 
+import { isStaff } from '@/shared/utils/roles'
 import Image from 'next/image'
 import NextLink from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -74,7 +75,7 @@ function useChrome() {
   const { user } = useGetSession()
   const pathname = usePathname() ?? '/'
   const signedIn = Boolean(user)
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = isStaff(user?.role)
 
   return {
     signedIn,

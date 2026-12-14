@@ -18,7 +18,7 @@ export const Employee = z.object({
 export type Employee = z.infer<typeof Employee>
 // generated:end
 
-import { User } from './users.js'
+import { Role, User } from './users.js'
 
 export const EmployeeSummary = Employee.pick({
   id: true,
@@ -27,3 +27,12 @@ export const EmployeeSummary = Employee.pick({
   enabled: true,
 }).extend({ name: User.shape.name })
 export type EmployeeSummary = z.infer<typeof EmployeeSummary>
+
+// An owner enables or disables an employee, or moves them between the two
+// staff roles, or out of staff. The role is auth.users.role; enabled is
+// auth.employees.enabled, which follows the role (rules.enabledFor).
+export const EmployeePatch = Employee.pick({ enabled: true })
+  .extend({ role: Role })
+  .partial()
+  .strict()
+export type EmployeePatch = z.infer<typeof EmployeePatch>

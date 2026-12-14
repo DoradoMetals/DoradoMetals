@@ -9,6 +9,20 @@ import { LOCATION, ORDER, ORG, REFINER, desktop, employees, order, stubApi } fro
 
 const push = vi.fn()
 
+// The screens read the role from the session: assigning is the owner's (ruling
+// 155). These tests draw the owner's screen; assigneeByRole.test.tsx draws the
+// employee's.
+vi.mock('@/shared/hooks/auth/queries', () => ({
+  useGetSession: () => ({
+    user: { id: '00000000-0000-4000-8000-0000000000a6', role: 'owner' },
+    session: null,
+    error: null,
+    isPending: false,
+    retry: vi.fn(),
+  }),
+  useSignOut: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/admin/orders/refiners/new',

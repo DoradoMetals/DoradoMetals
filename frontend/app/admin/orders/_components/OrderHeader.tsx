@@ -3,6 +3,9 @@
 import type { Action } from '@dorado/contracts'
 import { useMediaUp } from '@dorado/components'
 
+import { useGetSession } from '@/shared/hooks/auth/queries'
+import { isOwner } from '@/shared/utils/roles'
+
 import { useAssignees, useAssignOrder, useOrderHeader } from '../_api'
 import { OrderHeaderView } from './OrderHeaderView'
 import type { OrderHeaderState } from './OrderState'
@@ -18,6 +21,10 @@ export type OrderHeaderProps = {
 export function OrderHeader({ orderId, state, place, onAction, pending }: OrderHeaderProps) {
   const mobile = !useMediaUp('lg')
   const view = useOrderHeader(orderId).data
+  // Assigning and reassigning is the owner's (ruling 155): the API refuses an
+  // employee's PATCH of the assignee, so the header offers them no select and
+  // names the assignee as text. Both read the staff list for the name.
+  const owner = isOwner(useGetSession().user?.role)
   const employees = useAssignees().data ?? []
   const assign = useAssignOrder(orderId)
 
@@ -36,8 +43,14 @@ export function OrderHeader({ orderId, state, place, onAction, pending }: OrderH
         .filter((employee) => employee.enabled)
         .map((employee) => ({ value: employee.user_id, label: employee.name }))}
       assignedToId={view.order.assigned_to_id ?? null}
-      onAssign={(assigned_to_id) =>
-        assign.mutate({ assigned_to_id, expected_updated_at: view.order.updated_at ?? undefined })
+      onAssign={
+        owner
+          ? (assigned_to_id) =>
+              assign.mutate({
+                assigned_to_id,
+                expected_updated_at: view.order.updated_at ?? undefined,
+              })
+          : undefined
       }
       actions={view.actions ?? []}
       onAction={onAction}

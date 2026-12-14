@@ -14,7 +14,7 @@ import ProtectedPage from '../hooks/useProtectedPage'
 
 const mount = () =>
   render(
-    <ProtectedPage requiredRoles={['admin']}>
+    <ProtectedPage requiredRoles={['owner']}>
       <p>secret</p>
     </ProtectedPage>
   )
@@ -28,12 +28,12 @@ describe('ProtectedPage', () => {
     expect(replace).not.toHaveBeenCalled()
   })
   test('a failed refetch after a good session keeps the page', () => {
-    session = { user: { role: 'admin' }, error: null, isPending: false }
+    session = { user: { role: 'owner' }, error: null, isPending: false }
     const view = mount()
     expect(screen.getByText('secret')).toBeTruthy()
     session = { user: undefined, error: { status: 503 }, isPending: false }
     view.rerender(
-      <ProtectedPage requiredRoles={['admin']}>
+      <ProtectedPage requiredRoles={['owner']}>
         <p>secret</p>
       </ProtectedPage>
     )

@@ -37,7 +37,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const LOCK = [LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS, LOCKS.FULFILLMENTS]
 
 // Ruling 160: the admin payout names a linked, verified bank account by id.

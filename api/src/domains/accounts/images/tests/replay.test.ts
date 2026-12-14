@@ -19,13 +19,13 @@ const created: string[] = []
 
 beforeAll(async () => {
   const admins = await outside<UserFixture>(
-    `SELECT id, name, email FROM auth.users WHERE role = 'admin' LIMIT 1`
+    `SELECT id, name, email FROM auth.users WHERE role = 'owner' LIMIT 1`
   )
   admin = admins[0]
   assert.ok(admin, 'dev has no admin user')
 
   const users = await outside<UserFixture>(
-    `SELECT id, name, email FROM auth.users WHERE role IS DISTINCT FROM 'admin' LIMIT 2`
+    `SELECT id, name, email FROM auth.users WHERE role IS DISTINCT FROM 'owner' LIMIT 2`
   )
   ;[owner, stranger] = users
   assert.ok(owner && stranger, 'dev needs two non-admin users to test one against the other')

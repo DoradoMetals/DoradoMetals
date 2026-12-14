@@ -5,9 +5,16 @@ import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { requireOwnShipment } from '#shared/middleware/ownership.ts'
+import { statusOfDomainError } from '#shared/errors.ts'
 import { aUser, anOrder, aShipment } from '#shared/testing/builders/index.ts'
 
 type GuardResult = { refused: boolean; code?: number }
+
+// A guard answers by writing the response, by calling next(), or by raising an
+// error that Express hands to the error handler (a thrown error, or one passed
+// to next). The last two are an answer too: its status is the error's.
+const statusOfError = (err: unknown): number | undefined =>
+  (err as { statusCode?: number })?.statusCode ?? statusOfDomainError(err) ?? undefined
 
 const runGuard = (
   user: { id: string; role: string } | null,
@@ -24,11 +31,16 @@ const runGuard = (
         resolve({ refused: true, code })
       },
     }
-    requireOwnShipment(
-      { user, ...req } as unknown as Parameters<typeof requireOwnShipment>[0],
-      res as unknown as Parameters<typeof requireOwnShipment>[1],
-      () => resolve({ refused: false })
-    )
+    try {
+      requireOwnShipment(
+        { user, ...req } as unknown as Parameters<typeof requireOwnShipment>[0],
+        res as unknown as Parameters<typeof requireOwnShipment>[1],
+        (err?: unknown) =>
+          resolve(err ? { refused: true, code: statusOfError(err) } : { refused: false })
+      )
+    } catch (err) {
+      resolve({ refused: true, code: statusOfError(err) })
+    }
   })
 
 test('a shipment of my own in the QUERY does not unlock a victim named in the path', async () => {
@@ -96,13 +108,60 @@ test('the two routes the guard serves each still work on their own subject', asy
   )
 })
 
-test('a subject that is not a uuid is refused rather than raising 22P02', async () => {
+test('a subject that is not a uuid answers 400 and never reaches the database', async () => {
   await inPinnedTransaction(
     async (c: PoolClient) => {
       const owner = await aUser(c)
       assert.deepEqual(
         await runGuard({ id: owner.id, role: 'user' }, { params: { id: 'not-a-uuid' } }),
-        { refused: true, code: 403 }
+        { refused: true, code: 400 }
+      )
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS, LOCKS.USERS] }
+  )
+})
+
+test("the caller's own shipment id in upper case is accepted as the same id", async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const owner = await aUser(c)
+      const shipment = await aShipment(c, await anOrder(c, owner, { direction: 'purchase' }))
+      assert.deepEqual(
+        await runGuard(
+          { id: owner.id, role: 'user' },
+          { params: { id: shipment.id.toUpperCase() } }
+        ),
+        { refused: false },
+        'the path in upper case'
+      )
+      assert.deepEqual(
+        await runGuard(
+          { id: owner.id, role: 'user' },
+          { body: { shipment_id: shipment.id.toUpperCase() } }
+        ),
+        { refused: false },
+        'the body in upper case'
+      )
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS, LOCKS.USERS] }
+  )
+})
+
+test("the caller's own shipment id with its hyphens removed answers 400", async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const owner = await aUser(c)
+      const shipment = await aShipment(c, await anOrder(c, owner, { direction: 'purchase' }))
+      const compact = shipment.id.replace(/-/g, '')
+      assert.deepEqual(
+        await runGuard({ id: owner.id, role: 'user' }, { params: { id: compact } }),
+        { refused: true, code: 400 },
+        'the path with no hyphens'
+      )
+      assert.deepEqual(
+        await runGuard({ id: owner.id, role: 'user' }, { body: { shipment_id: compact } }),
+        { refused: true, code: 400 },
+        'the body with no hyphens'
       )
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS, LOCKS.USERS] }

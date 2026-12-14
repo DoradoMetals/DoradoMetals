@@ -28,18 +28,19 @@ const mounts = (guard: string) =>
 
 test('the scan reaches the route files at all', () => {
   assert.ok(routeFiles.length >= 20, `only ${routeFiles.length} route file(s) found`)
-  assert.ok(mounts('requireAdmin').length > 0, 'requireAdmin appears in no route file')
+  assert.ok(mounts('requireEmployee').length > 0, 'requireEmployee appears in no route file')
   assert.ok(mounts('requireUser').length > 0, 'requireUser appears in no route file')
 })
 
-test('the ladder has exactly three rungs, in this order', () => {
+test('the ladder has exactly four rungs, in this order (ruling 155)', () => {
   const src = fs.readFileSync(MIDDLEWARE, 'utf8')
   const body = src.slice(src.indexOf('const roleLevels'), src.indexOf('} as const'))
   const rungs = [...body.matchAll(/(\w+):\s*(\d+)/g)].map(([, name, n]) => [name, Number(n)])
   assert.deepEqual(rungs, [
     ['user', 1],
     ['verified_user', 2],
-    ['admin', 3],
+    ['employee', 3],
+    ['owner', 4],
   ])
 })
 
@@ -50,8 +51,8 @@ test('requireVerifiedUser is mounted on no route, and mounting it locks out ever
     [],
     'requireVerifiedUser has been mounted. Before keeping this, read the note ' +
       'at the top of this file: it checks a ROLE that no user holds (production ' +
-      'is 73 user / 2 admin, none verified_user) and never reads emailVerified, ' +
-      'so the route now refuses every customer and admits every admin.'
+      'is 73 user / 2 owner, none verified_user) and never reads emailVerified, ' +
+      'so the route now refuses every customer and admits all staff.'
   )
 })
 

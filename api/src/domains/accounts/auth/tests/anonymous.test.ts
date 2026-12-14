@@ -16,7 +16,7 @@ test('a create with no role gets the default', () => {
 })
 
 test('a create that already names a role is left alone', () => {
-  assert.equal(fillMissingRole({ role: 'admin' }), undefined)
+  assert.equal(fillMissingRole({ role: 'owner' }), undefined)
 })
 
 type Hook = (user: { isAnonymous?: unknown }, ctx: never) => unknown

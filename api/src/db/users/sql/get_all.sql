@@ -1,3 +1,5 @@
+-- $1 viewer_id: an employee's id scopes the list to their customers (ruling
+-- 155), NULL for an owner.
 SELECT u.id,
        u.email,
        u.name,
@@ -27,4 +29,5 @@ SELECT u.id,
        (SELECT round(avg(rv.rating), 2) FROM reviews.reviews rv
          WHERE rv.user_id = u.id AND rv.rating IS NOT NULL) AS review_rating_avg
   FROM auth.users u
+ WHERE ($1::uuid IS NULL OR u.assigned_to_id = $1::uuid)
  ORDER BY u.role, u.id

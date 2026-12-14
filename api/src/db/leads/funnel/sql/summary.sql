@@ -10,6 +10,9 @@
 --
 -- $1 and $2 are an optional created window, UTC dates, from inclusive and to
 -- exclusive; a NULL bound is open. The list filters never reach this read.
+-- $3 is the viewer, as in the leads list (filter.sql $9, ruling 155): an
+-- employee's id keeps only the leads assigned to them, in every count here and
+-- in the window before; NULL for an owner, who counts every lead.
 -- The weekly history buckets by date_trunc('week') in UTC.
 --
 -- The deltas compare the window with the one of the same length just before
@@ -41,6 +44,7 @@ base AS (
       ON (w.from_at IS NULL OR l.created_at >= w.from_at)
      AND (w.to_at IS NULL OR l.created_at < w.to_at)
    WHERE l.archived_at IS NULL
+     AND ($3::uuid IS NULL OR l.assigned_to_id = $3::uuid)
 ),
 touched AS (
   SELECT b.win, b.id, b.converted_at, b.contacted_at, b.responded_at, b.assigned_to_id,
@@ -123,6 +127,7 @@ archived AS (
    WHERE l.archived_at IS NOT NULL
      AND (b.from_at IS NULL OR l.created_at >= b.from_at)
      AND (b.to_at IS NULL OR l.created_at < b.to_at)
+     AND ($3::uuid IS NULL OR l.assigned_to_id = $3::uuid)
 ),
 weeks AS (
   SELECT date_trunc('week', created_at AT TIME ZONE 'UTC')::date AS week_start,

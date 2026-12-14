@@ -1,21 +1,21 @@
+import { isOwner } from '#shared/middleware/authMiddleware.ts'
+import * as assignments from '#crm/assignments/service.ts'
 import type { NextFunction, Request, Response } from 'express'
 import type { PoolClient } from 'pg'
 import query from '#shared/db/query.ts'
+import { uuidValue } from '#shared/http/validate.ts'
 
-type OrderBody = {
-  order_id?: string | null
+// The id a request names, as the lower-case uuid every lookup compares; any
+// other value is a 400 here, never skipped. Absent (not there, null or empty)
+// names nothing.
+function namedId(raw: unknown, name: string): string | null {
+  const first = Array.isArray(raw) ? raw[0] : raw
+  if (first === undefined || first === null || first === '') return null
+  return uuidValue(first, name)
 }
 
-function orderIdFrom(body: OrderBody = {}): string | null {
-  return body.order_id ?? null
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-function oneId(raw: unknown): string | null {
-  if (typeof raw === 'string') return raw
-  if (Array.isArray(raw) && typeof raw[0] === 'string') return raw[0]
-  return null
+function orderIdFrom(body: { order_id?: unknown } = {}): string | null {
+  return namedId(body.order_id, 'order_id')
 }
 
 export async function orderOwnedBy(
@@ -35,7 +35,8 @@ export function requireOwnOrder(req: Request, res: Response, next: NextFunction)
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
-  if (req.user.role === 'admin') return next()
+  // Ruling 155: an owner passes freely; an employee must hold the order.
+  if (isOwner(req)) return next()
 
   const orderId = orderIdFrom(req.body)
   if (!orderId) {
@@ -43,6 +44,14 @@ export function requireOwnOrder(req: Request, res: Response, next: NextFunction)
       error: 'Bad Request',
       message: 'no order was named',
     })
+  }
+
+  if (req.user.role === 'employee') {
+    assignments
+      .assertEmployeeHoldsSubject('order', orderId, req.user.id)
+      .then(() => next())
+      .catch(next)
+    return
   }
 
   orderOwnedBy(orderId, req.user.id)
@@ -62,15 +71,22 @@ export function requireOwnOrderParam(req: Request, res: Response, next: NextFunc
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
-  if (req.user.role === 'admin') return next()
+  if (isOwner(req)) return next()
 
-  const raw = req.params.id ?? req.params.orderId
-  const orderId = Array.isArray(raw) ? raw[0] : raw
+  const orderId = namedId(req.params.id ?? req.params.orderId, 'id')
   if (!orderId) {
     return res.status(400).json({
       error: 'Bad Request',
       message: 'no order was named',
     })
+  }
+
+  if (req.user.role === 'employee') {
+    assignments
+      .assertEmployeeHoldsSubject('order', orderId, req.user.id)
+      .then(() => next())
+      .catch(next)
+    return
   }
 
   orderOwnedBy(orderId, req.user.id)
@@ -90,12 +106,12 @@ export function requireOwnShipment(req: Request, res: Response, next: NextFuncti
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
-  if (req.user.role === 'admin') return next()
+  if (isOwner(req)) return next()
 
   const named = [
-    oneId(req.params?.id),
-    oneId((req.body as { shipment_id?: unknown } | undefined)?.shipment_id),
-    oneId(req.query?.shipment_id),
+    namedId(req.params?.id, 'id'),
+    namedId((req.body as { shipment_id?: unknown } | undefined)?.shipment_id, 'shipment_id'),
+    namedId(req.query?.shipment_id, 'shipment_id'),
   ].filter((id): id is string => id !== null)
 
   const subjects = [...new Set(named)]
@@ -105,11 +121,13 @@ export function requireOwnShipment(req: Request, res: Response, next: NextFuncti
       message: 'no shipment was named',
     })
   }
-  if (!subjects.every((id) => UUID.test(id))) {
-    return res.status(403).json({
-      error: 'Forbidden',
-      message: 'That shipment is not yours',
-    })
+
+  if (req.user.role === 'employee') {
+    const viewer = req.user.id
+    Promise.all(subjects.map((id) => assignments.assertEmployeeHolds('shipment', id, viewer)))
+      .then(() => next())
+      .catch(next)
+    return
   }
 
   query(

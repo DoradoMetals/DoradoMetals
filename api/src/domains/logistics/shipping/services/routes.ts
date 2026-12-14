@@ -11,7 +11,7 @@ import {
   remove,
 } from '#logistics/shipping/services/controller.ts'
 
-import { requireAdmin, requireUser } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee, requireUser } from '#shared/middleware/authMiddleware.ts'
 
 const router = express.Router()
 
@@ -21,9 +21,9 @@ router.get('/get', requireUser, getAll)
 router.get('/get_by_carrier', requireUser, getByCarrier)
 router.get('/offered', requireUser, getOffered)
 
-router.get('/get_one', requireAdmin, getOne)
-router.post('/create', requireAdmin, create)
-router.patch('/:id', requireAdmin, patchService)
-router.delete('/delete', requireAdmin, remove)
+router.get('/get_one', requireEmployee, getOne)
+router.post('/create', requireEmployee, create)
+router.patch('/:id', requireEmployee, patchService)
+router.delete('/delete', requireEmployee, remove)
 
 export default router

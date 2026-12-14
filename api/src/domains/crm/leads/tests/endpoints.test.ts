@@ -20,7 +20,7 @@ beforeAll(async () => {
 })
 
 const asAdmin = <T>(fn: () => Promise<T> | T) =>
-  as({ id: admin.id, name: admin.name, email: admin.email, role: 'admin' }, fn)
+  as({ id: admin.id, name: admin.name, email: admin.email, role: 'owner' }, fn)
 const asCustomer = <T>(fn: () => Promise<T> | T) =>
   as({ id: customer.id, name: customer.name, email: customer.email, role: 'user' }, fn)
 

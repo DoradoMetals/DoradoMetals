@@ -17,6 +17,7 @@ import * as fulfillmentDrafts from '#logistics/fulfillments/drafts.ts'
 import * as emailService from '#documents/emails/service.ts'
 import * as taxService from '#pricing/sales-tax/service.ts'
 import * as paymentsService from '#transactions/service.ts'
+import * as assignments from '#crm/assignments/service.ts'
 import * as credit from '#transactions/credit/service.ts'
 import * as banks from '#transactions/banks/service.ts'
 import * as funding from '#transactions/funding/service.ts'
@@ -47,10 +48,14 @@ export const LIVE = {
   confirm: (order_id: string) => emailService.sendOrderPlacedConfirmation(order_id),
 }
 
+// creator_id is the employee placing a customer's checkout, NULL for an owner
+// or the customer: when no assignee is inherited and no rule picks, the order
+// is theirs (decision D2).
 export async function place(
   checkout_id: string,
   world: typeof LIVE = LIVE,
-  stamp?: (order_id: string, tx: PoolClient) => Promise<void>
+  stamp?: (order_id: string, tx: PoolClient) => Promise<void>,
+  creator_id: string | null = null
 ): Promise<OrderView> {
   const checkout = await checkoutService.getRowById(checkout_id)
   rules.assertCheckout(checkout, checkout_id)
@@ -60,8 +65,8 @@ export async function place(
 
   const order_id =
     checkout.direction === 'sale'
-      ? await placeSale(checkout, cart, world, stamp)
-      : await placePurchase(checkout, cart, world, stamp)
+      ? await placeSale(checkout, cart, world, stamp, creator_id)
+      : await placePurchase(checkout, cart, world, stamp, creator_id)
 
   const order = await orderRead.view(order_id)
   rules.assertPlacedOrder(order, order_id)
@@ -74,17 +79,20 @@ export async function place(
 // the rest (ruling 163).
 export async function placeForAdmin(
   order: AdminOrderCreate,
-  world: typeof LIVE = LIVE
+  world: typeof LIVE = LIVE,
+  creator_id: string | null = null
 ): Promise<OrderView> {
   rules.assertDecided(order)
+  await assignments.assertAssignable(order.assigned_to_id, 'order', null)
   const payout = order.direction === 'purchase' ? order.payout : undefined
   if (payout) await assertPayable(order.user_id, payout)
 
   const stamp = (order_id: string, tx: PoolClient) => stampAdminChoices(order_id, order, payout, tx)
   const order_id = rules.placesAsCheckout(order)
-    ? (await place(await withTransaction((tx) => buildFor(order, tx)), world, stamp)).order.id
+    ? (await place(await withTransaction((tx) => buildFor(order, tx)), world, stamp, creator_id))
+        .order.id
     : await withTransaction(async (tx) => {
-        const id = await writeBare(order, tx)
+        const id = await writeBare(order, creator_id, tx)
         await stamp(id, tx)
         return id
       })
@@ -132,10 +140,17 @@ async function buildFor(order: AdminOrderCreate, tx: PoolClient): Promise<string
   return row.id
 }
 
-async function writeBare(order: AdminOrderCreate, tx: PoolClient): Promise<string> {
+async function writeBare(
+  order: AdminOrderCreate,
+  creator_id: string | null,
+  tx: PoolClient
+): Promise<string> {
   const checkout = await checkoutService.getRowFor(order.user_id, order.direction, tx)
   const created = await ordersRepo.createForCheckout(checkout.id, tx)
   rules.assertPlacedOrder(created, checkout.id)
+  // Ruling 156: the order takes its customer's assignee, else the order rule,
+  // else its employee creator (decision D2).
+  await assignments.autoAssign('order', created.id, tx, null, creator_id)
   if (order.lots.length > 0) await linkAdminLots(created.id, order.lots, tx)
 
   if (order.fulfillment) {
@@ -172,6 +187,18 @@ async function stampAdminChoices(
   payout: AdminPayout | undefined,
   tx: PoolClient
 ): Promise<void> {
+  // An owner's assignee overrides the auto-assign result, and leaves its own
+  // crm.assignments row (ruling 156).
+  if (order.assigned_to_id !== undefined) {
+    const before = await ordersRepo.getOne(order_id, tx)
+    await assignments.recordMove(
+      'order',
+      order_id,
+      before?.assigned_to_id ?? null,
+      { assigned_to_id: order.assigned_to_id },
+      tx
+    )
+  }
   rules.assertWrittenOrder(
     await ordersRepo.update(
       order_id,
@@ -200,11 +227,15 @@ async function writeOrder(
   checkout: Checkout,
   cart: Lot[],
   lines: (order_id: string, tx: PoolClient) => Promise<OrderLot[]>,
+  creator_id: string | null,
   tx: PoolClient
 ): Promise<string> {
   const order = await ordersRepo.createForCheckout(checkout.id, tx)
   rules.assertPlacedOrder(order, checkout.id)
   const order_id = order.id
+  // Ruling 156: the order takes its customer's assignee, else the order rule,
+  // else its employee creator (decision D2).
+  await assignments.autoAssign('order', order_id, tx, null, creator_id)
 
   const written = await lines(order_id, tx)
   rules.assertEveryLineCopied(written.length, cart.length, order_id)
@@ -243,7 +274,8 @@ async function placePurchase(
   checkout: Checkout,
   cart: Lot[],
   world: typeof LIVE,
-  stamp?: (order_id: string, tx: PoolClient) => Promise<void>
+  stamp: ((order_id: string, tx: PoolClient) => Promise<void>) | undefined,
+  creator_id: string | null
 ): Promise<string> {
   const draft = rules.requireFreeFulfillmentDraft(
     await fulfillmentService.getById(checkout.fulfillment_id!)
@@ -262,6 +294,7 @@ async function placePurchase(
       checkout,
       cart,
       (id, client) => orderLots.createBought(id, checkout.id, client),
+      creator_id,
       tx
     )
     rules.assertTotalsWritten(
@@ -291,7 +324,8 @@ async function placeSale(
   checkout: Checkout,
   cart: Lot[],
   world: typeof LIVE,
-  stamp?: (order_id: string, tx: PoolClient) => Promise<void>
+  stamp: ((order_id: string, tx: PoolClient) => Promise<void>) | undefined,
+  creator_id: string | null
 ): Promise<string> {
   const address = rules.requireAddress(
     await placeAddresses.getOne(checkout.recipient_address_id!),
@@ -315,6 +349,7 @@ async function placeSale(
       checkout,
       cart,
       (order, client) => orderLots.createSold(order, checkout.id, lines, client),
+      creator_id,
       tx
     )
     if (stamp) await stamp(id, tx)

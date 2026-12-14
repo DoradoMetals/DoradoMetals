@@ -141,7 +141,7 @@ test("the order quote is the owner's and the admins', and nobody else's", async 
         assert.equal(unnamed.status, 400, `an unnamed order answered ${unnamed.status}`)
       })
 
-      await as({ ...stranger, role: 'admin' }, async () => {
+      await as({ ...stranger, role: 'owner' }, async () => {
         const res = await request(app).post('/api/quotes/order').send({ order_id: order.id })
         assert.equal(
           res.status,

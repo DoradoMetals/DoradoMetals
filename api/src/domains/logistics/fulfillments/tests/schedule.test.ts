@@ -60,7 +60,7 @@ test("set_status writes the fulfillment's status", async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
       const shipmentFulfilment = await aShipmentFulfilment(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .post('/api/fulfillments/set_status')
           .send({ fulfillment_id: shipmentFulfilment.id, status: 'COMPLETED' })
@@ -83,7 +83,7 @@ test('set_method moves the fulfillment onto another method', async () => {
     async (client: PoolClient) => {
       const directFulfilment = await aDirectFulfilment(client)
       const pickupMethodId = await aPickupMethodId(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .post('/api/fulfillments/set_method')
           .send({ fulfillment_id: directFulfilment.id, method_id: pickupMethodId })
@@ -106,7 +106,7 @@ test('schedule_direct books the appointment', async () => {
     async (client: PoolClient) => {
       const directFulfilment = await aDirectFulfilment(client)
       const locationId = await aLocationId(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .post('/api/fulfillments/schedule_direct')
           .send({
@@ -139,7 +139,7 @@ test('cancel_schedule removes the booking', async () => {
     async (client: PoolClient) => {
       const directFulfilment = await aDirectFulfilment(client)
       const locationId = await aLocationId(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         await request(app)
           .post('/api/fulfillments/schedule_direct')
           .send({
@@ -175,7 +175,7 @@ test('schedule_pickup books once the fulfillment is moved onto a PICKUP method',
     async (client: PoolClient) => {
       const directFulfilment = await aDirectFulfilment(client)
       const pickupMethodId = await aPickupMethodId(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const address = (await client.query(`SELECT id FROM places.addresses ORDER BY id LIMIT 1`))
           .rows[0]
         assert.ok(address, 'dev needs an address in places')
@@ -214,7 +214,7 @@ test('set_method refuses to move a fulfillment that already has a shipment, and 
     async (client: PoolClient) => {
       const shipmentFulfilment = await aShipmentFulfilment(client)
       const pickupMethodId = await aPickupMethodId(client)
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .post('/api/fulfillments/set_method')
           .send({ fulfillment_id: shipmentFulfilment.id, method_id: pickupMethodId })
@@ -240,7 +240,7 @@ test('an admin status change stamps the admin who made it', async () => {
         [id]
       )
 
-      const res = await as({ ...admin, role: 'admin' }, () =>
+      const res = await as({ ...admin, role: 'owner' }, () =>
         request(app)
           .post('/api/fulfillments/set_status')
           .send({ fulfillment_id: id, status: 'COMPLETED' })
@@ -269,7 +269,7 @@ test('an admin method change stamps the admin, and its four writes land together
       const method_id = await aPickupMethodId(c)
       await c.query(`UPDATE fulfillments.fulfillments SET updated_by_id = NULL WHERE id = $1`, [id])
 
-      const res = await as({ ...admin, role: 'admin' }, () =>
+      const res = await as({ ...admin, role: 'owner' }, () =>
         request(app).post('/api/fulfillments/set_method').send({ fulfillment_id: id, method_id })
       )
       assert.equal(res.status, 200, res.text)

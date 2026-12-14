@@ -8,16 +8,16 @@ import {
   listTypes,
   updateProduct,
 } from '#catalog/products/controller.ts'
-import { requireAdmin } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee } from '#shared/middleware/authMiddleware.ts'
 
 const router = express.Router()
 
-router.get('/types', requireAdmin, listTypes)
-router.get('/admin', requireAdmin, listAdminProducts)
+router.get('/types', requireEmployee, listTypes)
+router.get('/admin', requireEmployee, listAdminProducts)
 router.get('/', listProducts)
 router.get('/:slug', getProduct)
 
-router.post('/', requireAdmin, createProduct)
-router.patch('/:id', requireAdmin, updateProduct)
+router.post('/', requireEmployee, createProduct)
+router.patch('/:id', requireEmployee, updateProduct)
 
 export default router

@@ -80,20 +80,22 @@ test('a ban bites at once, and a ban that has elapsed does not bite at all', asy
           'nothing but this read refuses a banned user mid-session'
       )
 
-      await c.query('UPDATE auth.users SET "banExpires" = $2 WHERE id = $1', [
-        user.id,
-        hoursAway(-1),
-      ])
+      // The expiry is written with the database's own clock: the column has no
+      // time zone, and the database reads its digits in its own zone.
+      await c.query(
+        `UPDATE auth.users SET "banExpires" = now() - interval '1 hour' WHERE id = $1`,
+        [user.id]
+      )
       assert.equal(
         (await answerFor(cookie())).reason,
         null,
         'a ban whose expiry has passed is not a ban'
       )
 
-      await c.query('UPDATE auth.users SET "banExpires" = $2 WHERE id = $1', [
-        user.id,
-        hoursAway(1),
-      ])
+      await c.query(
+        `UPDATE auth.users SET "banExpires" = now() + interval '1 hour' WHERE id = $1`,
+        [user.id]
+      )
       assert.equal((await answerFor(cookie())).reason, 'banned', 'a ban still running is a ban')
     },
     { actor: TEST_ACTOR.id, lock: LOCKS.USERS }
@@ -105,9 +107,9 @@ test('a demotion from admin is on the session the next call answers', async () =
     async (c: PoolClient) => {
       const user = await anAdmin(c)
       const session_id = await aSession(c, user.id)
-      const cookie = cookieSaid(user.id, session_id, 'admin')
+      const cookie = cookieSaid(user.id, session_id, 'owner')
 
-      assert.equal((await answerFor(cookie())).session?.user.role, 'admin')
+      assert.equal((await answerFor(cookie())).session?.user.role, 'owner')
 
       await c.query(`UPDATE auth.users SET role = 'user' WHERE id = $1`, [user.id])
 

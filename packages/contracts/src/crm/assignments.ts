@@ -15,13 +15,61 @@ export const Assignment = z.object({
   'updated_at': z.string(),
   'created_by_id': z.string().uuid().nullable(),
   'updated_by_id': z.string().uuid().nullable(),
+  'order_id': z.string().uuid().nullable(),
+  'refining_order_id': z.string().uuid().nullable(),
+  'rule_id': z.string().uuid().nullable(),
 })
 export type Assignment = z.infer<typeof Assignment>
 // generated:end
 
+import { AssignmentSubjectKind } from './enums.js'
+
 export const AssignmentPatch = Assignment.pick({
   user_id: true,
   lead_id: true,
+  order_id: true,
+  refining_order_id: true,
   assigned_to_id: true,
-})
+  rule_id: true,
+}).partial({ order_id: true, refining_order_id: true, rule_id: true })
 export type AssignmentPatch = z.infer<typeof AssignmentPatch>
+
+// What an owner may assign by hand: every auto-assigned kind, and a refiner
+// order, which no rule assigns.
+export const AssignmentSubject = z.enum([...AssignmentSubjectKind.options, 'refining_order'])
+export type AssignmentSubject = z.infer<typeof AssignmentSubject>
+
+// A row reached through an assigned subject, named by its own id (a phone
+// number for `phone`). It follows its parent's assignee (ruling 155).
+export const AssignmentParentKind = z.enum([
+  'note',
+  'sms',
+  'call',
+  'phone',
+  'lot',
+  'inventory_lot',
+  'payout',
+  'charge',
+  'detail',
+  'bank_link',
+  'inbound',
+  'dispute',
+  'shipment',
+  'claim',
+  'pickup',
+  'payment_intent',
+  'refining_lot',
+  'spot_lock',
+  'fulfillment',
+  'checkout',
+])
+export type AssignmentParentKind = z.infer<typeof AssignmentParentKind>
+
+export const AssignBody = z
+  .object({
+    subject_kind: AssignmentSubject,
+    subject_id: Assignment.shape.id,
+    assigned_to_id: Assignment.shape.assigned_to_id,
+  })
+  .strict()
+export type AssignBody = z.infer<typeof AssignBody>

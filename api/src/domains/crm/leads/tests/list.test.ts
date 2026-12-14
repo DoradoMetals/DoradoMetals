@@ -23,6 +23,7 @@ import { mockSessions, restoreSessions, as, asAdmin } from '#shared/testing/sess
 import { TEST_ACTOR, TEST_CUSTOMER } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { aLead, aTag, anEstimateItem, anUnknownId } from '#shared/testing/builders/index.ts'
+import { anOwner } from '#shared/testing/roles.ts'
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -213,16 +214,14 @@ test('assign gives every selected lead one owner and records each assignment', a
   await inLeads(async (c) => {
     const one = await aLead(c)
     const two = await aLead(c)
+    const staff = await anOwner(c)
     await asAdmin(TEST_ACTOR, async () => {
       const res = await request(app)
         .post('/api/leads/assign')
-        .send({ lead_ids: [one.id, two.id], assigned_to_id: TEST_ACTOR.id })
+        .send({ lead_ids: [one.id, two.id], assigned_to_id: staff.id })
       assert.equal(res.status, 200, res.text)
       const rows = res.body.map((row: unknown) => LeadView.parse(row))
-      assert.deepEqual(rows.map((row: LeadView) => row.assigned_to_id).sort(), [
-        TEST_ACTOR.id,
-        TEST_ACTOR.id,
-      ])
+      assert.deepEqual(rows.map((row: LeadView) => row.assigned_to_id).sort(), [staff.id, staff.id])
     })
     const { rows } = await c.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM crm.assignments WHERE lead_id = ANY($1::uuid[])',
@@ -235,10 +234,11 @@ test('assign gives every selected lead one owner and records each assignment', a
 test('assign is all or nothing: an unknown lead leaves the others unassigned', async () => {
   await inLeads(async (c) => {
     const one = await aLead(c)
+    const staff = await anOwner(c)
     await asAdmin(TEST_ACTOR, async () => {
       const res = await request(app)
         .post('/api/leads/assign')
-        .send({ lead_ids: [one.id, anUnknownId()], assigned_to_id: TEST_ACTOR.id })
+        .send({ lead_ids: [one.id, anUnknownId()], assigned_to_id: staff.id })
       assert.equal(res.status, 404, res.text)
     })
     const { rows } = await c.query<{ assigned_to_id: string | null }>(

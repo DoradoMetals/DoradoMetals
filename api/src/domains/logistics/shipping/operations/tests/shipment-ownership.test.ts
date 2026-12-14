@@ -103,7 +103,7 @@ test('the owner is allowed through, and an admin is allowed through', async () =
       )
 
       assert.deepEqual(
-        await runGuard({ id: stranger.id, role: 'admin' }, { shipment_id: shipment.id }),
+        await runGuard({ id: stranger.id, role: 'owner' }, { shipment_id: shipment.id }),
         { refused: false },
         'an admin was refused'
       )

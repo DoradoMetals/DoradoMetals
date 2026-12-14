@@ -1,5 +1,6 @@
 -- The leads list as CSV, header first, every match in the list's order.
--- $1..$8 are the filters (filter.sql), $9 sort, $10 direction (as get_all).
+-- $1..$9 are the filters (filter.sql; $9 the viewer), $10 sort, $11 direction
+-- (as get_all).
 -- Estimated value is pricing's and stays off the export. A field is quoted
 -- and its quotes doubled.
 WITH filtered AS (
@@ -18,9 +19,9 @@ matched AS (
 lines AS (
   SELECT row_number() OVER (
            ORDER BY
-             CASE WHEN $9 = 'name' AND $10 = 'asc' THEN lower(m.name) END ASC,
-             CASE WHEN $9 = 'name' AND $10 = 'desc' THEN lower(m.name) END DESC,
-             CASE WHEN $9 = 'created' AND $10 = 'asc' THEN m.created_at END ASC,
+             CASE WHEN $10 = 'name' AND $11 = 'asc' THEN lower(m.name) END ASC,
+             CASE WHEN $10 = 'name' AND $11 = 'desc' THEN lower(m.name) END DESC,
+             CASE WHEN $10 = 'created' AND $11 = 'asc' THEN m.created_at END ASC,
              m.created_at DESC,
              m.id DESC
          ) AS position,

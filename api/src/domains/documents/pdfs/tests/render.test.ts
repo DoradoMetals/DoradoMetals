@@ -27,7 +27,7 @@ let lockClient: PoolClient
 beforeAll(async () => {
   lockClient = await pool.connect()
   await lockClient.query('SELECT pg_advisory_lock($1)', [LOCKS.ORDERS])
-  const ids = (await orderRead.list({ direction: 'purchase' })).items.map((o) => o.id)
+  const ids = (await orderRead.list({ direction: 'purchase' }, null)).items.map((o) => o.id)
   orders = []
   for (const id of ids) {
     const view = await orderRead.view(id)
@@ -218,7 +218,7 @@ test('the quote estimate carries the checkout code, the fulfilment and payout op
 })
 
 test('a sales order gets no quote estimate', async () => {
-  const sale = (await orderRead.list({ direction: 'sale' })).items[0]
+  const sale = (await orderRead.list({ direction: 'sale' }, null)).items[0]
   if (!sale) return
   await assert.rejects(() => inputs.quoteEstimateInputs(sale.id), /no quote estimate/)
 })

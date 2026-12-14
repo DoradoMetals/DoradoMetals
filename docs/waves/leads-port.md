@@ -19,7 +19,7 @@ the sections Leads list `460:6988`, Lead header `460:6989`, Details
    entity (Estimate on the Library Table with Attach images, Add to estimate,
    View images, Delete; Add item as a drawer; the two "convert to drawer"
    pins) and the rulings 161 and 162 states, and Jacob has accepted them.
-2. The roles lane is merged (migrations 296 to 298 on dev, Jacob's go).
+2. The roles lane is merged (migrations 311 to 313, written as 296 to 298, on dev, Jacob's go).
    Assignment reads and the Assigned to filter depend on it.
 
 ## What the screens need

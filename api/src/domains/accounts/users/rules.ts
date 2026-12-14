@@ -1,4 +1,4 @@
-import { Conflict, Invalid, NotFound } from '#shared/errors.ts'
+import { BadRequest, Conflict, Invalid, NotFound } from '#shared/errors.ts'
 import { SmsConsentMethod } from '@dorado/contracts'
 import type { AdminUser, User, UserPatch } from '@dorado/contracts'
 
@@ -16,6 +16,21 @@ export function assertBanReasonGiven(patch: UserPatch): void {
   if (reason.length < 3) {
     throw new Invalid('banning a customer needs a written ban_reason')
   }
+}
+
+// The text of the expiry a patch names, or null when it names none or names null.
+export const expiryTextOf = (patch: UserPatch): string | null => patch.ban_expires ?? null
+
+// The database's reading of that text (null: it does not read it) is the answer
+// before anything is written.
+export function assertExpiryRead(read: string | null): asserts read is string {
+  if (read === null) throw new BadRequest('the expiry is not a time the database reads')
+}
+
+// Whether the patch names a ban fact. The database judges what is stored, so
+// such a patch is checked by reading the owners who can sign in after the write.
+export function namesBan(patch: UserPatch): boolean {
+  return 'banned' in patch || 'ban_expires' in patch
 }
 
 export function assignmentMoved(user: AdminUser, patch: UserPatch): boolean {

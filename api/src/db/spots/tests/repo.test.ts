@@ -255,7 +255,7 @@ test('the metal read counts the locks the lock view calls active, per metal', as
   await inRollback(
     async (c: PoolClient) => {
       const activeOf = async (metal: string) =>
-        (await lockView.page({ metal, status: 'active', page: 1 }, c)).total
+        (await lockView.page({ metal, status: 'active', page: 1 }, null, c)).total
       const read = async (metal: string) => (await spots.metal(metal, c))?.active_locks
 
       const gold = await activeOf('Gold')

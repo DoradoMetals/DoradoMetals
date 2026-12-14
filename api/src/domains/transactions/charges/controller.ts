@@ -1,4 +1,5 @@
 import { ChargePatch, OpenChargeBody, RequestChargeBody } from '@dorado/contracts'
+import { isOwner } from '#shared/middleware/authMiddleware.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { parseStrict, strictBody, uuidParam } from '#shared/http/validate.ts'
 import * as charges from '#transactions/charges/service.ts'
@@ -14,7 +15,9 @@ export const getCharge = asyncHandler(async (req, res) => {
 
 export const requestCharge = asyncHandler(async (req, res) => {
   const body = parseStrict(RequestChargeBody, req.body, 'payments/charges request body')
-  return res.json(await charges.requestCharge(uuidParam(req, 'id'), body.bank_link_id))
+  return res.json(
+    await charges.requestCharge(uuidParam(req, 'id'), body.bank_link_id, isOwner(req))
+  )
 })
 
 export const patchCharge = asyncHandler(async (req, res) => {

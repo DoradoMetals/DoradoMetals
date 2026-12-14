@@ -8,7 +8,6 @@ import type {
   AdoptAssayProposal,
   Direction,
   FulfillmentDropoff,
-  Lot,
   LotSplit,
   LotUnlinkBody,
   NoteView,
@@ -235,7 +234,7 @@ export function useCreateOrderLot(id: string) {
 
 export function usePatchOrderLot(id: string) {
   return useOrderWrite(id, ({ lot_id, patch }: { lot_id: string; patch: OrderLotEditBody }) =>
-    apiRequest<OrderLotView | Lot>('PATCH', `/orders/lots/${lot_id}`, patch)
+    apiRequest<OrderLotView>('PATCH', `/orders/lots/${lot_id}`, patch)
   )
 }
 

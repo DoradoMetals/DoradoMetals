@@ -9,6 +9,9 @@ import type {
   WeightUnitLookup,
 } from '@dorado/contracts'
 
+import { useGetSession } from '@/shared/hooks/auth/queries'
+import { isOwner } from '@/shared/utils/roles'
+
 import { ConvertLeadFlow, DeleteLeadDialog } from '../../_components'
 import { formatShortDate } from '../../_lib'
 import {
@@ -62,6 +65,9 @@ export function LeadScreen({ leadId }: { leadId: string }) {
   const purities = usePurityLabels().data ?? NO_PURITIES
   const sources = useSourceLabels().data ?? NO_LOOKUPS
   const preferences = usePreferenceLabels().data ?? NO_LOOKUPS
+  // Assigning is the owner's (ruling 155): an employee's header names the
+  // assignee as text, and the API refuses their PATCH of it.
+  const owner = isOwner(useGetSession().user?.role)
   const staff = (useStaff().data ?? []).filter((employee) => employee.enabled)
   const timeline = useTimeline(leadId)
   const thread = useThread(leadId, lead.data?.phone ?? null)
@@ -111,7 +117,7 @@ export function LeadScreen({ leadId }: { leadId: string }) {
         layout={layout}
         lead={record}
         assignees={staffItems}
-        onAssign={(userId) => patch.mutate({ assigned_to_id: userId })}
+        onAssign={owner ? (userId) => patch.mutate({ assigned_to_id: userId }) : undefined}
         onConvert={() => setConverting(true)}
         onDelete={() => setDeleting(true)}
         onRestore={() => restore.mutate(record.id)}

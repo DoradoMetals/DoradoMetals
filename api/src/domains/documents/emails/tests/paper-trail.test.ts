@@ -22,7 +22,7 @@ beforeAll(async () => {
   const client = await pool.connect()
   await client.query('SELECT pg_advisory_lock($1)', [LOCKS.ORDERS])
   orders = []
-  for (const row of (await orderRead.list({ direction: 'purchase' })).items) {
+  for (const row of (await orderRead.list({ direction: 'purchase' }, null)).items) {
     const view = await orderRead.view(row.id)
     if (view) orders.push(view)
   }

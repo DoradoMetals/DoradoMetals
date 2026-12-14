@@ -26,6 +26,9 @@ export type LeadFilterBarProps = {
   onSourceChange: (value: string) => void
   assignee: string
   onAssigneeChange: (value: string) => void
+  // An employee's list is only their own leads (ruling 155), so the select is
+  // fixed to the one assignee it is given and offers no one else.
+  assigneeLocked?: boolean
   status: StatusFilter
   onStatusChange: (value: StatusFilter) => void
   counts?: LeadSummary['counts_by_status']
@@ -41,6 +44,7 @@ export function LeadFilterBar({
   onSourceChange,
   assignee,
   onAssigneeChange,
+  assigneeLocked = false,
   status,
   onStatusChange,
   counts,
@@ -60,13 +64,18 @@ export function LeadFilterBar({
         />
         <Select
           label="Assigned to"
-          items={[
-            { value: ANYONE, label: 'Anyone' },
-            { value: UNASSIGNED, label: 'Unassigned' },
-            ...assignees,
-          ]}
+          items={
+            assigneeLocked
+              ? assignees
+              : [
+                  { value: ANYONE, label: 'Anyone' },
+                  { value: UNASSIGNED, label: 'Unassigned' },
+                  ...assignees,
+                ]
+          }
           value={assignee}
           onValueChange={onAssigneeChange}
+          disabled={assigneeLocked}
           className={mobile ? undefined : 'w-40'}
         />
       </div>

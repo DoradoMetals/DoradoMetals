@@ -1,4 +1,5 @@
 import { OpenPayoutBody, PayoutPatch, SendPayoutBody } from '@dorado/contracts'
+import { isOwner } from '#shared/middleware/authMiddleware.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { parseStrict, strictBody, uuidParam } from '#shared/http/validate.ts'
 import { oneString } from '#shared/http/query.ts'
@@ -7,7 +8,7 @@ import * as payouts from '#transactions/payouts/service.ts'
 
 export const openPayout = asyncHandler(async (req, res) => {
   const body = parseStrict(OpenPayoutBody, req.body, 'payments/payouts body')
-  return res.status(201).json(await payouts.openPayout(body, req.sessionId ?? null))
+  return res.status(201).json(await payouts.openPayout(body, req.sessionId ?? null, isOwner(req)))
 })
 
 export const getPayout = asyncHandler(async (req, res) => {
@@ -16,7 +17,9 @@ export const getPayout = asyncHandler(async (req, res) => {
 
 export const sendPayout = asyncHandler(async (req, res) => {
   const body = parseStrict(SendPayoutBody, req.body ?? {}, 'payments/payouts send body')
-  return res.json(await payouts.sendPayout(uuidParam(req, 'id'), body, req.sessionId ?? null))
+  return res.json(
+    await payouts.sendPayout(uuidParam(req, 'id'), body, req.sessionId ?? null, isOwner(req))
+  )
 })
 
 export const patchPayout = asyncHandler(async (req, res) => {

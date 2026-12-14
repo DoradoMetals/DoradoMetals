@@ -40,7 +40,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const LOCK = [LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS, LOCKS.FULFILLMENTS]
 
 const inOrders = <T>(fn: (c: PoolClient) => Promise<T>) =>
@@ -380,7 +380,7 @@ test('the Review notes ride on the create body and land on the order', async () 
 test('a chosen assignee on the create body overrides auto-assign (ruling 156)', async () => {
   await inOrders(async (c) => {
     const customer = await aUser(c)
-    const employee = await aUser(c, { role: 'admin' })
+    const employee = await aUser(c, { role: 'employee' })
     const placed = await placeAsAdmin({
       direction: 'purchase',
       user_id: customer.id,
@@ -389,5 +389,215 @@ test('a chosen assignee on the create body overrides auto-assign (ruling 156)', 
     })
     assert.equal(placed.status, 201, placed.text)
     assert.equal(placed.body.order.assigned_to_id, employee.id)
+    // The override is an assignment too, and leaves its row with no rule.
+    const { rows } = await c.query<{ assigned_to_id: string; rule_id: string | null }>(
+      `SELECT assigned_to_id, rule_id FROM crm.assignments
+        WHERE order_id = $1 ORDER BY assigned_at DESC, created_at DESC LIMIT 1`,
+      [placed.body.order.id]
+    )
+    assert.equal(rows[0]?.assigned_to_id, employee.id, 'the override left no crm.assignments row')
+    assert.equal(rows[0]?.rule_id, null)
+  })
+})
+
+// Decision D2 (roles-2 round): the drawer sends the employee's own id as the
+// assignee, so on a create a non-owner may name themself and no one else; an
+// owner may name any staff member (the override test above). Changing the
+// assignee of an order that exists stays the owner's (employee-scoping.test.ts).
+const assignedToEmployee = async (c: PoolClient) => {
+  const employee = await aUser(c, { role: 'employee' })
+  const customer = await aUser(c)
+  await c.query(`UPDATE auth.users SET assigned_to_id = $1 WHERE id = $2`, [
+    employee.id,
+    customer.id,
+  ])
+  return { employee, customer }
+}
+
+const placeAsEmployee = (employee: Parameters<typeof as>[0], body: unknown) =>
+  as(
+    employee,
+    () =>
+      request(app)
+        .post('/api/orders/admin')
+        .send(body as object),
+    'employee'
+  )
+
+test('an employee naming themself as the assignee on the create body is placed and assigned to them (ruling 155)', async () => {
+  await inOrders(async (c) => {
+    const { employee, customer } = await assignedToEmployee(c)
+    const placed = await placeAsEmployee(employee, {
+      direction: 'purchase',
+      user_id: customer.id,
+      assigned_to_id: employee.id,
+      lots: [],
+    })
+    assert.equal(placed.status, 201, placed.text)
+    assert.equal(placed.body.order.assigned_to_id, employee.id)
+    const { rows } = await c.query<{ assigned_to_id: string; rule_id: string | null }>(
+      `SELECT assigned_to_id, rule_id FROM crm.assignments
+        WHERE order_id = $1 ORDER BY assigned_at DESC, created_at DESC LIMIT 1`,
+      [placed.body.order.id]
+    )
+    assert.equal(rows[0]?.assigned_to_id, employee.id, 'the order has no crm.assignments row')
+    assert.equal(rows[0]?.rule_id, null)
+  })
+})
+
+// The placed-with-lots path stamps the assignee after the checkout is placed,
+// not on a bare insert; it takes the same rule.
+const placedWithLots = async (c: PoolClient, naming: boolean) => {
+  const { employee, customer } = await assignedToEmployee(c)
+  const address = await anAddress(c, customer)
+  const link = await verifiedLink(customer.id)
+  const method_id = await fulfillmentMethodId(c, 'PICKUP', 'purchase')
+  const placed = await placeAsEmployee(employee, {
+    direction: 'purchase',
+    user_id: customer.id,
+    ...(naming ? { assigned_to_id: employee.id } : {}),
+    lots: [{ ...scrap }],
+    fulfillment: { method_id, choices: pickupChoices(address.id) },
+    payout: { method: 'ACH', bank_link_id: link.id },
+  })
+  return { employee, placed }
+}
+
+test('an employee naming themself on an order placed with lots, fulfillment and payout gets it assigned to them', async () => {
+  await inOrders(async (c) => {
+    const { employee, placed } = await placedWithLots(c, true)
+    assert.equal(placed.status, 201, placed.text)
+    assert.equal(placed.body.order.assigned_to_id, employee.id)
+  })
+})
+
+test('an employee naming no assignee on an order placed with lots, fulfillment and payout still gets it assigned to them', async () => {
+  await inOrders(async (c) => {
+    const { employee, placed } = await placedWithLots(c, false)
+    assert.equal(placed.status, 201, placed.text)
+    assert.equal(placed.body.order.assigned_to_id, employee.id)
+  })
+})
+
+test('an employee naming anyone but themself as the assignee on the create body is refused with 403 and writes no order (ruling 155)', async () => {
+  await inOrders(async (c) => {
+    const { employee, customer } = await assignedToEmployee(c)
+    const colleague = await aUser(c, { role: 'employee' })
+    const owner = await aUser(c, { role: 'owner' })
+    for (const assigned_to_id of [colleague.id, owner.id]) {
+      const refused = await placeAsEmployee(employee, {
+        direction: 'purchase',
+        user_id: customer.id,
+        assigned_to_id,
+        lots: [],
+      })
+      assert.equal(refused.status, 403, refused.text)
+      assert.equal(refused.body.success, false)
+      assert.ok(refused.body?.error?.message, 'the refusal carries no message')
+    }
+    const { rows } = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM orders.orders WHERE user_id = $1`,
+      [customer.id]
+    )
+    assert.equal(rows[0]?.n, 0, 'a refused create wrote an order anyway')
+  })
+})
+
+test("an employee's bare order for their customer takes the customer's assignee (ruling 156)", async () => {
+  await inOrders(async (c) => {
+    const employee = await aUser(c, { role: 'employee' })
+    const customer = await aUser(c)
+    await c.query(`UPDATE auth.users SET assigned_to_id = $1 WHERE id = $2`, [
+      employee.id,
+      customer.id,
+    ])
+    const placed = await as(
+      employee,
+      () =>
+        request(app)
+          .post('/api/orders/admin')
+          .send({ direction: 'purchase', user_id: customer.id, lots: [] }),
+      'employee'
+    )
+    assert.equal(placed.status, 201, placed.text)
+    assert.equal(placed.body.order.assigned_to_id, employee.id)
+  })
+})
+
+// B1 (D2): null is a way to name nobody, and an employee names themself only.
+// On this route the contract takes no null, so it is a 400 before the rule.
+test('an employee sending a null assignee on the create body is refused with 400 and writes no order', async () => {
+  await inOrders(async (c) => {
+    const { employee, customer } = await assignedToEmployee(c)
+    const refused = await placeAsEmployee(employee, {
+      direction: 'purchase',
+      user_id: customer.id,
+      assigned_to_id: null,
+      lots: [],
+    })
+    assert.equal(refused.status, 400, refused.text)
+    const { rows } = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM orders.orders WHERE user_id = $1`,
+      [customer.id]
+    )
+    assert.equal(rows[0]?.n, 0, 'a refused create wrote an order anyway')
+  })
+})
+
+const assignmentRowsOf = async (c: PoolClient, order_id: string) =>
+  (
+    await c.query<{ assigned_to_id: string | null; rule_id: string | null }>(
+      `SELECT assigned_to_id, rule_id FROM crm.assignments WHERE order_id = $1 ORDER BY assigned_at, id`,
+      [order_id]
+    )
+  ).rows
+
+// S1 (ruling 156): the customer's assignee, inherited, is an assignment too.
+test("an employee's bare order for their customer leaves one assignment row, with no rule", async () => {
+  await inOrders(async (c) => {
+    const { employee, customer } = await assignedToEmployee(c)
+    const placed = await placeAsEmployee(employee, {
+      direction: 'purchase',
+      user_id: customer.id,
+      lots: [],
+    })
+    assert.equal(placed.status, 201, placed.text)
+    const rows = await assignmentRowsOf(c, placed.body.order.id)
+    assert.equal(rows.length, 1, `the order has ${rows.length} crm.assignments rows`)
+    assert.equal(rows[0]?.assigned_to_id, employee.id)
+    assert.equal(rows[0]?.rule_id, null)
+  })
+})
+
+// S2: nothing makes the creator the assignee but an employee creator. An owner
+// who names no assignee leaves the order to its customer's assignee or a rule;
+// with neither, it is nobody's.
+test("an owner's bare order that names no assignee, for a customer nobody holds, is unassigned", async () => {
+  await inOrders(async (c) => {
+    const customer = await aUser(c)
+    const placed = await placeAsAdmin({ direction: 'purchase', user_id: customer.id, lots: [] })
+    assert.equal(placed.status, 201, placed.text)
+    assert.equal(placed.body.order.assigned_to_id, null, 'the owner took the order')
+    assert.equal((await assignmentRowsOf(c, placed.body.order.id)).length, 0)
+  })
+})
+
+// S4: work is assigned to staff. A customer is not staff.
+test('an owner naming a customer as the assignee on the create body is refused and writes no order', async () => {
+  await inOrders(async (c) => {
+    const customer = await aUser(c)
+    const someoneElse = await aUser(c)
+    const refused = await placeAsAdmin({
+      direction: 'purchase',
+      user_id: customer.id,
+      assigned_to_id: someoneElse.id,
+      lots: [],
+    })
+    assert.ok([400, 422].includes(refused.status), `answered ${refused.status}: ${refused.text}`)
+    const { rows } = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM orders.orders WHERE user_id = $1`,
+      [customer.id]
+    )
+    assert.equal(rows[0]?.n, 0, 'a refused create wrote an order anyway')
   })
 })

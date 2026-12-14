@@ -23,7 +23,9 @@ export type LeadHeaderProps = {
   layout?: 'desktop' | 'mobile'
   lead: LeadView
   assignees: SelectItemShape[]
-  onAssign: (userId: string | null) => void
+  // Assigning is the owner's (ruling 155): with no onAssign the header draws
+  // no Assigned to select, and names the assignee as text instead.
+  onAssign?: (userId: string | null) => void
   onConvert: () => void
   onDelete: () => void
   onRestore: () => void
@@ -43,6 +45,10 @@ export function LeadHeader({
   const badge = leadBadge(lead)
   const archived = badge === 'Archived'
   const location = lead.city?.trim() ? formatLocation(lead) : ''
+  const assignee =
+    lead.assigned_to_id === null
+      ? 'Unowned'
+      : assignees.find((item) => item.value === lead.assigned_to_id)?.label
   return (
     <div data-testid="lead-header">
       <EntityHeader
@@ -71,12 +77,18 @@ export function LeadHeader({
         reference={location ? `${lead.number}  ·  ${location}` : lead.number}
         meta={`Created ${formatShortDate(lead.created_at)}`}
         assignedTo={
-          <Select
-            label="Assigned to"
-            items={[{ value: NOBODY, label: 'Unowned' }, ...assignees]}
-            value={lead.assigned_to_id ?? NOBODY}
-            onValueChange={(value) => onAssign(value === NOBODY ? null : value)}
-          />
+          onAssign ? (
+            <Select
+              label="Assigned to"
+              items={[{ value: NOBODY, label: 'Unowned' }, ...assignees]}
+              value={lead.assigned_to_id ?? NOBODY}
+              onValueChange={(value) => onAssign(value === NOBODY ? null : value)}
+            />
+          ) : assignee !== undefined ? (
+            <Text variant="small" emphasis="subtle" as="p">
+              {assignee}
+            </Text>
+          ) : undefined
         }
         buttons={
           <>

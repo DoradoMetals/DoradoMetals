@@ -14,7 +14,12 @@ async function assertTheirs(order_id: string, caller: Request['user']): Promise<
   const order = await orderRead.view(order_id)
   if (!order) throw new NotFound(`no order ${order_id}`)
   const ownsIt = order.order.user_id === caller?.id
-  if (!ownsIt && caller?.role !== 'admin') {
+  // Ruling 155: an owner sends for any order; an employee, for one assigned
+  // to them.
+  const staffMay =
+    caller?.role === 'owner' ||
+    (caller?.role === 'employee' && order.order.assigned_to_id === caller.id)
+  if (!ownsIt && !staffMay) {
     throw new Forbidden(`order ${order_id} is not yours`)
   }
 }

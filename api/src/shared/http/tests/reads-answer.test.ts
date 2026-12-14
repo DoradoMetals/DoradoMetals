@@ -56,7 +56,7 @@ for (const [who, url] of READS) {
         }
 
         if (who === 'public') return call()
-        const role = who === 'admin' ? 'admin' : 'user'
+        const role = who === 'admin' ? 'owner' : 'user'
         const person = who === 'admin' ? admin : customer
         await as({ ...person, role }, call)
       },

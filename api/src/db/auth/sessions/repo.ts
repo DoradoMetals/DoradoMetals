@@ -15,7 +15,7 @@ const RETURNING =
 
 export const PATCHABLE = columnsOf(Session)
 
-type Freshness = Pick<User, 'banned' | 'role'> & { ban_expires: Date | string | null }
+type Freshness = Pick<User, 'role'> & { ban_in_force: boolean }
 
 export async function freshnessOf(
   session_id: string,

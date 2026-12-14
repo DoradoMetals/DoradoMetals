@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   CheckoutLotsBody,
   CheckoutPatch,
@@ -16,7 +17,7 @@ import withTransaction from '#shared/db/withTransaction.ts'
 
 function subjectOf(req: Request): Promise<string> {
   const named = req.query?.user_id ?? req.body?.user_id
-  return cartService.resolveSubject(callerId(req), req.user?.role === 'admin', oneString(named))
+  return cartService.resolveSubject(callerId(req), isStaff(req), oneString(named))
 }
 
 export const getCheckoutLots = asyncHandler(async (req, res) => {
