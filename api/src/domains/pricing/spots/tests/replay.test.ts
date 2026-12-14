@@ -509,9 +509,11 @@ test('an admin makes another source the default in one PATCH', async () => {
           .send({ is_default: true })
         assert.equal(made.status, 200, JSON.stringify(made.body))
         assert.equal(made.body.is_default, true)
-        const { rows: defaults } = await c.query(`SELECT id FROM spots.sources WHERE is_default`)
+        const list = await request(app).get('/api/spots/sources')
         assert.deepEqual(
-          defaults.map((s) => s.id),
+          list.body
+            .filter((s: { is_default: boolean }) => s.is_default)
+            .map((s: { id: string }) => s.id),
           ['zz-http-default']
         )
         const refused = await request(app)

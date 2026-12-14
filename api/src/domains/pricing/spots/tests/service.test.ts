@@ -318,9 +318,8 @@ test('making a source the default moves it, and un-defaulting one is refused', a
       )
       const made = await service.updateSource('zz-next-default', { is_default: true })
       assert.equal(made.is_default, true)
-      const { rows: defaults } = await c.query(`SELECT id FROM spots.sources WHERE is_default`)
       assert.deepEqual(
-        defaults.map((s) => s.id),
+        (await service.listSources()).filter((s) => s.is_default).map((s) => s.id),
         ['zz-next-default']
       )
       await assert.rejects(
@@ -470,14 +469,14 @@ test('an enabled source with no client never ticks and never takes a metal', asy
   await inPinnedTransaction(
     async (c) => {
       await c.query(
-        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-kitco', true, 0)`
+        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-noclient', true, 0)`
       )
-      await c.query(`UPDATE spots.sources SET is_default = (id = 'zz-kitco')`)
+      await c.query(`UPDATE spots.sources SET is_default = (id = 'zz-noclient')`)
       vi.mocked(fetchQuotes).mockResolvedValueOnce(aQuote('Gold', 3100, 3101))
       await service.updateSpotPrices(0)
 
       const { rows } = await c.query(
-        `SELECT last_attempt_at, last_tick_at FROM spots.sources WHERE id = 'zz-kitco'`
+        `SELECT last_attempt_at, last_tick_at FROM spots.sources WHERE id = 'zz-noclient'`
       )
       assert.equal(rows[0].last_attempt_at, null, 'a source with no client was polled')
       assert.equal(rows[0].last_tick_at, null)
@@ -566,19 +565,28 @@ test('a poll that fails once and then answers is retried and records no failure'
   )
 })
 
-test('the sources read lists only sources a provider serves, each with its health', async () => {
+test('the sources read lists every source, one no provider serves too, each with its health', async () => {
   await inPinnedTransaction(
     async (c) => {
       await c.query(
-        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-kitco', true, 904)`
+        `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-feed', true, 904)`
       )
       const listed = await service.listSources()
+      const { rows: held } = await c.query(
+        `SELECT id FROM spots.sources ORDER BY sort_order ASC, id ASC`
+      )
+      assert.ok(
+        listed.some((s) => s.id === 'zz-feed'),
+        'a source with no provider was left out of the list'
+      )
       assert.deepEqual(
         listed.map((s) => s.id),
-        [SOURCE_ID],
-        'a source with no provider was listed'
+        held.map((r) => r.id),
+        'the read is not every row of spots.sources in sort_order'
       )
-      assert.ok(['Live', 'Degraded', 'Down', 'Off'].includes(listed[0].health))
+      for (const source of listed) {
+        assert.ok(['Live', 'Degraded', 'Down', 'Off'].includes(source.health))
+      }
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS] }
   )
