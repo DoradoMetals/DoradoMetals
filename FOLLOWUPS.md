@@ -287,6 +287,12 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 60 (`auth-stepup`, 2026-12-14)
+
+- **`auth-stepup` is merged.** A new door that sets `banned`, or that
+  changes a sign-in factor, calls `sessions.removeOfUser` inside its
+  transaction.
+
 ### Left by gate 59 (`stripe-reconcile`, 2026-12-14)
 
 - **`stripe-reconcile` is merged.** A new reader of an order's payment

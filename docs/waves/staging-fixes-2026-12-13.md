@@ -1498,6 +1498,20 @@ he can veto; none is a ruling until he reads it.
      door sends no email; the order placed email stays with the
      webhook event. API only; no migration.
 
+178. **`auth-stepup`.** Five rules in `accounts/auth` (spec
+     `docs/waves/auth-stepup.md`). A step-up counts only for the
+     session's own factor: `rules.isStepUp` takes the step-up branch
+     of `verify_code` when no destination is given or the destination
+     is the session user's own. A lock ends: `nextAttempt` counts
+     from zero after `locked_until` has passed. A code that does not
+     verify gets a view whose `purpose` comes from the request.
+     `confirmChange` deletes the user's other sessions in its
+     transaction, and a patch that sets `banned` to true deletes the
+     user's sessions in the same transaction (ruling 90). Decisions I
+     made, Jacob can veto: a confirmed phone or email change signs
+     the user out on every other device; a ban signs the user out at
+     once. API only; no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
