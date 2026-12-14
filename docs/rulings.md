@@ -937,6 +937,14 @@ file named at the top of this file.
   route first. Jacob, 2026-12-13 (Orders list): "Breadcrumb should match the
   url."
 
+- **177 — A scrap line is named by its karat label, or "Scrap {Metal}".**
+  A scrap line whose purity is within reach of a standard takes the label
+  ("14K Gold", ".925 Silver"). A label reaches half the distance to that
+  metal's next standard, capped at 0.03, so a payable purity half a karat
+  under its standard (0.563 for 14K) still matches. With no label in reach
+  the line reads "Scrap Gold", never the bare metal name. Bullion keeps its
+  product name. Jacob, 2026-12-13 (a manifest line read "Gold" for 14K).
+
 ## Numbering
 
 Every number from 1 to 157 has an entry, plus 26b and 26c. Two rulings carry the

@@ -134,10 +134,17 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     (`metals.purity_labels`, migration 176: 14K covers 0.5633 to 0.6033). The
     line holds 0.563, the band's lower edge rounded to three places, so it
     misses by 0.0003; 18K at 0.730 lands exactly on its edge and matches.
-    14K is the only karat whose edge rounds the wrong way. Fix: the distance
-    is compared at three decimal places (the precision a purity is entered
-    at) in every statement that names a line from its purity. Tests first.
-    Lane `purity-label`.
+    Jacob, the same day: "Purity label match thresholds can be a little
+    higher probably ... can match when purity is further away than label
+    states. If no purity label, just needs to be like Scrap Metal X."
+    Ruling 177. The real cause is wider than one rounding: a payable purity
+    is about half a karat under its standard (0.0208), so 0.02 misses most of
+    them (10K at 0.396, 22K at 0.896). Fix: a data migration sets each
+    label's reach to half the distance to that metal's next standard, capped
+    at 0.03 (was 0.02); the comparison stays a plain `<=`. A scrap line with
+    no label in reach is named "Scrap Gold", never the bare metal. Every
+    statement that names a line from its purity follows. Tests first. Lane
+    `purity-label`.
 
 ## Parked
 
