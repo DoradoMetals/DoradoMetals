@@ -920,6 +920,14 @@ file named at the top of this file.
   is a grid or flex row with the default stretch, never `items-start`; in
   Figma the cards in a row are "Fill container" tall. Jacob, 2026-12-13
   (Spots page: Adjustments, Global Default and Sources).
+- **175 — Anything with many states is catalogued and drawn before it is
+  built.** A banner, an activity kind, a status, a badge: every state, its
+  wording, intent and icon, the table or enum that holds it and the Figma
+  node that draws it are in `docs/design/state-catalogue.md`. A new one is
+  catalogued and drawn first; the existing ones are backfilled. Jacob,
+  2026-12-13 (Inbox banners): "ensure we have other banners/activities/things
+  like that that might have many states well documented for past and future
+  features."
 
 ## Numbering
 

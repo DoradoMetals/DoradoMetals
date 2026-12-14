@@ -85,6 +85,16 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    column-width mode if one is missing, never a per-page hack), desktop and
    mobile.
 
+8. **Response rate needs another shape.** Jacob: "come up wit ha better
+   vizualization for the response rate since we are already using the
+   horizontal bar thing in these lead stats cards." The tile shows the overall
+   rate (62%), its change in points and three channel rates (Text 71%, Call
+   54%, Email 38%), all from `GET /api/leads/summary`. Median time to first
+   contact and Needs attention keep their bars. The Figma worker draws three or
+   four options beside the Leads stat tiles (People `34:2477`), from Library
+   chart components where one fits. An option that needs data the summary does
+   not return (a history per channel) says so. Jacob picks one; then the code.
+
 ## Also seen
 
 - The refiner order draft screen has no breadcrumb in code; the Orders file
