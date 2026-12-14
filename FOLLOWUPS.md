@@ -266,6 +266,33 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Left by gate 45 (`chart-axis`, 2026-12-13)
+
+Gate 45 is green and on UAT (dev b67c8468 plus docs): a line chart's y axis
+runs on round ticks that hold the whole line, an area fills to the bottom
+gridline, the spot History chart never repeats a y label (item 73), a value
+that is not finite does not break a chart, and the order screen has no Lot
+photos card (the Lot screen holds the photos). No migration.
+
+- Done in Figma since gate 44: the Inventory restore-all pass (items 78-82);
+  the Library Entity Header `Show action row` property (item 37, NOT
+  published; the publish is Jacob's); Pricing pass 7 (item 68: the header
+  meta is Small 13 px again, header 155 px as in code).
+- Next Figma passes, one worker at a time: the Global "Banners" page, the
+  call banner first (catalogued in `docs/design/state-catalogue.md`); after
+  Jacob's Library publish, a Pricing pass that sets `Show action row` off on
+  306:3516 and removes the direct override `I306:3516;1134:583`.
+- Parked, built and reviewed: `sources-delete` (c65061ef, migration 310), on
+  Jacob's "ok" (item 43). `roles` rebases after it.
+- Waits on Jacob to look once on staging: the digit roll (item 70); a range
+  that moves less than 5 cents shows a third decimal on the y axis (item 73).
+- Recorded, no change: the History chart with no closes draws a 0 to 1
+  dollar axis (item 77, state gap 29); Inventory follow-ups (items 78-82)
+  wait ("We'll work on inventory later").
+- Jacob's checkout holds one untracked 10-byte file,
+  `chart-axis-lane-components.txt`, written by an old `lane-run.sh` bug (the
+  tool is fixed). It is his to delete.
+
 ### Left by gate 44 (`spot-header`, 2026-12-13)
 
 Gate 44 is green and on UAT (dev b8546257 plus this note): the spot entity

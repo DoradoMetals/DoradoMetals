@@ -465,6 +465,9 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     Entity Header property sets its size. The code keeps 13 px. The next
     Pricing pass resets the override, which also closes the 153 against
     155 px header height.
+    **Done, Pricing pass 7:** the nested Meta is a Text instance; its `Tag`
+    went from Micro back to Small on both screens. Header 153 to 155 px
+    (mobile 285 to 287). No other Entity Header instance is in the file.
 69. **History rows flush is out of `spot-header`.** The Library Table has
     no flush property: its mobile Row `1120:4288` is padded 12 px and its
     Divider inset `1236:5555` is 16 px, while the Pricing History
