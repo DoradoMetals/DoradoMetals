@@ -885,6 +885,53 @@ he can veto; none is a ruling until he reads it.
      database. The reports stay on the work machine (item 116). Nothing is
      pushed to `master`; a change there is Jacob's to read, push and deploy.
 
+134. **Figma, People pass 2026-12-14d: the ten asks of the People plan are
+     drawn** (nine in full, F9 partly). New, each with a bot pin "not yet
+     approved": Credit Row [Reserve](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=717-23751) and
+     [Released](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=717-23758); the [Not assigned state](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=726-23819); the
+     [Auto-assign No rule state](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=453-7669); the
+     [Assign customers drawer](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=731-23859); the
+     [Conversation set](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=735-24139) with an Unknown number state, and its
+     [mobile screen](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=737-24102). Changed: the customer header shows New
+     order; 13 chips read Customers; the Customers empty state reads "No
+     customers yet"; the [Employees table](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=75-4353) shows the roles Owner
+     and Employee. The loss audit is clean. Log:
+     `docs/design/people-comments-log.md`.
+135. **Seven choices from that pass wait on Jacob** (each is drawn one way and
+     stays until he says otherwise): Admin reads Owner in the Employees
+     table; the control for Texts in [Edit details](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=401-4698) (Phone and
+     Email are disabled, Texts is not decided); the warning tone on a
+     Reserve amount, and customer screens 174 px taller; "Add employee"
+     shown by default on Auto-assign; three unused local mobile headers
+     changed by the chip rename; where the mobile unknown-number screen goes
+     back to; the icon of the Not assigned state. Four Library gaps join the
+     Library asks: Input ReadOnly looks like Default; Chat has no disabled
+     composer, notice or action slot; Admin Header exposes no chip labels;
+     Empty State has no icon choice for an access state.
+136. **One change for `master` is committed on a local branch,
+     `prod/magic-link-token-storage`** (one line: the sign-in link token is
+     stored as a digest). It is not pushed. Jacob reads it, pushes it and
+     deploys it, or does not. The brief has the steps and the checks.
+137. **Production was read with the read-only credential, counts only** (no
+     row read, nothing written), to put numbers beside the second readers'
+     reports. The counts and every query are in the private folder (item
+     116). Tool: `dorado-lanes/tools/ro-counts-prod.sh`, which refuses any
+     line that is not a labelled count.
+138. **No route patches on `master` unless Jacob asks.** The rebuild
+     replaces that code (the server prices, the client sends ids), `master`
+     has no tests and no staging, and its sales side is idle. If he asks,
+     the changes that cannot stop a customer go on a second local branch,
+     one commit each.
+139. **`auth-surface`: two choices made in the lane** (veto by saying so):
+     a request log line holds the path only, never the query string, for
+     every route; and a route behind the read-back key answers the same 404
+     as a route that is not mounted.
+140. **`roles-2`, third round: the tests are written first and are red** (35
+     API, 4 frontend). Two facts the tests fixed: a customer named as an
+     assignee is refused with 422, not 400; and the New lead drawer must not
+     send the assignee key for an employee, because the API refuses the key
+     from an employee and item 126 assigns the lead to its creator.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

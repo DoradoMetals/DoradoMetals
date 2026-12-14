@@ -313,7 +313,34 @@ Kind: status (channel and kind). Held in: `InboxChannel` `packages/contracts/src
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
 | channel `sms`, `call`, `voicemail` | — (list.sql:9-10 says each picks a glyph) | — | — | not recorded |
-| kind `customer`, `lead`, `unknown` | — | — | — | not recorded |
+| kind `customer`, `lead` | — | — | — | People Conversation 735:24139 State=Default (drawn 2026-12-14d, not yet approved) |
+| kind `unknown` | notice "This number is not a lead yet.", action "Add as lead", composer off | — | — | People Conversation 735:24139 State=Unknown number; mobile screen 737:24102 (drawn 2026-12-14d, not yet approved) |
+
+### Credit ledger row
+Kind: list row (kind). Held in: the customer's ledger, served by `GET /api/users/:id/transactions` (planned, G17 in `docs/waves/people-port.md`); credit is reserved at placement and released on cancel or expiry (CLAUDE.md, standing decisions). Rendered by: not rendered (People port batch P18). Figma: People Credit Row 262:8278.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| Credit | amount, reason, date | success text | — | People 262:8278 Kind=Credit |
+| Debit | amount, reason, date | danger text | — | People 262:8278 Kind=Debit |
+| Reserve | amount, "Held for {order}", date | warning text | — | People 717:23751 (drawn 2026-12-14d, not yet approved) |
+| Released | amount, "Released from {order}", date | default text | — | People 717:23758 (drawn 2026-12-14d, not yet approved) |
+
+### Record access for an employee
+Kind: empty state (access). Held in: the assigned-record guards of `docs/waves/roles-and-assignment.md` (lane `roles-2`, not merged). Rendered by: not rendered. Figma: People Not assigned 726:23819.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| assigned to the viewer, or the viewer is an owner | the record | — | — | the record's own screen |
+| assigned to a colleague or to nobody | "Assigned to someone else" / "Ask an owner to assign it to you." | neutral | the Empty State default (a choice waits on Jacob) | People 726:23819 (drawn 2026-12-14d, not yet approved) |
+
+### Auto-assign rule
+Kind: panel state. Held in: `crm.assignment_rules` (lane `roles-2`, not merged). Rendered by: not rendered. Figma: People Auto-assign 453:7669.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| a rule exists (per subject: enabled or disabled, strategy, eligible employees) | "Leads", "Orders", "Customers"; "Add employee" | — | — | People 453:7669 State=Default |
+| no rule | "No rule yet" / "Create a rule to assign new leads, orders and customers automatically." / "Create rule" | neutral | the Empty State default | People 730:23847 (drawn 2026-12-14d, not yet approved) |
 
 ### Lead priority
 Kind: status (free text). Held in: `leads.leads.priority` text default 'Medium' (`api/migrations/000_genesis_schema.sql:1631`), no CHECK; `packages/contracts/src/leads/leads.ts:23`. Rendered by: not rendered (filter only, `api/src/db/leads/repo.ts:49`).
@@ -395,7 +422,7 @@ Kind: status (free text). Held in: `auth.users.role` (`api/migrations/000_genesi
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
 | `user`, `verified_user`, `admin` | — | — | — | not recorded |
-| `employee`, `owner` (frontend only; proposed in `docs/waves/roles-and-assignment.md`) | — | — | — | not recorded |
+| `employee`, `owner` (frontend only; proposed in `docs/waves/roles-and-assignment.md`) | — | — | — | People Employees table 75:4353 shows "Owner" and "Employee" (drawn 2026-12-14d; `admin` shown as Owner waits on Jacob) |
 
 ## Shared (alerts, banners, toasts, badges)
 
