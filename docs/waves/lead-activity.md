@@ -17,8 +17,10 @@ themself, or System), and the time.
 
 ## Lifecycle
 
-1. Lead created — from the website form, a phone call, a text, a walk-in,
-   a referral, Google, or by staff (the source is the row's detail).
+1. Lead created — one row, "Became a lead from {source}"; the source is one
+   of the `leads.sources` labels (Sell form, Trade referral, Customer
+   referral, Self created, Walk-in; migration 233). People file: Item
+   variant `Kind=Lead created` 692:23622, Source set 692:23611.
 2. Status changed — New → Contacted, Contacted → Responded, → Converted,
    → Archived, and back.
 3. Converted to a customer — with the order it opened (PO-2481) and whether

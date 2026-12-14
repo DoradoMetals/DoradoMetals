@@ -389,6 +389,35 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
 55. **State gaps: tracked is enough.** "We'll keep track of them and that's
     good enough for now." `docs/design/state-gaps.md` stays unscheduled.
 
+## Figma pass 2026-12-13c (Orders, People): done, and left
+
+56. **Refiner breadcrumbs: drawn.** 16 refiner screens read Admin › Orders ›
+    {page} (ruling 176). The six Orders list frames (620:5115, 620:5789,
+    634:12204, 634:13082, 917:13005, 673:20375) still show the chip crumb:
+    the Library Breadcrumb `126:16` cannot draw two items. **Library ask,
+    waits on Jacob:** a `Show crumb 2` boolean (default on) on both Depth
+    variants.
+57. **Leads table Hug/Fill: stopped on the Library.** The Library Table
+    columns are fixed (`table/col-N`) and each row is its own auto layout, so
+    a hug column does not line up between header and body. **Library ask,
+    waits on Jacob:** head and body cells in one grid (Select hug, Name 2,
+    Source 1, Status hug, Assigned to 1, Estimated value hug, Created hug), a
+    min-width token (`table/col-min`, or `table/col-N` S = 88) and
+    truncation. The leads-table code lane waits on this.
+58. **Mobile lead row has its checkbox.** Row set 625:17406, new axis
+    `Selectable`; variant 688:23679; the three rows on 34:2661 use it.
+59. **One "Became a lead from {source}" row.** Item `Kind=Lead created`
+    692:23622 with the Source set 692:23611 (the five `leads.sources`
+    labels). Six superseded rows (655:3001, 3008, 3015, 3022, 3029, 3036)
+    are on a deletion list and NOT deleted; 655:3043 ("added as a lead") is
+    asked. Waits on Jacob.
+60. **Customer header holds New order; the Orders card has no buttons.**
+    37:2248 and 37:2558; Assigned to, New order, Ban. Open: whether a banned
+    customer's header shows New order (172:5936 unchanged), and whether the
+    employee screen 78:2727 should carry the customer header with Ban.
+61. **Lot row photos proposal: removed** (item 52), from a deletion list;
+    the order screens render the same as before.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
