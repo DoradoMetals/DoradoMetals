@@ -129,6 +129,22 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     path). Every other breadcrumb is checked against its route in the same
     audit. Figma: the Orders Admin Header, then code.
 
+    **Audit, 2026-12-13** (captures in `tools/orders-header-audit/`). The
+    button: the call site is at fault. `NewOrderButton.tsx` sets
+    `size="sm"` (32 px, 12 px text); every Figma instance is Size=Default
+    (40 px, 13 px text), and on mobile it has no leading icon. Figma and the
+    Button component are right. Fix: drop `size="sm"`; no icon on mobile.
+    The breadcrumb: the Orders list adds a chip crumb in code and on six
+    Figma list frames (Purchases, Sales, Refiners, Completed); both become
+    Admin > Orders. The refiner screens wait on Jacob: `/admin/orders/refiners`
+    has no route, `RefinerHeader` skips the segment and `RefinerDraft` links
+    it to `/admin/orders`. Every other breadcrumb matches its URL.
+    Two differences found on the way, not scheduled: Figma draws the
+    breadcrumb on mobile (Orders, Leads, entity screens) and code hides it
+    on mobile everywhere (`EntityHeader.tsx:75`, list screens pass
+    `undefined`); the Primary button carries `border border-transparent`,
+    so it is 2 px wider than Figma's (120 against 118).
+
 ## Documents, again
 
 12. **"Gold" where "14K Gold" belongs.** Jacob, from a shipment manifest: a
