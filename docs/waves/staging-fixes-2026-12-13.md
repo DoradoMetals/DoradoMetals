@@ -296,6 +296,49 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     publishes; the override on the Pricing spot screen is then replaced by
     the property, and the code header follows.
 
+## Found while building, 2026-12-13
+
+38. **Mobile breadcrumbs: three screens, not all.** The audit under item 11
+    misread `EntityHeader.tsx:75` (that line is the desktop column). Entity
+    screens already show the breadcrumb on mobile, first in the card, as
+    Figma draws it. Only three list screens hide it: `OrdersScreen.tsx:325`,
+    `LeadsScreen.tsx:235` and `PricingHeader.tsx:44` (Spots and Rates). Item
+    19 is those three gates.
+39. **Refiners crumb: thirteen Figma frames, not two.** The two drafts
+    (`380:4833`, `396:4895`), eight desktop refiner order frames and six
+    mobile ones all draw "Refiners". All lose it (item 18).
+40. **Secondary button matches Figma too.** Figma draws the Secondary
+    stroke inside the box, so Primary and Secondary are the same size for
+    the same label (item 24 said the bordered variants keep their box; that
+    kept them 2 px wider than drawn). No variant carries a border width;
+    Secondary draws an inside 1 px stroke. Every Secondary button gets 2 px
+    narrower.
+41. **The row shift is the checkbox.** Selected and unselected Lots rows
+    carry the same classes. The Checkbox box is inline; ticked, Radix mounts
+    the check mark inside it and the box's baseline moves, so the header row
+    shrinks 2 px on Select all and a row's checkbox moves half a pixel. The
+    check mark leaves the flow (`Checkbox.tsx`), which cures every table and
+    card that uses the Checkbox.
+42. **Disabled cursor: buttons now, the rest after.** Button swaps
+    `disabled:pointer-events-none` for `disabled:cursor-not-allowed`. Chip,
+    Tabs, Quantity Stepper, Textarea, Link, Menu, Upload and Table have the
+    same flaw; a follow-up lane takes them. A disabled `asChild` link is not
+    built (no caller).
+43. **Kitco on staging has two event rows.** Read-only counts
+    (`tools/kitco-refs-2026-12-13b.txt`): dev holds no row naming either id
+    in any table or in the history's text values. Staging holds two
+    `spots.source_events` rows for kitco (enabled, then disabled four
+    seconds later, 2026-10-15), so a migration that refuses on any reference
+    would fail the staging deploy. Migration 310 deletes a retired source's
+    own events with it and still refuses on every other reference (ticks,
+    candles, current, adjustments, active sources, and the active-source
+    values `spots.adjustment_history` keeps as text with no foreign key,
+    which the first guard missed). **Waits on Jacob's word before the push
+    to staging,** because the deploy deletes those two rows.
+44. **Loss audit after the Pricing pass: clean.** `tools/history.mjs`,
+    2026-12-13: the only Pricing nodes gone today are the five components on
+    `deletion-list-unused-2026-12-13.json` and their children.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

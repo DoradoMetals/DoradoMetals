@@ -268,6 +268,7 @@ that is the backfill queue for the Figma worker.
 
 ### Left by gate 42 (ruling 177, 2026-12-13)
 
+- Follow-up lane, not started: a disabled Chip, Tabs, Quantity Stepper, Textarea, Link, Menu, Upload and Table control shows `cursor-not-allowed` (they carry `pointer-events-none`, so no cursor applies; Button is fixed in `orders-header`). Tests in `Chip.behaviour`, `Textarea.behaviour`, `Input.behaviour`, `Multiselect.behaviour` and `Link.test` pin the old class.
 - Decided 2026-12-13 (fourth round, items 31-37 of the same doc): chart line stays smooth and the y axis encloses the line; the spot chart card becomes an accordion named Timeline; customer header gains New order and the customer Orders card loses its three buttons (Figma only); roles lane is GO (rebase, re-review, 296-298 on dev); Inventory Oct 9 restores: all; Library Entity Header gets a show/hide property for the action row. Items 28-30: the Lot photos card has no frame (lot-row proposal being drawn), Lots row shift on select, disabled cursor.
 - Decided 2026-12-13 (third round, `docs/waves/staging-fixes-2026-12-13.md` items 18-27): the follow-up lane below also adds the 12K gold label (0.500); search title and email follow ruling 177 as written; no Refiners crumb; mobile breadcrumbs; Primary button without the transparent border; Rates metal cards keep one height (ruling 174); publishes done.
 
