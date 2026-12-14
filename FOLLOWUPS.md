@@ -266,6 +266,26 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Night of 2026-12-14 (in progress; gate 46 replaces this note)
+
+Jacob's sixth round is recorded as items 87-96 of
+`docs/waves/staging-fixes-2026-12-13.md` and ruling 178.
+
+- Merged, waits on gate 46: `sources-delete` (b1e3f33e; migration 310 applied
+  on dev; genesis 002-310, 64b652ed). The staging deploy deletes the two
+  Kitco event rows (item 87).
+- Running: lane `disabled-cursor` (lane agent, then reviewer); lane `roles-2`
+  (the `roles` commit 46fc6e83 applied on today's dev, migrations renumbered
+  311-313, then re-review, merge, migrate dev, genesis, its own gate).
+- Figma queue, one worker at a time: People (seven lead rows deleted from the
+  list, banned header, employee header); scrap purity samples in every file
+  (ruling 178); Pricing (quote label, item 88; `Show action row` off on
+  306:3516 if the Library publish reached the file); Library (Breadcrumb
+  `Show crumb 2`, Table grid; items 90 and 91; Jacob publishes after).
+- Next code lanes: `scrap-purity` (ruling 178), the spot card quote label
+  (item 88), banned header without New order (item 94), the lead-created
+  activity row.
+
 ### Left by gate 45 (`chart-axis`, 2026-12-13)
 
 Gate 45 is green and on UAT (dev b67c8468 plus docs): a line chart's y axis

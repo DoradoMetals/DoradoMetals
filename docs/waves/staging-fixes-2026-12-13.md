@@ -580,6 +580,46 @@ restyled. The loss audit after the pass is clean. The record is in
     wording is the variant's own layer. Code is not affected: the component
     takes the state and the caller.
 
+## Decided by Jacob, 2026-12-14 (sixth round)
+
+87. **Kitco and LBMA: delete, the two staging event rows too.** "But we
+    don't even grab prices from Kitco...? Unless some web scraping got spun
+    up or something? Unsure. I think we just delete?" No code ever fetched
+    either source: both were seed rows with no client (migration 277), and
+    the two staging events are one admin's toggle on 2026-10-15 (item 43).
+    `sources-delete` is merged (b1e3f33e), migration 310 is applied on dev,
+    genesis is at baseline 002-310 (64b652ed). It goes to staging with gate
+    46.
+88. **Quote label style: the header's.** "I don't care just pick whichever
+    one you think is best." Picked: label Micro / Regular and the change at
+    Tag=Small, as the header Quote set 421:1452 draws it. The Spot Metal
+    Card 31:7599 changes to match; Figma first, then a small code pass.
+89. **A scrap line with no label carries its purity** (ruling 178, amends
+    177): "Scrap Gold 52.0%", purity last, one decimal. Figma samples
+    change where a scrap line has no label; code lane `scrap-purity`.
+90. **Library Breadcrumb `Show crumb 2`: approved.** "Approved I guess, not
+    sure what this really means but you do you." It lets the six Orders
+    list frames read Admin › Orders (item 56). Jacob publishes after.
+91. **Library Table, one grid for head and body, min-width token:
+    approved.** "Sure. Yeah go for it." Built so that no placed Table
+    instance in any file changes (additive, or it stops and reports).
+92. **Lead activity: one row.** The six per-source rows are deleted
+    ("Yes"); "added as a lead" 655:3043 is the Self created case and goes
+    too ("Self created case, we just want one 'lead has been created from
+    wherever source etc...'"). The row that stays is 692:23632.
+93. **The row does not name a referrer.** "I'm not sure we'll ever have a
+    referrer, but I guess it's ok. I doubt the data supports it tbh." It
+    does not: `leads.leads` has no referrer column. A refer-a-friend
+    programme would add the column and the name together.
+94. **A banned customer's header shows no New order.** "Probably not."
+95. **The employee screen does not carry the customer's actions.** Asked
+    whether the customer header with Ban is intended there: "Probably not."
+    Decided (Jacob can veto): no Ban, no New order, no Assigned to on the
+    employee header; employee actions come with the roles work.
+96. **Jacob publishes the Library** (Entity Header `Show action row`, item
+    37) on the night of 2026-12-14, and asks for one web page with what
+    waits on his review, what is next, and progress.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

@@ -954,6 +954,15 @@ file named at the top of this file.
   under its standard (0.563 for 14K) still matches. With no label in reach
   the line reads "Scrap Gold", never the bare metal name. Bullion keeps its
   product name. Jacob, 2026-12-13 (a manifest line read "Gold" for 14K).
+  Amended by 178: with no label in reach the line also carries its purity.
+
+- **178 — A scrap line with no label in reach carries its purity: "Scrap
+  Gold 52.0%".** The purity comes last, as a percent with one decimal, so
+  two such lines on one order read the same only when they are the same
+  metal at the same purity. A line with a label keeps the label alone ("14K
+  Gold"). Jacob, 2026-12-14: *"Yeah, lets do the Scrap Metal Purity ... Prob
+  have purity at the end? You pick and we can adjust later if we want.
+  Update figmas though where needed."*
 
 ## Numbering
 
