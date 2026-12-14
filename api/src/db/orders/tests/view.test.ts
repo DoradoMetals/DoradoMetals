@@ -12,6 +12,7 @@ import {
   aShipment,
   aPayout,
 } from '#shared/testing/builders/index.ts'
+import { PURITY_NAMES } from '#shared/testing/purity-names.ts'
 import * as orders from '#db/orders/repo.ts'
 import { OrderViewFacts } from '@dorado/contracts'
 
@@ -156,7 +157,12 @@ test('a scrap line is named by the SQL read, numbered per metal; a product line 
     const references = view.lots.map((i) => i.lot.reference)
     assert.deepEqual(
       [...references].sort(),
-      [`Lot ${order.number}-A`, `Lot ${order.number}-B`, `Lot ${order.number}-C`, `Lot ${order.number}-D`],
+      [
+        `Lot ${order.number}-A`,
+        `Lot ${order.number}-B`,
+        `Lot ${order.number}-C`,
+        `Lot ${order.number}-D`,
+      ],
       "the per-order lettering is not the window function's"
     )
     assert.equal(new Set(references).size, 4, 'two lots share a reference')
@@ -186,5 +192,39 @@ test('a shipment carries its service name and package label, not just their ids'
     ])
     assert.equal(shipment.service_name, services[0].name, "the service name is not the row's")
     assert.equal(shipment.package_label, boxes[0].label, "the package label is not the row's")
+  })
+})
+
+// view.sql names each scrap line from its purity the way view_for.sql does, and the shipment
+// manifest and every other document read this one (ruling 177, staging fixes 2026-12-13 item
+// 12). The cases are the shared PURITY_NAMES table, the same one db/orders/lots/tests/name.test.ts
+// runs against view_for.sql and adopt_assay_proposal.sql.
+for (const { says, metal_id, purity, named } of PURITY_NAMES) {
+  test(`the order view names ${metal_id} at ${purity ?? 'no purity'} "${named}": ${says}`, async () => {
+    await inRollback(async (c: PoolClient) => {
+      const order = await anOrder(c, await aUser(c), { direction: 'purchase' }).withLines({
+        metal_id,
+        pre_melt: 26,
+        purity,
+        unit: 'g',
+      })
+      const view = await orders.view(order.id, c)
+      assert.ok(view, 'the order view read nothing back')
+      assert.equal(view.lots.length, 1, 'the scrap line did not come back')
+      assert.equal(view.lots[0]?.name, named)
+    })
+  })
+}
+
+test('the order view names a bullion line for its product, never a purity label or "Scrap"', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const product = await aProduct(c)
+    const order = await anOrder(c, await aUser(c), { direction: 'purchase' }).withBullion(
+      product,
+      2
+    )
+    const view = await orders.view(order.id, c)
+    assert.ok(view, 'the order view read nothing back')
+    assert.equal(view.lots[0]?.name, product.name)
   })
 })

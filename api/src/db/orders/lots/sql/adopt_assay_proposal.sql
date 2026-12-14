@@ -56,7 +56,7 @@ SELECT jsonb_build_object(
                                          AND abs(p.purity - li.purity) <= p.tolerance
                                        ORDER BY abs(p.purity - li.purity)
                                        LIMIT 1),
-                                     li.metal_id),
+                                     'Scrap ' || li.metal_id),
                        'line_reference', rl.line_reference,
                        'product_name', b.name,
                        'form', COALESCE(b.type, 'Scrap'),
