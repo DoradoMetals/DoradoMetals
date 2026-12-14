@@ -180,7 +180,9 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     sources read goes if it exists only to hide them (delete, do not
     neuter); the tests that pin the two rows are replaced by one that pins
     their absence. Figma: every Kitco and LBMA sample in the Pricing file
-    becomes nFusion or goes.
+    becomes nFusion or goes. Changed by item 43: the migration deletes the
+    two sources' own event rows first (staging holds two) and refuses on
+    every other reference.
 14. **Leads mobile row keeps selection.** A checkbox in its own column,
     upper left of the row. The only other mobile selection drawn is the
     Orders card, whose checkbox sits top right of the card header; it stays
