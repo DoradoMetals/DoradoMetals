@@ -5,11 +5,13 @@ import { payoutKeyFromEnv } from '#shared/crypto/payoutKey.ts'
 import { bankLinks, users } from '#db'
 import * as moov from '#providers/moov/index.ts'
 import * as plaid from '#providers/plaid/index.ts'
+import * as checkoutService from '#checkout/service.ts'
 import {
   assertLink,
   assertMoovAccount,
   assertOwned,
   assertWritten,
+  methodFor,
 } from '#transactions/rails/rules.ts'
 import * as rules from '#transactions/banks/rules.ts'
 import type { PlaidEvent } from '#providers/plaid/types.ts'
@@ -26,6 +28,7 @@ import type {
 const MOOV = 'moov'
 const PLAID = 'plaid'
 const TOKEN_COLUMN = 'provider_token'
+const LINK_ACTION = 'link a bank account'
 
 export function assertMayRead(subject_id: string, caller_id: string, staff: boolean): void {
   rules.assertSelfOrStaff(subject_id, caller_id, staff)
@@ -208,10 +211,12 @@ export async function listLinks(user_id: string): Promise<BankLink[]> {
 }
 
 export async function linkToken(user_id: string): Promise<LinkToken> {
+  await checkoutService.assertRealAccount(user_id, LINK_ACTION)
   return await plaid.data().createLinkToken(user_id)
 }
 
 export async function linkFromPlaid(user_id: string, body: ExchangeLinkBody): Promise<BankLink> {
+  await checkoutService.assertRealAccount(user_id, LINK_ACTION)
   const exchanged = await plaid.data().exchangePublicToken(body.public_token)
   const processor = await plaid.data().createProcessorToken(exchanged.access_token, body.account_id)
 
@@ -243,6 +248,7 @@ export async function linkByMicroDeposits(
   user_id: string,
   body: MicroDepositsBody
 ): Promise<BankLink> {
+  await checkoutService.assertRealAccount(user_id, LINK_ACTION)
   const account = assertMoovAccount(process.env.MOOV_ACCOUNT_ID)
   const linked = await moov.rails().linkByNumbers(account, {
     holderName: body.holder_name,
@@ -278,14 +284,14 @@ export async function verifyMicroDeposits(
   link_id: string,
   body: VerifyMicroDepositsBody
 ): Promise<BankLink> {
+  await checkoutService.assertRealAccount(user_id, LINK_ACTION)
   const link = assertOwned(assertLink(link_id, await bankLinks.getOne(link_id)), user_id)
   const account = assertMoovAccount(link.moov_account_id ?? undefined)
   const verified = await moov
     .rails()
     .confirmMicroDeposits(account, link.moov_bank_account_id ?? '', body.amounts)
 
-  const offered = await moov.rails().paymentMethods(account)
-  const method = offered.find((m) => m.lastFourAccountNumber === link.last_four)
+  const method = methodFor(link, await moov.rails().paymentMethods(account))
 
   await withTransaction(async (tx) => {
     assertWritten(

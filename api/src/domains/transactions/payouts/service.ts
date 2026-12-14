@@ -25,6 +25,7 @@ import {
   assertWalletMethod,
   assertWritten,
   centsOf,
+  methodFor,
   openingState,
   overrideFor,
   payoutOverrideFor,
@@ -253,18 +254,19 @@ export async function payTo(user_id: string): Promise<PayTo[]> {
   )
   if (missing.length === 0) return links.map(payToOf)
 
-  const account = missing[0] as BankLink
-  const offered = await attempt('moov.paymentMethods', async () =>
-    moov.rails().paymentMethods(account.moov_account_id as string)
-  )
-  if (!offered || offered.length === 0) return links.map(payToOf)
-
-  for (const link of missing) {
-    const found = offered.find((method) => method.lastFourAccountNumber === link.last_four)
-    if (!found) continue
-    await withTransaction(async (tx) => {
-      await bankLinks.update(link.id, { payment_method_id: found.paymentMethodID }, tx)
-    })
+  const accounts = [...new Set(missing.map((link) => link.moov_account_id as string))]
+  for (const account of accounts) {
+    const offered = await attempt('moov.paymentMethods', async () =>
+      moov.rails().paymentMethods(account)
+    )
+    if (!offered) continue
+    for (const link of missing.filter((held) => held.moov_account_id === account)) {
+      const found = methodFor(link, offered)
+      if (!found) continue
+      await withTransaction(async (tx) => {
+        await bankLinks.update(link.id, { payment_method_id: found.paymentMethodID }, tx)
+      })
+    }
   }
   return (await bankLinks.listForUser(user_id)).map(payToOf)
 }

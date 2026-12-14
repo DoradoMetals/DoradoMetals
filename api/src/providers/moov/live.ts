@@ -183,14 +183,13 @@ export const paymentMethods: MoovRails['paymentMethods'] = async (accountID) => 
   return (raw ?? []).map((method) => ({
     paymentMethodID: method.paymentMethodID ?? '',
     paymentMethodType: method.paymentMethodType ?? '',
+    bankAccountID: method.bankAccount?.bankAccountID ?? null,
     bankName: method.bankAccount?.bankName ?? null,
     lastFourAccountNumber: method.bankAccount?.lastFourAccountNumber ?? null,
   }))
 }
 
-export const createTransfer: MoovRails['createTransfer'] = async (
-  request: MoovTransferRequest
-) =>
+export const createTransfer: MoovRails['createTransfer'] = async (request: MoovTransferRequest) =>
   transferOf(
     await ask<RawTransfer>(
       'POST',
