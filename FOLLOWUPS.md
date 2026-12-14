@@ -287,6 +287,34 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 50 (`roles-2`, 2026-12-14)
+
+Gate 50 is green and on GitHub `dev` (179bdd15): owner and employee roles,
+assignment rules, and an employee reaches only the subjects assigned to
+them. Migrations 311-314 are on dev; genesis is baseline 002-314. Gate 49
+was red on `verify:replay` and was not pushed (item 166).
+
+- **Read first:** items 150-166 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief.
+- **The role `admin` is gone.** `auth.users.role` is one of `user`,
+  `verified_user`, `employee`, `owner`. A backfill that copies a role from
+  `exchange` writes `owner` for `admin` (029, 057, 107).
+- **After `dump:schema` moves the baseline, run `verify:replay` before the
+  merge.** A check that genesis now holds stands before every old backfill,
+  and a stamped migration does not undo what a row-carrying one adds again;
+  the marker `-- runs-even-under-a-baseline:` is the fix for the second.
+- **`migrate` warns "was modified after it was applied"** for 029, 057, 107
+  and 313 on dev. `migrate --reconcile` is Jacob's step.
+- **Jacob decides the open points of `roles-2`** listed in the morning
+  brief (assignment rules, the read-back key on staging, `BadRequest`).
+  What the lane left for a later lane (`roles-gaps`) is listed on the work
+  machine.
+- Active lane: `ci-hardening` (fifth round; it merges before `dev` goes to
+  `master`). Next lanes, each with a written spec on the work machine:
+  `toz-labels`, `payout-method`, `payout-doors`, `stripe-truth`,
+  `auth-stepup`, `shell-chrome`, `identity-canon`, `order-reference`; then
+  the People port, batch 1.
+
 ### Left by gate 48 (`auth-surface`, 2026-12-14)
 
 Gate 48 is green and on UAT (GitHub `dev` 886a10d3): the auth router answers

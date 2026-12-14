@@ -1252,6 +1252,31 @@ he can veto; none is a ruling until he reads it.
      review is in work; it also formats a copy of the files the way the
      commit hook does and runs every check on the copy.
 
+166. **Gate 49 was red on `verify:replay`; a fix round; gate 50 is green
+     and pushed** (07:49). Gate 49 ran on the merge of `roles-2` with the
+     genesis baseline at 002-314 and stopped at one member: backfill 029
+     copies the users from `exchange` with the role `admin`, and genesis
+     now holds the role check before that backfill runs. Nothing was
+     pushed. The lane's own runs could not show it: with the older
+     baseline, migration 311 ran after the backfill. Round eight of
+     `roles-2` (rules in `docs/waves/roles-and-assignment.md`): the three
+     statements that copy a role from `exchange` into `auth.users` (029,
+     057, 107) write `owner` where `exchange` holds `admin`; `exchange` is
+     read only. The replay then showed a second difference: 253 carries
+     rows, so it runs on a replay and adds `assignments_one_subject` again,
+     and 313, which drops it, was only stamped. 313 now carries the
+     runner's marker `-- runs-even-under-a-baseline:` (nine older files
+     use it), and each of its statements is guarded. Gate 50: 45 members
+     green, frontend typecheck 0, frontend tests 1107 of 1107. GitHub `dev`
+     is 179bdd15; `master` is not touched. Production `exchange.users`
+     (counts only): 79 rows, 2 `admin`, 77 `user`, so the mapping covers
+     every row. For Jacob: `migrate` now prints "was modified after it was
+     applied" for 029, 057, 107 and 313 on dev (a warning; `migrate
+     --reconcile` is his step). Lesson: after `dump:schema` moves the
+     baseline, run `verify:replay` before the merge, not only in the gate.
+     `ci-hardening`: the fourth review asked for more cases and two more
+     rules; a fifth round is written in the lane's spec and is in work.
+
 
 ## Parked
 
