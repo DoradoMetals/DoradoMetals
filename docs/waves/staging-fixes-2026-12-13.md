@@ -1071,6 +1071,81 @@ he can veto; none is a ruling until he reads it.
      empty state, three spellings, one minus character in Pricing (U+2212,
      as the order totals and the documents write it), the chat sample, one
      alert, grams with one decimal in Orders. Inventory is not touched.
+156. **Lane `roles-2`: the fifth round is built** (04:45). The round-5 tests
+     were red first (17 of 244 in ten files, 04:29), then the seven rules
+     were built: the checkout quote carries the customer guard of
+     `/api/checkout/*`; `GET /api/users/admins` is the owner's (no screen
+     calls it); on a refiner order a bank link is the owner's to name and
+     use, and a caller that does not say it is the owner is refused; the
+     last-owner rule counts the owners who can sign in (a ban with no expiry
+     or a future expiry keeps an owner out, an expired ban does not); the
+     rule compares ids without regard to letter case; every named assignee
+     is looked up, the caller too. Five older tests named a test actor whose
+     database row is a plain user; they now name a real owner row, every
+     assertion kept. Whole API suite 429 files, 3097 tests; typecheck and
+     lints exit 0; no new migration. The fifth review started 04:46.
+157. **Lane `ci-hardening`: the second round is built** (04:46). Cases red
+     first (04:36), then the eight rules: the refresh script removes its own
+     temp directory on SIGINT and SIGTERM (exit 130, 143); in CI it prints a
+     label and an exit code for each step and no database host, and child
+     output goes to files under `$RUNNER_TEMP/refresh-output` that the
+     workflow's always-step deletes; the workflow lint reads `&&` joins,
+     judges every secret-reading job of a `workflow_run` workflow, and has
+     three new rules (`no-pr-target`, `pr-read-only`, `job-timeout`); every
+     job has `timeout-minutes` (30, 20, 90); `--db-only` starts a listed
+     script only when its source holds `--self-test`; an empty reason is a
+     finding. Refresh script 51 cases, workflow lint 75 fixtures and 0
+     findings on the real files, script-guards 28. The second review
+     started 04:48.
+158. **Lane `ci-hardening`: second review, third round** (review 05:14,
+     round written 05:16). The review confirmed the real workflow files as
+     written and asked for more cases and stricter lint rules. Fourteen
+     rules, tests first: in CI every child's output is kept in a file and
+     not printed, the `psql` calls and the `test_ci` clone too; a signal
+     ends the running child and stops the run; the source connection is
+     read from an environment variable (`--from-env`), not from a command
+     line; `workflow-run-own-push` is read term by term; an `if` is a bare
+     expression or one expression block with `>-` or `|-`; a secret read
+     counts wherever it is written; a dump has two steps, the one that makes
+     it and the one that removes it; only known triggers and known actions;
+     no event text in a `run` block; tools at an exact version; the lint
+     refuses the YAML forms its reader does not follow; the `guard` job has
+     a 5 minute limit. Rule for the third review (mine): the merge waits
+     only for an unsafe real file, production data left or printed, or a
+     rule with no failing case; a lint miss on a form no file uses goes to
+     FOLLOWUPS. The reviewer's report file was refused by the harness; the
+     captures are in the tools directory.
+159. **Figma pass 2026-12-14g: sample text, eight files** (worker done
+     05:17, checked 05:22). Text only; every page of every file keeps its
+     node count; the loss audit shows no line gone. PO-2481 tells one story
+     (Orders `168:2022` is the truth): tracker dates in order on three
+     frames, the list card `620:5115` with the order's values, 5 lots in
+     People. One set of names: Dana Whitfield (104 texts in four files),
+     Renee Okonkwo, Marguerite Whitfield on the call banner, Marisol Lopez
+     and Pedro Gonzalez in Pricing. Pricing negative figures use the minus
+     sign (40 texts). American spelling in Media and Payments. Orders grams
+     show one decimal (161 texts, the number fields too: the worker's
+     reading, listed apart in the pass log so it can be put back). The
+     Customers empty state needed no change. Sixteen choices are left for
+     Jacob (the brief lists them); nine pins carry them in the files.
+160. **Lane `roles-2`: fifth review, sixth round** (review 05:23, round
+     written 05:26). The review confirmed round five and its tests (41
+     changes to the code tried, 35 failed a test, the other six change no
+     behaviour or make a rule stricter) and asked for seven more rules,
+     tests first: a refiner lot is edited at its own route only; an image id
+     in a body is judged like an image id in a link route; a fulfillment for
+     a checkout is scoped like the checkout; the database is the one judge
+     of a ban, after the write and under the owner lock; on a refiner order,
+     payment details are the owner's to name; freeze all is the owner's
+     (mine, Jacob may open it to staff); a code read-back for a named number
+     or email is the owner's (mine). Before the round the lane was committed
+     on its branch (`fdebe48f`) and dev was merged in (`97ba6f01`, one
+     import conflict), so the round and the sixth review run on the tree
+     that lands. Rule for the sixth review (mine): the merge waits for a
+     rule of rounds one to six that does not hold, or for an answer that is
+     wider than dev gives today; a route that dev also leaves open to every
+     staff account goes to a `roles-gaps` lane. Three questions go to Jacob:
+     product premiums, the stock-lot case, the company-wide staff lists.
 
 ## Parked
 
