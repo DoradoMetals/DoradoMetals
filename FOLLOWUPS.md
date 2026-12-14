@@ -267,6 +267,75 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Night of 2026-12-14 (in progress; gate 46 replaces this note)
+
+Jacob's sixth round is recorded as items 87-96 of
+`docs/waves/staging-fixes-2026-12-13.md` and ruling 178.
+
+- Merged, waits on gate 46: `sources-delete` (b1e3f33e; migration 310 applied
+  on dev; genesis 002-310, 64b652ed). The staging deploy deletes the two
+  Kitco event rows (item 87).
+- Running: lane `disabled-cursor` (lane agent, then reviewer); lane `roles-2`
+  (the `roles` commit 46fc6e83 applied on today's dev, migrations renumbered
+  311-313, then re-review, merge, migrate dev, genesis, its own gate).
+- Figma queue, one worker at a time: People (seven lead rows deleted from the
+  list, banned header, employee header); scrap purity samples in every file
+  (ruling 178); Pricing (quote label, item 88; `Show action row` off on
+  306:3516 if the Library publish reached the file); Library (Breadcrumb
+  `Show crumb 2`, Table grid; items 90 and 91; Jacob publishes after).
+- Next code lanes: `scrap-purity` (ruling 178), the spot card quote label
+  (item 88), banned header without New order (item 94), the lead-created
+  activity row.
+
+### Left by gate 48 (`auth-surface`, 2026-12-14)
+
+Gate 48 is green and on UAT (GitHub `dev` 886a10d3): the auth router answers
+a fixed list of five (method, path) pairs, and a fake provider's code is read
+back off loopback only by a browser that has shown `READBACK_KEY`. Gate 47
+(`disabled-cursor`) left nothing.
+
+- **Read first:** items 121-149 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief.
+- **Staging sign-in needs `READBACK_KEY` now** (item 118): Jacob sets it on
+  the staging API service, then opens
+  `<API origin>/api/account/readback_key?key=<the key>` once per browser.
+  Until then no code is read back on staging.
+- **`BETTER_AUTH_URL` joins the required environment list** (`validateEnv`)
+  after Jacob confirms it is set on each Railway API service (item 147).
+- **The surface test gains `HEAD`, `OPTIONS` and the CORS preflight of
+  `sign-in/social`** (item 147).
+- Active lanes: `roles-2` (fourth round: tests red, lane agent in work;
+  migrations 311-314 run on dev with its merge) and `ci-hardening` (starts
+  after this gate; it merges before `dev` goes to `master`).
+- Queued, each with a written spec on the work machine: `payout-method`,
+  `payout-doors`, `stripe-truth`, `auth-stepup`, `shell-chrome`,
+  `identity-canon` (item 148, after `roles-2`).
+
+### Left by gate 46 (`sources-delete`, 2026-12-14)
+
+Gate 46 is green and on UAT (dev 850448e9 plus this note): Kitco and LBMA are
+deleted, migration 310 removes the two Kitco event rows on staging (item 87),
+genesis is 002-310.
+
+- **Read first:** items 110-120 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief. Nine audits ran in the night. Their reports are on
+  the work machine, `/home/jtj60/dorado-lanes/tools/audits-2026-12-14/`, and
+  NOT in this repository, because the GitHub repository is public (item
+  116). Jacob decides its visibility.
+- **After `auth-surface` deploys, staging sign-in needs `READBACK_KEY`** on
+  the staging API (item 118). Jacob sets it.
+- Active lanes: `disabled-cursor` (review round 1 fixes, item 113) and
+  `auth-surface`. `roles-2` is rebased on 310 and waits for a lane slot with
+  three decisions made for Jacob (item 110); its merge runs migrations
+  311-313 on dev, `dump:schema`, genesis 002-313, `pnpm seed`, then a gate.
+- Queued lanes: `payout-method`, `ci-hardening` (item 117), `round-6`
+  (`docs/waves/round-6.md`), `audit-scripts` (item 112), then the confirmed
+  bug findings by money risk.
+- GitHub `check` is red on every push since 2026-10-16 (item 116); the
+  local gate is what gates. `ci-hardening` finds the cause.
+- Figma: Pricing pass 14b is done (items 102-105); the Library pass 14c
+  (Breadcrumb `Show crumb 2`, Table grid) runs; the publish is Jacob's.
+
 ### Left by gate 45 (`chart-axis`, 2026-12-13)
 
 Gate 45 is green and on UAT (dev b67c8468 plus docs): a line chart's y axis
@@ -473,7 +542,7 @@ Detail in `docs/waves/auth-passwordless.md`.
 - **The old auth is gone**: `/authentication`, `/change-password`, `/reset-password`, `/change-email`, `/verify-email`, `/verify-login`, `PasswordRequirements`, `ChangePasswordForm`, the `magicLink` plugin and every password method on the better-auth client. The account page's Details and Security panels were rewritten to the new flow — masked factors as disabled Inputs with "Change" beside them. **`shared/hooks/auth/queries.ts`'s `useSetPassword` import was the frontend's one auth typecheck error and it is gone: 55 errors before, 54 after, none of them auth's.** The 54 belong to the lots and payment-rails lanes and are listed by file in the wave doc.
 - **Two API gaps are listed, not bent (ruling 44).** `confirm_change` answers an ERROR for a wrong code rather than a `VerificationView`, so the change-confirm OTP screen cannot show attempts remaining the way every other code screen does. And nothing intercepts a 401 to route to `/auth/session-expired` — the screen exists and renders, but the interception belongs in `@dorado/client`'s `apiRequest`.
 - **Three design gaps worth Jacob's eye.** The Confirmed frame is drawn for email only; the phone flow gets the same state with the noun swapped at `/settings/phone/confirmed`. `/auth/locked` reached directly has no `locked_until`, so its alert says "Try again later" rather than a number nothing verified. And "Wrong number?" is the only back-link copy drawn, which is wrong over an email destination — "Wrong email?" is ours. Apple and Facebook stay omitted: no marks yet, as the design's own note says.
-- **The e2e harness signs in through OTP.** `shared/tests/auth.setup.ts` sends through better-auth's `phone-number/send-otp`, reads the code from `GET /api/account/last_code?number=` and mints the session with the real `/api/account/verify_code`; the seeded numbers are `+15555550100` and `+15555550101` and no password exists anywhere in it. The sign-in FORM is still not submitted by any spec — `send_code` runs the captcha and a headless browser is exactly what it refuses — so `app/auth/_src_/tests/auth-screens.e2e.ts` proves the screens, the channel switch and the empty-flow bounce instead. A captcha-tolerant form spec is still owed.
+- **The e2e harness signs in through OTP.** `shared/tests/auth.setup.ts` sends the code with `POST /api/account/send_code` on the email channel, reads it from `GET /api/account/last_code` and mints the session with `POST /api/account/verify_code`; it reuses a saved session while `GET /api/auth/get-session` returns the same email. The seeded accounts are `e2e-admin@example.invalid` and `e2e-customer@example.invalid` (phones `+15555550100` and `+15555550101`) and no password exists anywhere in it. The sign-in FORM is still not submitted by any spec — `send_code` runs the captcha and a headless browser is exactly what it refuses — so `app/auth/_src_/tests/auth-screens.e2e.ts` proves the screens, the channel switch and the empty-flow bounce instead. A captcha-tolerant form spec is still owed.
 - **The e2e BROWSER specs could not run, and not for an auth reason.** Under `next dev` every route in the app answers 500, the new ones included, on exactly three errors: `useCheckoutItems`, `useClearCheckoutItems` and `useReplaceCheckoutItems` are imported by `shared/hooks/checkout/items/queries.ts` and `@dorado/client` renamed them to the `*CheckoutLots` trio. `shared/ui/Shell.tsx` imports that file and `LayoutProvider` renders Shell, so the broken module is in every page's graph. It is NOT a rename — the payload went `{ items }` -> `{ lots }` and the row type `CheckoutItem` -> `Lot` — so repairing it is the lots lane's frontend pass and is deliberately not done here. What DID run and pass: the real `auth.setup.ts` through Playwright's setup project, both roles, 7.5s — send-otp, `last_code`, `verify_code` answering `verified`, real cookies. `app/auth/_src_/tests/auth-screens.e2e.ts` is written and waiting on that pass.
 
 ## The frontend is back on the API (ruling 44, frontend sync lane)

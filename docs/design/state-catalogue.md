@@ -38,7 +38,7 @@ Kind: eyebrow label (four kinds, frontend only). Held in: `orders.orders.directi
 | `refiner_sale` | "Refiner Sale"; "Refiner sale"; "Sales order" ("Draft sales order") | — | — | not recorded |
 
 ### Order activity kind
-Kind: activity kind (order timeline). Held in: `OrderActivityKind` `packages/contracts/src/computed/orders.ts:114-129`; one merged read `api/src/db/orders/sql/activity.sql`, no kinds table. Rendered by: `frontend/app/admin/orders/[id]/_components/Activity.tsx:22-37` (text column, no glyph; detail `:39-55`). Figma: Activity card Orders 1207:15215 (card only, kinds not drawn).
+Kind: activity kind (order timeline). Held in: `OrderActivityKind` `packages/contracts/src/computed/orders.ts:114-129`; one merged read `api/src/db/orders/sql/activity.sql`, no kinds table. Rendered by: `frontend/app/admin/orders/[id]/_components/Activity.tsx:22-37` (text column, no glyph; detail `:39-55`). Figma: Activity card set Orders 1392:8839 (card only, kinds not drawn; card content in "Order card content" below).
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
@@ -122,13 +122,23 @@ Kind: status. Held in: `payments.transfers.state` enum `payments.transfer_state`
 | `Partially refunded` (not held: refunds exist, `:106`) | Partially refunded | warning, soft (default) | — | Orders 1204:25384 |
 
 ### Bank link status
-Kind: status. Held in: `payments.bank_links.status` enum `payments.link_status` (`api/migrations/000_genesis_schema.sql:290`, default pending `:2187`). Rendered by: `frontend/app/admin/orders/_components/CreateOrderDrawer/TransactionStep.tsx:210-213` (linked account), `:274-277` (pending link notice).
+Kind: status. Held in: `payments.bank_links.status` enum `payments.link_status` (`api/migrations/000_genesis_schema.sql:290`, default pending `:2187`). Rendered by: `frontend/app/admin/orders/_components/CreateOrderDrawer/TransactionStep.tsx:211` (linked account), `:275-281` (pending link notice). Figma: Send link set Orders 1319:36307 (Ready 1319:36198, Pending 1319:36251, Failed 1455:53622, drawn 2026-12-14e).
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| `pending` | Pending | warning, soft | — | not recorded |
+| `pending` | Pending | warning, soft | — | Orders 1319:36251 |
 | `verified` | Verified | success, soft | — | not recorded |
-| `errored` | "Pending" on a linked account (`:210-213`); "Could not send" on a pending link (`:274-277`) | warning, soft; danger, soft | — | not recorded |
+| `errored` | "Pending" on a linked account (`:211`); "Could not send" on a pending link (`:275-281`) | warning, soft; danger, soft | — | pending link: Orders 1455:53622; linked account: not drawn, wording waits on Jacob |
+
+### Order card content
+Kind: card content. Held in: `SectionContent` `frontend/app/admin/orders/[id]/_components/OrderSection.tsx:5`. Rendered by: `OrderSection.tsx` (Empty State, three Skeleton lines, or Alert danger plus Try again). Figma: property `Content` on each card set, pattern of the Charges Card Orders 1392:8590; drawn 2026-12-14e, not yet approved.
+
+| card | Loaded | Empty | Loading | Error |
+|---|---|---|---|---|
+| Activity 1392:8839 | first variants | "No activity yet": 1458:319, mobile 1458:397 | 1458:344, mobile 1458:422 | "Couldn’t load activity": 1458:365, mobile 1458:443 |
+| Refunds 1207:15332 | first variants | "No refunds": 1459:170, mobile 1459:250 | 1459:196, mobile 1459:275 | "Couldn’t load refunds": 1459:217, mobile 1459:296 |
+| Notes 1208:15545 | first variants | none (the note field always shows, `Notes.tsx:15`) | 1460:43, mobile 1460:97 | "Couldn’t load notes": 1460:64, mobile 1460:118 |
+| Claim 1208:15959 | Pending, Paid, Denied | "No claim": 1461:91, mobile 1461:171 (Outcome=Pending only) | 1461:117, mobile 1461:196 | "Couldn’t load claim": 1461:138, mobile 1461:217 |
 
 ## Inventory and refining
 
@@ -210,11 +220,11 @@ Kind: activity kind. Held in: `SpotActivityKind` `packages/contracts/src/spots/s
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| `lock` | "{order} locked at {price}" | — | Lock | not recorded |
-| `unlock` | "{order} released" | — | Lock (fallback; `LockOpen` exists, unused) | not recorded |
-| `adjustment` | Active source set, Freeze set, Adjustment set, Adjustment changed, Adjustment cleared | — | SlidersHorizontal | not recorded |
-| `source` | "{name} source turned on", "source turned off", "made the default source" | — | RefreshCw | not recorded |
-| `rate` | "Rate changed: {field} {old} to {new}" | — | Percent | not recorded |
+| `lock` | "{order} locked at {price}" | — | Lock | Pricing 313:4331 (drawn with a quantity the code title does not have) |
+| `unlock` | "{order} released" | — | Lock (fallback; `LockOpen` exists, unused) | Pricing 313:4349 |
+| `adjustment` | Active source set, Freeze set, Adjustment set, Adjustment changed, Adjustment cleared | — | SlidersHorizontal | Pricing 313:4340 (Adjustment set) |
+| `source` | "{name} source turned on", "source turned off", "made the default source" | — | RefreshCw | Pricing 313:4356 ("nFusion made the default source", pass 2026-12-14f) |
+| `rate` | "Rate changed: {field} {old} to {new}" | — | Percent | Pricing 496:1165 (pass 2026-12-14f; the mobile instance 328:4804 is repaired) |
 
 ### Spot feed notice
 Kind: banner. Held in: `board.paused` (stale metals) `api/src/db/spots/sql/board.sql:34`; active adjustments. Rendered by: `frontend/app/admin/pricing/spots/_components/FeedNotice.tsx:5-49`, used `SpotsScreen.tsx:228-231,286-289`.
@@ -246,7 +256,7 @@ Kind: badge (derived). Held in: CASE `api/src/db/users/sql/customer_state.sql:16
 |---|---|---|---|---|
 | `Active` | — | success, soft (drawn) | — | Orders 689:33828 |
 | `Banned` | — | danger, soft (drawn) | — | Orders 689:33828 |
-| `Deletion requested` | — | — | — | not drawn |
+| `Deletion requested` | Deletion requested | danger, soft | — | People: Customer Header 172:5920 State=Deletion requested 741:119 (drawn 2026-12-14e, buttons wait on Jacob); badge 263:7611 in State set 172:6159 |
 
 ### People activity kind (lead timeline and activity feed)
 Kind: timeline kind. Held in: `crm.timeline_kinds` rows (`api/migrations/235_a_timeline_kind_is_a_row.sql:49-57`, `255_an_activity_kind_is_a_row.sql:26-28`); read by `api/src/db/crm/timeline/sql/for_lead.sql:38-130` and `api/src/db/crm/activity/sql/list.sql:42-124`. Rendered by: `frontend/app/admin/leads/_lib/activity.ts:13-28` (icon; unknown kind falls back to `Cog`), `[id]/_components/TimelineCard.tsx:37-45`, `_components/LeadActivityFeed.tsx:39-46`; the screen draws the summary, not the row label. Figma: not recorded for these 12; the 23-kind proposal is People 655:3436.
@@ -313,7 +323,34 @@ Kind: status (channel and kind). Held in: `InboxChannel` `packages/contracts/src
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
 | channel `sms`, `call`, `voicemail` | — (list.sql:9-10 says each picks a glyph) | — | — | not recorded |
-| kind `customer`, `lead`, `unknown` | — | — | — | not recorded |
+| kind `customer`, `lead` | — | — | — | People Conversation 735:24139 State=Default (drawn 2026-12-14d, not yet approved) |
+| kind `unknown` | notice "This number is not a lead yet.", action "Add as lead", composer off | — | — | People Conversation 735:24139 State=Unknown number; mobile screen 737:24102 (drawn 2026-12-14d, not yet approved) |
+
+### Credit ledger row
+Kind: list row (kind). Held in: the customer's ledger, served by `GET /api/users/:id/transactions` (planned, G17 in `docs/waves/people-port.md`); credit is reserved at placement and released on cancel or expiry (CLAUDE.md, standing decisions). Rendered by: not rendered (People port batch P18). Figma: People Credit Row 262:8278.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| Credit | amount, reason, date | success text | — | People 262:8278 Kind=Credit |
+| Debit | amount, reason, date | danger text | — | People 262:8278 Kind=Debit |
+| Reserve | amount, "Held for {order}", date | warning text | — | People 717:23751 (drawn 2026-12-14d, not yet approved) |
+| Released | amount, "Released from {order}", date | default text | — | People 717:23758 (drawn 2026-12-14d, not yet approved) |
+
+### Record access for an employee
+Kind: empty state (access). Held in: the assigned-record guards of `docs/waves/roles-and-assignment.md` (lane `roles-2`, not merged). Rendered by: not rendered. Figma: People Not assigned 726:23819.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| assigned to the viewer, or the viewer is an owner | the record | — | — | the record's own screen |
+| assigned to a colleague or to nobody | "Assigned to someone else" / "Ask an owner to assign it to you." | neutral | the Empty State default (a choice waits on Jacob) | People 726:23819 (drawn 2026-12-14d, not yet approved) |
+
+### Auto-assign rule
+Kind: panel state. Held in: `crm.assignment_rules` (lane `roles-2`, not merged). Rendered by: not rendered. Figma: People Auto-assign 453:7669.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| a rule exists (per subject: enabled or disabled, strategy, eligible employees) | "Leads", "Orders", "Customers"; "Add employee" | — | — | People 453:7669 State=Default |
+| no rule | "No rule yet" / "Create a rule to assign new leads, orders and customers automatically." / "Create rule" | neutral | the Empty State default | People 730:23847 (drawn 2026-12-14d, not yet approved) |
 
 ### Lead priority
 Kind: status (free text). Held in: `leads.leads.priority` text default 'Medium' (`api/migrations/000_genesis_schema.sql:1631`), no CHECK; `packages/contracts/src/leads/leads.ts:23`. Rendered by: not rendered (filter only, `api/src/db/leads/repo.ts:49`).
@@ -395,7 +432,7 @@ Kind: status (free text). Held in: `auth.users.role` (`api/migrations/000_genesi
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
 | `user`, `verified_user`, `admin` | — | — | — | not recorded |
-| `employee`, `owner` (frontend only; proposed in `docs/waves/roles-and-assignment.md`) | — | — | — | not recorded |
+| `employee`, `owner` (frontend only; proposed in `docs/waves/roles-and-assignment.md`) | — | — | — | People Employees table 75:4353 shows "Owner" and "Employee" (drawn 2026-12-14d; `admin` shown as Owner waits on Jacob) |
 
 ## Shared (alerts, banners, toasts, badges)
 
@@ -466,7 +503,7 @@ Kind: badge (step marker). Held in: component prop `packages/components/src/trac
 8. [wording] Bank link `errored` reads "Pending" on a linked account (`TransactionStep.tsx:210-213`) and "Could not send" on a pending link (`:274-277`).
 9. [tone] "Disputed" is warning on a purity dispute (`PurityDispute.tsx:61-70`) and danger on an order (`OrderState.tsx:21`).
 10. [tone] A `New` lead is danger (`frontend/app/admin/leads/_lib/status.ts:22`); Figma Lead Stage 689:33851 draws New Warning/Soft (`docs/design/customers-leads-screens.md:158`); unverified that People still agrees.
-11. [no label] Customer state `Deletion requested` (`api/src/db/users/sql/customer_state.sql:17`) has no component and no Figma variant (`customers-leads-screens.md:142` draws Active and Banned).
+11. [no label] Customer state `Deletion requested` (`api/src/db/users/sql/customer_state.sql:17`) has no component in code; Figma has it since 2026-12-14e (People 741:119).
 12. [no label] `Standby` source status (`api/src/db/spots/sources/sql/view.sql:28`) and `Dormant` adjustment scope (`api/src/db/spots/adjustments/sql/view.sql:24`) have no component (`SourcesPanel.tsx:68`, `AdjustmentRows.tsx:50-58`).
 13. [no label] No component renders lot position (7 values, `api/src/db/inventory/lots/sql/position.sql`; Figma draws x6, `docs/design/inventory-pool-screens.md:96`, so `removed` is undrawn), lot timeline steps, inbox channel and kind, raw call status, lead priority (free text, `genesis:1631`), refund state (`genesis:4872`) or claim kind (`genesis:5292`).
 14. [no label] Lead `Responded` has a badge but no filter chip (`status.ts:5-13`; `api/src/db/leads/sql/filter.sql:9-10` folds it into Contacted).
@@ -484,4 +521,4 @@ Kind: badge (step marker). Held in: component prop `packages/components/src/trac
 26. [not held] `payments.intents.status` defaults to `CREATED` (`genesis:2351`), outside `IntentStatus` (`transfers.ts:126-134`); unverified that any read parses it.
 27. [no node] No Figma node is recorded for Badge, Alert, Banner, any email kind, the 12 People kinds, or the lock, claim and bank-link badges; no toast or global banner exists in code (`packages/components/README.md:76-77`).
 
-Not catalogued (selectors, two-state or never shown; `genesis` = `api/migrations/000_genesis_schema.sql`): `auth.factor` `:110`, `otp_channel` `:119`, `otp_purpose` `:128`, `throttle_kind` `:137`, `payments.rail` `:308`, `transfer_kind` `:317`, `inbound_source` `:272`, `link_method` `:281`, `match_state` `:299`, `inventory.lot_source` `:209`, `pool_entry` `:227`, `lock_purpose` `:200`, `shipping.direction` `:353`, `shipping.pickups.status` `:5352`, `spots.source_events.kind` `:5622`, `reviews.reviews.hidden` (boolean, no review states), purity dispute, adjustment status, refiner settlement type, Stepper `complete`/`current`/`upcoming` (`Stepper.tsx:26`), card content `loaded`/`empty`/`loading`/`error` (`OrderSection.tsx:5`).
+Not catalogued (selectors, two-state or never shown; `genesis` = `api/migrations/000_genesis_schema.sql`): `auth.factor` `:110`, `otp_channel` `:119`, `otp_purpose` `:128`, `throttle_kind` `:137`, `payments.rail` `:308`, `transfer_kind` `:317`, `inbound_source` `:272`, `link_method` `:281`, `match_state` `:299`, `inventory.lot_source` `:209`, `pool_entry` `:227`, `lock_purpose` `:200`, `shipping.direction` `:353`, `shipping.pickups.status` `:5352`, `spots.source_events.kind` `:5622`, `reviews.reviews.hidden` (boolean, no review states), purity dispute, adjustment status, refiner settlement type, Stepper `complete`/`current`/`upcoming` (`Stepper.tsx:26`), card content of cards other than the four in "Order card content".

@@ -5,6 +5,7 @@ import * as React from 'react'
 import { OTPInput, type OTPInputProps } from './OTPInput'
 import { setup, useUserFakeTimers } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import { expectShowsNotAllowed } from '../test/disabledClasses'
 
 function Harness(props: Partial<OTPInputProps>) {
   const [value, setValue] = React.useState('')
@@ -115,5 +116,31 @@ describe('OTPInput behaviour', () => {
     act(() => {
       vi.advanceTimersByTime(20000)
     })
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. The one-time-code
+// field is a transparent native input laid over the drawn cells, and it is what the pointer meets.
+// It kept `cursor-default` when disabled, so a disabled code field showed the plain arrow. It shows
+// not-allowed.
+describe('a disabled OTPInput shows the not-allowed cursor and does nothing', () => {
+  it('the input over the cells shows not-allowed, and an enabled one keeps the plain cursor', () => {
+    const off = setup(<Harness disabled />)
+    expectShowsNotAllowed(off.getByRole('textbox'), 'disabled code input')
+    off.unmount()
+    const on = setup(<Harness />)
+    expect(Array.from(on.getByRole('textbox').classList)).toContain('cursor-default')
+  })
+
+  it('a click and a key press enter no digit and report nothing', async () => {
+    const onValueChange = vi.fn()
+    const { user, getByRole } = setup(
+      <OTPInput value="" onValueChange={onValueChange} length={4} disabled />
+    )
+    await user.click(getByRole('textbox'))
+    await user.tab()
+    await user.keyboard('1234{Backspace}')
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(document.body)
   })
 })

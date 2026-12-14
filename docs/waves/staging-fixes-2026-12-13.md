@@ -580,6 +580,498 @@ restyled. The loss audit after the pass is clean. The record is in
     wording is the variant's own layer. Code is not affected: the component
     takes the state and the caller.
 
+## Decided by Jacob, 2026-12-14 (sixth round)
+
+87. **Kitco and LBMA: delete, the two staging event rows too.** "But we
+    don't even grab prices from Kitco...? Unless some web scraping got spun
+    up or something? Unsure. I think we just delete?" No code ever fetched
+    either source: both were seed rows with no client (migration 277), and
+    the two staging events are one admin's toggle on 2026-10-15 (item 43).
+    `sources-delete` is merged (b1e3f33e), migration 310 is applied on dev,
+    genesis is at baseline 002-310 (64b652ed). It goes to staging with gate
+    46.
+88. **Quote label style: the header's.** "I don't care just pick whichever
+    one you think is best." Picked: label Micro / Regular and the change at
+    Tag=Small, as the header Quote set 421:1452 draws it. The Spot Metal
+    Card 31:7599 changes to match; Figma first, then a small code pass.
+89. **A scrap line with no label carries its purity** (ruling 178, amends
+    177): "Scrap Gold 52.0%", purity last, one decimal. Figma samples
+    change where a scrap line has no label; code lane `scrap-purity`.
+90. **Library Breadcrumb `Show crumb 2`: approved.** "Approved I guess, not
+    sure what this really means but you do you." It lets the six Orders
+    list frames read Admin › Orders (item 56). Jacob publishes after.
+91. **Library Table, one grid for head and body, min-width token:
+    approved.** "Sure. Yeah go for it." Built so that no placed Table
+    instance in any file changes (additive, or it stops and reports).
+92. **Lead activity: one row.** The six per-source rows are deleted
+    ("Yes"); "added as a lead" 655:3043 is the Self created case and goes
+    too ("Self created case, we just want one 'lead has been created from
+    wherever source etc...'"). The row that stays is 692:23632.
+93. **The row does not name a referrer.** "I'm not sure we'll ever have a
+    referrer, but I guess it's ok. I doubt the data supports it tbh." It
+    does not: `leads.leads` has no referrer column. A refer-a-friend
+    programme would add the column and the name together.
+94. **A banned customer's header shows no New order.** "Probably not."
+95. **The employee screen does not carry the customer's actions.** Asked
+    whether the customer header with Ban is intended there: "Probably not."
+    Decided (Jacob can veto): no Ban, no New order, no Assigned to on the
+    employee header; employee actions come with the roles work.
+96. **Jacob publishes the Library** (Entity Header `Show action row`, item
+    37) on the night of 2026-12-14, and asks for one web page with what
+    waits on his review, what is next, and progress.
+
+## Figma pass 2026-12-14a (People): done, and left
+
+The loss audit after the pass is clean. The record is in
+`docs/design/people-comments-log.md`.
+
+97. **The seven superseded lead rows are deleted** (item 92): 655:3001,
+    655:3008, 655:3015, 655:3022, 655:3029, 655:3036 and 655:3043, from
+    `deletion-list-lead-source-rows-2026-12-14-executed.json` with proof per
+    node (an instance in Lifecycle 655:2999, nothing instances it, the text
+    matched). Node delta -49 as predicted; components, sets and sections
+    unchanged. [692:23632](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=692-23632) is the one lead-created row. The worker also
+    resized section 655:3436 from 4720 to 4272 high to close the empty
+    space; kept. Bot pin 2045219280 is answered.
+98. **The banned customer header needed no change** (item 94). State=Banned
+    [172:5936](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=172-5936) already shows Assigned to and Unban only. No screen
+    draws a banned customer, and the set has no mobile banned variant.
+99. **Item 95 rested on a wrong reading by the orchestrator.** The employee
+    screen [78:2727](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=78-2727) uses the customer header set, but its buttons are
+    relabelled: it shows Message and Disable, not Ban, and no New order or
+    Assigned to. The mobile twin [77:4959](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=77-4959) has a hand-built header frame
+    77:4962 with Edit and Disable. Nothing changed. An Employees Header set
+    [442:6218](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=442-6218) (Viewer Owner or Employee, by Layout) exists and no
+    screen uses it. Waits on Jacob: whether the two screens move onto that
+    set and with which variant (Owner adds Save; Employee has no buttons),
+    whether Message and Edit stay, and a delete word for frame 77:4962
+    (a worker does not delete it without one).
+100. **The Active customer header main hides New order and both screens
+    override it on.** 172:5921 has `Show button 1` false; 37:2248 and
+    37:2558 set it true. The main takes the screens' value in the next
+    People pass, so a new instance is right by default.
+101. **The Library Entity Header in People has no `Show action row`.** The
+    publish had not reached the file at 00:15 CST on 2026-12-14; a file
+    takes a Library update when someone accepts it (Assets, Libraries,
+    Update).
+
+## Figma pass 2026-12-14b (Pricing): done, and left
+
+102. **The spot card quote reads like the header quote** (item 88). Spot
+     Card set `31:7599`: the Bid and Ask labels are Micro / Regular (were
+     Micro / Medium) and the change figure is Tag Small (was Micro). The
+     card grows 2 px (332 x 217 desktop, 358 x 215 mobile). The eight green
+     overrides on the placed Up cards were applied again. Loss audit clean.
+103. **Ruling 178 has no Figma text to change.** A scan of twelve files for
+     a scrap line with no label found none. Two near-misses wait on Jacob:
+     the Orders lines "14K gold scrap" and "18K gold scrap" (keep, or read
+     "14K Gold"), and the Inventory lot rows "Scrap · 139.22 g · 56.3%"
+     (name the metal, or leave).
+104. **The Pricing header swap still waits.** `Show action row` (item 96)
+     is published in the Library, but the Pricing file has not accepted the
+     update, so 306:3516 cannot use it. Jacob accepts the update in Pricing.
+105. **The spot card has no Direction property.** The up and down colours
+     are overrides on each placed card, and there is no Direction=Up
+     variant. A Library or Pricing ask, waits on Jacob.
+
+## Production audits read on 2026-12-14 (read-only, counts only)
+
+106. **Plaintext bank numbers: 25 rows.** `audit:plaintext-secrets --prod`:
+     `exchange.payouts` 15 values for 10 customers, `payments.details` 10
+     values for 8 customers (24 in September). The fix exists
+     (`encrypt:payouts --commit`, then the migration that clears the
+     `exchange.payouts` plaintext) and both steps write production, so they
+     are production-day steps and Jacob's.
+107. **`audit:enum-domains --prod` is blind by default.** Its floor of 4
+     couplings exits before any finding prints; production can resolve 2
+     before the chain. Coupling 4 reads `metals.metals.name`, which
+     migration 132 dropped, so dev resolves 3. With the floor off it shows
+     the known pair: `exchange.products.product_type = "\n\tBar"`, 2 rows.
+     Migration 029 copies that value as is, so the two rows reach
+     `products.bullion.type` unless the fix runs first. Fix lane: repoint
+     coupling 4 to `id`, print the skipped list before the floor, floor 2
+     with `--prod`.
+108. **`audit:coverage --prod`: three populated columns with no home.**
+     `exchange.products.stock` and `.quantity` (95 of 95) are dropped by
+     decision (migration 131; "Yes" on dev's numbers; production's values
+     were never measured) and want a `DELIBERATE` entry.
+     `exchange.scrap.bid_premium` (115 of 115) has no home and no decision;
+     no migration reads it. The lot premium comes from the order item's
+     premium. Open: a settled scrap line with a NULL item premium and a
+     `bid_premium` that is not 1 prices at 1 in the new model. One
+     read-only count on production settles how many.
+109. **`verify:genesis` against production:** behind by 71 tables and 89
+     columns, as expected before the chain. `audit:precision --prod`: 0
+     columns. `audit:payments`: the known 7 settled Stripe payments not
+     recorded as succeeded.
+
+## The night of 2026-12-14: audits, decisions made for Jacob, and what waits
+
+Jacob was asleep; his words were "just keep iterating ... You don't
+nessecarily have to wait on me" and "If you see stuff that needs to be fixed,
+go for it. Bugs too". Every decision here that is not his own is a statement
+he can veto; none is a ruling until he reads it.
+
+110. **`roles-2`: three decisions made for Jacob (veto by saying so).**
+     D1: the two summary reads (`GET /api/leads/summary`,
+     `GET /api/orders/summary`) are `requireEmployee` and are scoped by the
+     viewer exactly as the lists are. D2: an employee may send
+     `assigned_to_id` equal to their own id on an order create; any other id
+     from a non-owner is refused as today; reassigning stays owner-only; an
+     order an employee creates is never left unassigned. ASK 2: the fake
+     Plaid completion endpoint stays owner-only.
+111. **Migration 311's guard passes on staging.** Read-only census
+     (`tools/roles-2-census.txt`): staging holds roles `admin` (2) and `user`
+     (73), dev `admin` (3) and `user` (75). No row sits outside the five
+     roles, so 311 does not raise on the pre-deploy migrate.
+112. **`scrap.bid_premium`, `products.stock`, `products.quantity`: nothing is
+     lost.** Production, read-only, counts only
+     (`tools/dataverify-2026-12-14/bid_premium_prod_counts.txt`): 90 scrap
+     lines sit on orders and all 90 carry an item premium, so no priced line
+     depends on `bid_premium`; 51 of them differ from it, which is the line
+     premium being the truth. 25 scrap rows are on no order. One product has
+     stock other than zero; `quantity` is zero on all 95. Recommendation,
+     taken unless vetoed: the three columns get `DELIBERATE` entries in
+     `feature-map.ts` naming migration 131 and this measurement, and
+     `audit:coverage` exits non-zero on an undeclared gap (it exits 0 always
+     today, `audit-coverage.mjs:200`). Lane `audit-scripts`, queued.
+113. **`disabled-cursor`: review round 1 is "approve with fixes".** One
+     blocker (a click on a class-disabled surface reaches a clickable parent:
+     Chip, Upload, SliderField, Slider, Table row, Input and Autocomplete
+     wrappers, TabsNav) and eight smaller items; the list is in the lane's
+     spec, the evidence in `tools/disabled-cursor-review-findings.md`. The
+     fix round runs tests first.
+114. **Gate 46 is green: `sources-delete` is on staging.** Kitco and LBMA are
+     gone; migration 310 deletes the two Kitco event rows on staging (item
+     87). Genesis is 002-310.
+115. **Nine audits ran; their reports are NOT in the repository.** Four
+     security (sign-in and sessions; guards and ownership; injection and
+     parsers; secrets, CI and deploy), four bug hunts (orders and money;
+     pricing and inventory; accounts, crm and shared; frontend) and one data
+     verification, all read-only. Each finding is a claim until its verifier
+     confirms it. The reports are on the work machine at
+     `/home/jtj60/dorado-lanes/tools/audits-2026-12-14/` (README first) and
+     in the morning brief; item 116 says why they are not here.
+116. **The GitHub repository is public.** `DoradoMetals/DoradoMetals` reads
+     `"visibility": "public"` on the GitHub API with no credential
+     (`tools/dataverify-2026-12-14/github-public-checks.txt`). Every push
+     publishes the source, the docs, FOLLOWUPS and every Actions log.
+     Whether that is intended is Jacob's. **Rule until he says (veto by
+     saying so):** no audit report, finding detail or reproduction goes into
+     a commit; a security lane's spec and commit messages say what the code
+     does after the change. Two facts from the same read: only `check` is a
+     registered workflow, so `refresh-staging` and `deploy-staging` have
+     never run (they are not on `master`); they start on the day `dev`
+     merges, and lane `ci-hardening` is merged before that day. `check` has
+     failed on every push since at least 2026-10-16, at the step
+     "api - lints and audits", while the local gate is green.
+117. **Security lanes, in this order:** `auth-surface` (the sign-in
+     surface; spec `docs/waves/auth-surface.md`), `payout-method` (how a
+     bank link finds its payout method), `ci-hardening` (the three
+     workflows, the image, the production-only environment checks). A
+     security lane takes a lane slot before a feature lane; `roles-2` waits.
+118. **One decision made for Jacob on staging sign-in (veto by saying so).**
+     It is in the morning brief and it lands as the `auth-surface` spec with
+     that lane's merge. What it asks of him: after `auth-surface` deploys,
+     sign-in on staging needs `READBACK_KEY` set on the staging API and one
+     link opened once per browser. Local work and e2e are unchanged.
+119. **Waits on Jacob:** the repository's visibility (item 116); where the
+     off-site backup lives; one decision on the copies of `exchange` (in the
+     brief; it needs a write to `exchange`, which no agent does).
+120. **Data verification: no lost row and no lost money.** 81 checks on
+     staging and dev: 53 pass, 21 explained, 7 fail (the report is with the
+     audits, item 115). Counts, keys, money to
+     the cent, weights, status cross-tabs and links reconcile. The fails:
+     one is the decision of item 119; the refiner assay figures of 47 legacy
+     purchase lines reach only `refiners.items`, which nothing reads (D-02,
+     Jacob decides); migration 184 reads six legacy-Cancelled labels as
+     Delivered (D-04); migration 183 gives 34 eCheck payouts the rail ACH and
+     marks one $0 payout Sent (D-05); the nine refining buy orders carry the
+     chain's date (D-06). Dev's `exchange` is a copy of staging's, so dev is
+     not a second proof of the chain.
+
+## Library pass 2026-12-14c, the People port plan: done, and left
+
+121. **Library pass 14c: the two edits Jacob approved are drawn, not
+     published.** Breadcrumb `126:16` has a `Show crumb 2` property (default
+     on; off reads "Admin › {Current}"). A new `Table Grid` component
+     (`1372:758`) holds head and body in one grid: Name fills at 2, Source
+     and Assigned to fill at 1, the other columns hug, and a fill column
+     never goes under the new `table/col-min` token (88). `Table Grid Row`
+     (`1370:765`) is the row band for Default, Hover and Selected. Nothing
+     that existed was removed, renamed or resized; every existing component
+     renders byte-equal; the loss audit after the pass is clean. The old
+     Table set is not changed.
+122. **After Jacob publishes the Library** (one Figma pass): the six Orders
+     list frames take `Show crumb 2` off and read "Admin › Orders"; the
+     People Leads table instance `502:3885` swaps to `Table Grid`; one
+     People header is checked, because the update of the old crumb overrides
+     in a consuming file could not be tested before the publish; the People
+     Active header shows its first button (item 100). The `leads-table`
+     code lane starts after that pass.
+123. **Seven choices the pass left; each has a default that stands unless
+     Jacob says otherwise.** (1) In the Collapsed variant `Show crumb 2`
+     also hides the "…": kept. (2) `table/col-min` is in the Scale
+     collection, one value for every size: kept. (3) A row's state is set
+     on its band, and Selected also needs the row's checkbox: accepted in
+     Figma; in code one prop does both. (4) `Table Grid` has five sample
+     rows and the Leads columns; another table copies it with its own
+     tracks. (5) `Show header` and `Show footer` default to off, like
+     Table. (6) Under about 640 px the grid is clipped in Figma; in code
+     the table scrolls sideways. (7) `Table Grid` is the future Table: a
+     new table screen uses it, and the old Table set stays until its last
+     screen moves.
+124. **Sample data to correct in the next Library pass** (inside the
+     approved Table edit): the Source cells must use the five database
+     labels (Sell form, Trade referral, Customer referral, Self created,
+     Walk-in), and the footer count must match the five rows.
+125. **The People port is planned: `docs/waves/people-port.md`.** Sixteen
+     lanes in four batches, each built tests first: the shell and three API
+     lanes, then the customer screen and the three lists, then activity,
+     new order, addresses and the inbox, then the two lanes that carry a
+     migration (customer credit, customer source). The plan holds 21
+     decisions, each a statement with a default Jacob can veto, ten Figma
+     asks for the People worker and twelve risks. No People code lane
+     starts before `roles-2` is merged and gated, because `roles-2`
+     changes the guards every People screen reads through.
+126. **`roles-2`: one more default taken from the plan** (veto by saying
+     so): a lead an employee creates is assigned to that employee, unless
+     an enabled assignment rule assigns it. This is the same answer as
+     item 110 gives for orders.
+
+## Later the same night: gate 47, the second roles review, more audits
+
+127. **`disabled-cursor` is on staging.** Merged as `aa847e99`, gate 47 green
+     (all 45 members, frontend typecheck and tests), pushed at 01:43. Every
+     disabled control shows the not-allowed cursor, does nothing on click or
+     key and has no hover; a disabled link leaves the tab order.
+128. **`roles-2`: the second review says fix first; a third round runs,
+     tests first.** The rule the round enforces: an employee reaches a
+     subject only when it is assigned to them, on every route that reads or
+     writes it, and a disabled employee has a customer's reach and no more.
+     The round covers the lead funnel (owner only), placing a checkout,
+     moving lots onto a refiner order, the open sell order of a refiner, the
+     quote and selection reads, stored images, fulfilments and the inbox
+     read flag. Refiner-order creates write their assignment row; an owner
+     can name only staff as an assignee. Item 126 already answers the
+     employee-created lead. Nothing of this lane is merged.
+129. **`roles-2`: three questions the review left for Jacob**, each with a
+     default that the lane does NOT build until he answers: (a) business-wide
+     reads (inventory summary, refining pool, fulfilment schedule, unmatched
+     inbound wires): schedule and unmatched wires stay shared, summary and
+     pool become owner only; (b) product premiums, spot freeze and refresh
+     become owner only (ruling 155); (c) an employee may put a stock lot on
+     their own order.
+130. **Four read-only Figma audits are done** (structure and tokens, text and
+     sample data, states against the catalogue, code against design), read
+     from a local snapshot with no call to Figma and no change to any file.
+     The reports are on the work machine under
+     `dorado-lanes/tools/audits-2026-12-14/`. What they queue: a states pass
+     (bank link `errored`, the Content axis on four order cards, Pricing
+     activity `rate`, the third Customer Header state), a sample-data pass
+     (the five lead source labels of item 124, employee roles owner and
+     employee, sums that add up, one spelling per person), "toz" in Orders
+     and Media (ruling 173), People text styles, and a clean-up list that is
+     a deletion list and waits for Jacob.
+131. **`shell-chrome` (code, small).** Two things the frames show and the
+     code does not do: an admin screen has no site Footer, and `/settings`
+     uses the bare shell of the sign-in pages. Frontend only, tests first.
+132. **Two questions from the code-against-design audit**: the order screen's
+     confirm dialogs against the drawn ones (default: build the frames), and
+     the "Showing: Customers | Refiners" control drawn on every Orders list
+     frame and never mounted (default: build it).
+133. **The code on `master` was read for the first time**, by two readers and
+     two second readers, from a copy, with no request to production and no
+     database. The reports stay on the work machine (item 116). Nothing is
+     pushed to `master`; a change there is Jacob's to read, push and deploy.
+
+134. **Figma, People pass 2026-12-14d: the ten asks of the People plan are
+     drawn** (nine in full, F9 partly). New, each with a bot pin "not yet
+     approved": Credit Row [Reserve](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=717-23751) and
+     [Released](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=717-23758); the [Not assigned state](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=726-23819); the
+     [Auto-assign No rule state](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=453-7669); the
+     [Assign customers drawer](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=731-23859); the
+     [Conversation set](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=735-24139) with an Unknown number state, and its
+     [mobile screen](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=737-24102). Changed: the customer header shows New
+     order; 13 chips read Customers; the Customers empty state reads "No
+     customers yet"; the [Employees table](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=75-4353) shows the roles Owner
+     and Employee. The loss audit is clean. Log:
+     `docs/design/people-comments-log.md`.
+135. **Seven choices from that pass wait on Jacob** (each is drawn one way and
+     stays until he says otherwise): Admin reads Owner in the Employees
+     table; the control for Texts in [Edit details](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=401-4698) (Phone and
+     Email are disabled, Texts is not decided); the warning tone on a
+     Reserve amount, and customer screens 174 px taller; "Add employee"
+     shown by default on Auto-assign; three unused local mobile headers
+     changed by the chip rename; where the mobile unknown-number screen goes
+     back to; the icon of the Not assigned state. Four Library gaps join the
+     Library asks: Input ReadOnly looks like Default; Chat has no disabled
+     composer, notice or action slot; Admin Header exposes no chip labels;
+     Empty State has no icon choice for an access state.
+136. **One change for `master` is committed on a local branch,
+     `prod/magic-link-token-storage`** (one line: the sign-in link token is
+     stored as a digest). It is not pushed. Jacob reads it, pushes it and
+     deploys it, or does not. The brief has the steps and the checks.
+137. **Production was read with the read-only credential, counts only** (no
+     row read, nothing written), to put numbers beside the second readers'
+     reports. The counts and every query are in the private folder (item
+     116). Tool: `dorado-lanes/tools/ro-counts-prod.sh`, which refuses any
+     line that is not a labelled count.
+138. **No route patches on `master` unless Jacob asks.** The rebuild
+     replaces that code (the server prices, the client sends ids), `master`
+     has no tests and no staging, and its sales side is idle. If he asks,
+     the changes that cannot stop a customer go on a second local branch,
+     one commit each.
+139. **`auth-surface`: two choices made in the lane** (veto by saying so):
+     a request log line holds the path only, never the query string, for
+     every route; and a route behind the read-back key answers the same 404
+     as a route that is not mounted.
+140. **`roles-2`, third round: the tests are written first and are red** (35
+     API, 4 frontend). Two facts the tests fixed: a customer named as an
+     assignee is refused with 422, not 400; and the New lead drawer must not
+     send the assignee key for an employee, because the API refuses the key
+     from an employee and item 126 assigns the lead to its creator.
+141. **`auth-surface`, second round: one more rule for the guard, tests
+     first.** The guard judges the path that better-auth will route, not
+     only the path Express parsed: it builds the URL from the same parts the
+     adapter reads and answers 404 unless that URL parses, carries no user
+     info, and its path is the request's own path. A recorder on the real
+     handler proves, for eight headers, that no header value moves the
+     route; the same test guards a library upgrade. Three smaller rules: the
+     303 after the read-back key goes to `FRONTEND_URL` and no query value
+     changes it; the marker cookie is `secure` whenever `FRONTEND_URL` is
+     https; a cookie that is not a valid escape is read as absent. A plain
+     proxy header is not refused (veto by saying so): a strict list of
+     allowed header values would stop every session read on staging the day
+     the edge sends one more.
+142. **`roles-2`, third round is green** (API 2,869 tests, frontend 1,095,
+     typechecks and all lints 0) and is with a third reviewer. Seven choices
+     the lane agent made are judged there; what the reviewer cannot settle
+     goes to Jacob in the brief. Not built, because each waits on him: the
+     stock-lot case of the refining guard and two points of the second
+     review (S7, S9).
+143. **Figma pass 2026-12-14e: four state sets the audits found undrawn**
+     (Orders: Send link Failed, and `Content` on four cards; Pricing: the
+     `rate` row of the activity feed; People: Deletion requested in the
+     header set). Additive only; the worker posts no comments.
+144. **`roles-2`, third review: FIX FIRST, and the rules of the fourth
+     round.** Written in the lane's spec, tests first. A guard reads an id
+     one way: the hyphenated form in either case is the same id, any other
+     value in an id place answers 400, and no value is skipped. A bank link
+     named on a payout or a charge request belongs to the order's customer,
+     for every role. Every way to name an assignee is checked in the one
+     write path: enabled staff only, and a customer is never assigned to
+     their own id. There is always an owner: a role change that leaves none
+     is refused. The open sell order is read `FOR UPDATE` inside the
+     transaction that adds the lots. Migration 314 adds an index on
+     `inventory.lots (image_id)`.
+145. **Three questions from that review wait on Jacob** (none blocks the
+     lane): who reads `/api/reviews`; whether an employee may attach a
+     customer's own upload to a lot of an order assigned to them; the
+     stock-lot case of the refining guard. Until he answers: reviews stay
+     as they are, only the employee's own upload links, and the stock-lot
+     case is not built.
+146. **Figma pass 2026-12-14e is done**: Send link Failed, `Content` on
+     four order cards and the Deletion requested header are drawn and
+     pinned NEW; six choices wait on Jacob (the brief lists them). The rate
+     row is not drawn: the mobile Activity instance in the Pricing file
+     drew its right column wrong before the pass (one name four times, no
+     time). Pass 2026-12-14f repairs it, changes the drawn "feed recovered"
+     row to a title the product shows (2026-12-12 item 4: feed health is
+     not activity), adds the rate row, and makes four text sets say what a
+     ruling or the code says: "toz" in Orders and Media (ruling 173), the
+     five lead sources, Owner and Employee, the order-state labels.
+147. **`auth-surface` is merged and on staging** (`e45bd47d`, merge
+     `886a10d3`, gate 48 green, GitHub `dev` 886a10d3). The second
+     review read the guard, sent it 11,399 raw requests and 600 real proxy
+     shapes, ran 18 mutations, and asked for changes in the tests only:
+     neutral test names (the repository is public: a name says what the
+     code does), six more cases, one test for the constant-time compare.
+     A third round did that with the guard file byte-identical. The rule A
+     sentence in the spec now names every condition the guard has: the
+     request target is a path, the URL parses, has a host, carries no user
+     info, and its path is the request's own path. Three things are left
+     for later, none in this lane: `BETTER_AUTH_URL` joins the required
+     environment list after Jacob confirms it is set on each Railway
+     service (requiring it first could stop a service that lacks it);
+     the surface test gains `HEAD`, `OPTIONS` and the CORS preflight of
+     `sign-in/social`; after the deploy Jacob sets `READBACK_KEY` on
+     staging.
+148. **An audit of id spelling on `dev`: no change in who reads what.**
+     Every customer path picks its row with a database uuid compare. The
+     audit's fixes are one lane, `identity-canon`, after `roles-2` (it
+     changes the same guards): a uuid leaves the edge in lower case; an
+     email is stored in lower case and a phone in E.164 when a lead is
+     converted; a guard refuses an id it cannot read; the wire reference
+     rung matches a whole order number. A read-only count found no user
+     row on dev (78) or staging (75) in another spelling, so no backfill.
+149. **`roles-2`, fourth round: the tests are written first and are red**
+     (76 tests, assertion failures only). Four choices made while they
+     were written (veto by saying so): an employee with no
+     `auth.employees` row counts as enabled, as the session read already
+     says; `POST /api/leads/assign` and `PATCH /api/users/:id` are among
+     the ways to name an assignee; the order header, like the refiner and
+     lead headers, shows the assignee's name as text to a non-owner; the
+     test that a disabled employee is refused runs on the real session
+     read, not a mocked session.
+
+150. **`roles-2`, fourth round: built, and one older test follows the
+     rule.** The whole API suite passes (416 files, 2988 tests) and the
+     frontend suite passes (108 files, 1107 tests). One older test of the
+     shipment guard expected 403 for an id that is not a uuid; rule 1 of
+     the round gives 400 for every role, so the test now expects 400, and
+     two neighbours were added (the same id in upper case is the same id;
+     the id with no hyphens answers 400). Migration 314 is new: an index
+     on `inventory.lots (image_id)`. The fourth review is in work.
+151. **Lane `ci-hardening` started** (spec `docs/waves/ci-hardening.md`,
+     committed with the lane). A new lint, `lint:workflows`, reads every
+     file under `.github/` against eight rules and is red on today's files
+     (22 findings); `lint:script-guards` no longer needs a database for
+     its default run, and the five scripts that do need one run as a new
+     `dev-db` gate member. The workflow files change next; three script
+     points (the refresh script's temp directory, its `--dump-out` path,
+     `--list`) get tests first.
+152. **Figma pass 2026-12-14f: done, text only except the Pricing Activity
+     card.** Pricing: the mobile Activity card showed one name four times
+     and no time, because eight texts shared one id; each row has its own
+     texts now, the old eight are hidden (not deleted), the source row
+     reads "nFusion made the default source", and the Rate row is drawn
+     (496:1165). Orders and Media: ruling 173 ("toz") in settlement,
+     charges, list and document figures; "Pending Assay" is one spelling;
+     two Totals cards now add up. People: lead sources use the five
+     database labels; "Admin" reads "Owner". Eleven choices wait on Jacob
+     (the brief lists them with links); the code labels that still say
+     "oz" go to a small lane, `toz-labels`, after the two lanes in work.
+     Loss audit on all four files: nothing gone.
+
+153. **`roles-2`, fifth round.** The fourth review (04:11) asked for one
+     more round. Seven rules are added to the lane's spec, tests first:
+     the checkout quote is scoped like the checkout; the staff list with
+     contact details is the owner's, and the list of names stays open to
+     all staff; on a refiner order a bank link is the owner's to name and
+     to use, until a refiner has links of its own; the last-owner rule
+     counts owners who can sign in, holds its lock by test, and compares
+     ids without regard to case; probes for three id kinds and one delete;
+     one early return is deleted. Two questions wait on Jacob: which bank
+     link a refiner order may name, and whether the driver schedule is
+     shared by all staff (it stays shared until he says).
+154. **Lane `ci-hardening`: built, reviewed, second round.** The review
+     asked for one more round. Eight rules are added to the lane's spec,
+     tests first: the script's main path gets tests for the dump path and
+     for its own temp directory; a signal removes that directory; in CI
+     the script prints labels and exit codes only; `lint:workflows` reads
+     how the terms of a job `if` join and refuses five more forms; every
+     job has `timeout-minutes`; `--db-only` runs a self-test or nothing.
+     Correction to an earlier note of mine: `master` holds `check.yml`
+     only, so no deploy workflow runs from GitHub today; Railway deploys
+     `dev` by itself, and the two other workflows start on the day `dev`
+     reaches `master`.
+155. **Figma pass 2026-12-14g started** (04:01), text only, eight files:
+     one story for order PO-2481, roster names for staff, the Customers
+     empty state, three spellings, one minus character in Pricing (U+2212,
+     as the order totals and the documents write it), the chat sample, one
+     alert, grams with one decimal in Orders. Inventory is not touched.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

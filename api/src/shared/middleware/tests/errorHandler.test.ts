@@ -254,3 +254,44 @@ test("a carrier 403 does not become this API's own 403", () => {
   assert.equal(body.error.message, 'Upstream carrier request failed')
   assert.equal((body.error as any).carrier_status, 403)
 })
+
+function logged(err: unknown, originalUrl: string): string {
+  const lines: string[] = []
+  const real = console.error
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(' '))
+  }
+  const res = {
+    status() {
+      return this
+    },
+    json() {
+      return this
+    },
+  }
+  try {
+    errorHandler(
+      err,
+      { method: 'GET', originalUrl } as unknown as Request,
+      res as unknown as Response,
+      (() => {}) as NextFunction
+    )
+  } finally {
+    console.error = real
+  }
+  return lines.join('\n')
+}
+
+test('an app error is logged with the request path and never its query string', () => {
+  const out = logged(new Error('boom'), '/api/x?key=marker-value')
+  assert.ok(out.includes('/api/x'), 'the path is missing from the log')
+  assert.ok(!out.includes('marker-value'), 'a query value reached the log')
+  assert.ok(!out.includes('key='), 'the query string reached the log')
+})
+
+test('an axios error is logged with the request path and never its query string', () => {
+  const out = logged(axiosError({ status: 502 }), '/api/x?key=marker-value')
+  assert.ok(out.includes('/api/x'), 'the path is missing from the log')
+  assert.ok(!out.includes('marker-value'), 'a query value reached the log')
+  assert.ok(!out.includes('key='), 'the query string reached the log')
+})

@@ -37,7 +37,14 @@ export function SliderField({
   }
 
   return (
-    <div className={cn('flex w-full items-center gap-sm', disabled && 'opacity-50', className)}>
+    <div
+      onClick={disabled ? (event) => event.stopPropagation() : undefined}
+      className={cn(
+        'flex w-full items-center gap-sm',
+        disabled && 'cursor-not-allowed opacity-50',
+        className
+      )}
+    >
       <Slider
         value={[value]}
         onValueChange={([v]) => onValueChange(v!)}
@@ -53,7 +60,7 @@ export function SliderField({
         className={cn(
           'flex min-h-(--control-md) w-21 shrink-0 items-center gap-xs rounded-lg border border-border bg-card px-sm',
           'focus-within:border-primary',
-          disabled && 'pointer-events-none bg-muted'
+          disabled && 'bg-muted'
         )}
       >
         <input
@@ -67,7 +74,7 @@ export function SliderField({
           disabled={disabled}
           inputMode="decimal"
           aria-label={`${label}${unit ? ` (${unit})` : ''}`}
-          className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none disabled:text-muted-foreground"
+          className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none disabled:cursor-not-allowed disabled:text-muted-foreground"
         />
         {unit && <span className="text-small text-muted-foreground">{unit}</span>}
       </span>

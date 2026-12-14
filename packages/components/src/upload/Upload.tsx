@@ -75,14 +75,15 @@ export function Upload({
 
   return (
     <div
+      onClick={disabled ? (event) => event.stopPropagation() : undefined}
       className={cn(
         'flex w-full flex-col rounded-xl border bg-card transition-colors',
         hasError
           ? 'border-destructive'
           : dragOver
             ? 'border-(length:--stroke-emphasis) border-primary'
-            : 'border-border hover:border-border-strong',
-        disabled && 'pointer-events-none opacity-50',
+            : cn('border-border', !disabled && 'hover:border-border-strong'),
+        disabled && 'cursor-not-allowed opacity-50 [&>*]:pointer-events-none',
         className
       )}
     >
@@ -99,7 +100,7 @@ export function Upload({
                   ? 'border-border'
                   : 'border-border-strong hover:border-subtle',
             'has-focus-visible:outline-solid has-focus-visible:outline-(length:--stroke-heavy) has-focus-visible:outline-ring has-focus-visible:outline-offset-2',
-            isBlocked && 'pointer-events-none'
+            isBlocked && 'cursor-not-allowed'
           )}
           onDragOver={(e) => {
             e.preventDefault()
@@ -193,7 +194,7 @@ export function Upload({
           {maxFiles != null ? `${count} of ${maxFiles}` : `${count} file${count === 1 ? '' : 's'}`}
         </span>
         {onClearAll != null && (
-          <button type="button" onClick={onClearAll} className={linkVariants()}>
+          <button type="button" disabled={disabled} onClick={onClearAll} className={linkVariants()}>
             Clear all
           </button>
         )}

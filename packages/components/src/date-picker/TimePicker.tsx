@@ -86,7 +86,7 @@ export function TimePicker({
                   onClick={() => onValueChange(slot.value)}
                   className={cn(
                     'flex min-h-(--control-md) cursor-pointer items-center justify-center rounded-lg px-sm text-small font-medium transition-colors',
-                    'focus-ring',
+                    'focus-ring disabled:cursor-not-allowed',
                     selected
                       ? 'bg-primary text-primary-foreground'
                       : available

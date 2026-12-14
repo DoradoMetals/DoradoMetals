@@ -3,7 +3,14 @@ import { fireEvent, render, within } from '@testing-library/react'
 import * as React from 'react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table'
+import { Button } from '../button/Button'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLook,
+  expectNotAllowedCursor,
+  expectNotAllowedEverywhere,
+  unguardedHover,
+} from '../test/disabledClasses'
 
 function renderTable(onSort = () => {}) {
   return render(
@@ -323,7 +330,11 @@ describe('Table 1101:444, refined 2026-10-19', () => {
     )
     const tbody = container.querySelector('tbody')!
     const row = container.querySelector('tbody tr')!
-    expect(tbody.className).toContain('[&>tr:hover]:bg-highest')
+    // The exact token: the selector keeps a disabled row out of the hover, and a selector turned
+    // inside out (`[&>tr[aria-disabled=true]:hover]:`) would match the same loose pattern.
+    expect(Array.from(tbody.classList)).toContain(
+      '[&>tr:not([aria-disabled=true]):hover]:bg-highest'
+    )
     expect(row.className).toContain('data-[state=selected]:bg-surface-raised')
   })
 
@@ -355,5 +366,166 @@ describe('Table 1101:444, refined 2026-10-19', () => {
     const row = container.querySelector('tbody tr') as HTMLElement
     expect(row.getAttribute('data-rule')).toBeNull()
     expect(row.className).not.toContain('bg-no-repeat')
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. A disabled row is a
+// `tr` with `aria-disabled`, disabled by class only: it carried `pointer-events-none`, so a click
+// fell through to whatever lay beneath. The row carries `cursor-not-allowed` and takes the pointer.
+// A `tr` has no `disabled` attribute to drop its handlers, so a disabled row hands its handlers
+// nothing itself. And TableBody lights a hovered row with `[&>tr:hover]:bg-highest`, which would
+// light a disabled one now that it takes the pointer.
+describe('a disabled TableRow shows the not-allowed cursor', () => {
+  const row = (props: React.ComponentProps<typeof TableRow> = {}) =>
+    render(
+      <Table>
+        <TableBody>
+          <TableRow disabled interactive {...props}>
+            <TableCell primary>2026-08-30</TableCell>
+            <TableCell numeric>$120.00</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+
+  it('the row carries cursor-not-allowed and no own pointer-events-none, even when interactive', () => {
+    const { getByRole } = row()
+    const tr = getByRole('row')
+    expect(tr.getAttribute('aria-disabled')).toBe('true')
+    expectNotAllowedCursor(Array.from(tr.classList), 'cursor-not-allowed', 'row')
+  })
+
+  it('a pointer over the row or its cells shows not-allowed', () => {
+    const { getByRole } = row()
+    expectNotAllowedEverywhere(getByRole('row'), 'disabled row')
+  })
+
+  it('the row does not light on hover, from its own classes or from TableBody', () => {
+    const { getByRole, container } = row()
+    const body = Array.from(container.querySelector('tbody')!.classList)
+    const rowTokens = Array.from(getByRole('row').classList)
+    expectNoHoverLook(rowTokens, 'row')
+    // A hover rule on the body reaches the row; a guard is either in the body's selector, or a
+    // `aria-disabled:hover:bg-*` restore on the row, which outweighs the body's selector.
+    const restoredOnRow = rowTokens.some((token) => /^aria-disabled:([^:]+:)*hover:bg-/.test(token))
+    expect(
+      restoredOnRow || unguardedHover(body).length === 0,
+      `body hover: ${unguardedHover(body)}`
+    ).toBe(true)
+  })
+
+  it('an enabled row is lit by the body on hover and shows the pointer when interactive', () => {
+    const { getByRole, container } = render(
+      <Table>
+        <TableBody>
+          <TableRow interactive>
+            <TableCell>x</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+    expect(Array.from(container.querySelector('tbody')!.classList)).toContain(
+      '[&>tr:not([aria-disabled=true]):hover]:bg-highest'
+    )
+    expect(Array.from(getByRole('row').classList)).toContain('cursor-pointer')
+  })
+
+  // A caller's control in a cell of a disabled row (an "Open" button, say) has a cursor of its own.
+  // The row hands the pointer from its cells to itself, so the button shows the row's not-allowed.
+  it('a pointer over a Button in a cell of a disabled row shows not-allowed', () => {
+    const { getByRole } = render(
+      <Table>
+        <TableBody>
+          <TableRow disabled>
+            <TableCell>2026-08-30</TableCell>
+            <TableCell>
+              <Button size="sm">Open</Button>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+    expectNotAllowedEverywhere(getByRole('row'), 'disabled row with a button')
+  })
+})
+
+// A `tr` cannot be natively disabled, so the row itself must hand its handlers nothing.
+describe('a disabled TableRow does nothing', () => {
+  it('a click, a double click, a pointer-down and a key press reach none of its handlers', () => {
+    const handlers = {
+      onClick: vi.fn(),
+      onDoubleClick: vi.fn(),
+      onPointerDown: vi.fn(),
+      onKeyDown: vi.fn(),
+    }
+    const { getByRole } = render(
+      <Table>
+        <TableBody>
+          <TableRow disabled interactive tabIndex={0} {...handlers}>
+            <TableCell>x</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+    const tr = getByRole('row')
+    fireEvent.click(tr)
+    fireEvent.doubleClick(tr)
+    fireEvent.pointerDown(tr, { button: 0 })
+    fireEvent.keyDown(tr, { key: 'Enter' })
+    for (const handler of Object.values(handlers)) expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('an enabled row passes every handler through', () => {
+    const onClick = vi.fn()
+    const onKeyDown = vi.fn()
+    const { getByRole } = render(
+      <Table>
+        <TableBody>
+          <TableRow interactive tabIndex={0} onClick={onClick} onKeyDown={onKeyDown}>
+            <TableCell>x</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    )
+    fireEvent.click(getByRole('row'))
+    fireEvent.keyDown(getByRole('row'), { key: 'Enter' })
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+  })
+
+  // Button's answer, kept for every disabled control: the click does not reach a clickable parent.
+  // A `tr` has no `disabled` attribute, and the row's own surface takes the pointer.
+  it('a click on a disabled row does not reach a clickable parent', () => {
+    const onParent = vi.fn()
+    const { getByRole } = render(
+      <div onClick={onParent}>
+        <Table>
+          <TableBody>
+            <TableRow disabled interactive>
+              <TableCell>x</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    )
+    fireEvent.click(getByRole('row'))
+    expect(onParent).not.toHaveBeenCalled()
+  })
+
+  it('an enabled row still lets its click reach a clickable parent', () => {
+    const onParent = vi.fn()
+    const { getByRole } = render(
+      <div onClick={onParent}>
+        <Table>
+          <TableBody>
+            <TableRow interactive>
+              <TableCell>x</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    )
+    fireEvent.click(getByRole('row'))
+    expect(onParent).toHaveBeenCalledTimes(1)
   })
 })

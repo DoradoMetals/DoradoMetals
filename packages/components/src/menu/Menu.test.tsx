@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 import {
@@ -12,6 +13,7 @@ import {
   MenuTrigger,
 } from './Menu'
 import { expectNoAxeViolations } from '../test/axe'
+import { expectNoHoverLook, expectShowsNotAllowed } from '../test/disabledClasses'
 
 function openMenu() {
   return render(
@@ -87,5 +89,59 @@ describe('Menu', () => {
     const shortcut = getByText('⌘E')
     expect(shortcut.className).toContain('text-micro')
     expect(shortcut.className).not.toContain('tracking-widest')
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. A disabled item is
+// a Radix part marked `data-disabled` (a div, so no `disabled` attribute). It carried
+// `cursor-default` and `data-[disabled]:pointer-events-none`, so a disabled item showed whatever lay
+// beneath it. It takes the pointer and shows not-allowed; Radix itself refuses the select.
+describe('a disabled Menu item shows the not-allowed cursor', () => {
+  const onEdit = vi.fn()
+  const onArchive = vi.fn()
+  const openWithDisabled = () =>
+    render(
+      <Menu open modal={false}>
+        <MenuTrigger asChild>
+          <button>Actions</button>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem onSelect={onEdit}>Edit details</MenuItem>
+          <MenuItem disabled onSelect={onArchive}>
+            Archive
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    )
+  const item = (name: string) =>
+    [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      (el) => el.textContent === name
+    ) as HTMLElement
+
+  it('shows not-allowed, with pointer events switched on', () => {
+    openWithDisabled()
+    expect(item('Archive').hasAttribute('data-disabled')).toBe(true)
+    expectShowsNotAllowed(item('Archive'), 'disabled item')
+  })
+
+  it('does not change on hover, and an enabled item keeps its default cursor', () => {
+    openWithDisabled()
+    expectNoHoverLook(Array.from(item('Archive').classList), 'disabled item')
+    expect(Array.from(item('Edit details').classList)).toContain('cursor-default')
+  })
+
+  it('a click, a pointer press and a key press select nothing and leave the menu open', async () => {
+    onEdit.mockClear()
+    onArchive.mockClear()
+    openWithDisabled()
+    const user = userEvent.setup()
+    await user.click(item('Archive'))
+    await user.pointer({ keys: '[MouseLeft>]', target: item('Archive') })
+    await user.pointer({ keys: '[/MouseLeft]', target: item('Archive') })
+    fireEvent.keyDown(item('Archive'), { key: 'Enter' })
+    fireEvent.keyDown(item('Archive'), { key: ' ' })
+    expect(onArchive).not.toHaveBeenCalled()
+    expect(onEdit).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[role="menu"]')).toBeTruthy()
   })
 })

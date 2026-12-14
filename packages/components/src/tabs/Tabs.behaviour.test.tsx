@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import { fireEvent } from '@testing-library/react'
 import * as React from 'react'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs'
 import { classList, setup } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import { expectNoHoverLook, expectShowsNotAllowed } from '../test/disabledClasses'
 
 function Set({
   variant,
@@ -151,5 +153,56 @@ describe('Tabs behaviour', () => {
   it('with no active tab there is no indicator', () => {
     const { getByRole } = setup(<Set />)
     expect(getByRole('tablist').querySelector('span[aria-hidden]')).toBeNull()
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. A disabled tab is
+// a Radix trigger: a real button with the `disabled` attribute and `data-disabled`, which carried
+// `cursor-pointer` and `disabled:pointer-events-none`. Hiding the pointer from it showed the cursor
+// of whatever lay beneath. It takes the pointer and shows not-allowed (either spelling of the
+// variant is right, Radix sets both), and it does not change on hover.
+describe('a disabled tab shows the not-allowed cursor', () => {
+  it('shows not-allowed and switches its own pointer events on', () => {
+    const { getByRole } = setup(<Set defaultValue="a" />)
+    const gamma = getByRole('tab', { name: 'Gamma' })
+    expect(gamma.hasAttribute('data-disabled')).toBe(true)
+    expectShowsNotAllowed(gamma, 'disabled tab')
+  })
+
+  it('shows not-allowed in the boxed variant too', () => {
+    const { getByRole } = setup(<Set defaultValue="a" variant="boxed" />)
+    expectShowsNotAllowed(getByRole('tab', { name: 'Gamma' }), 'disabled boxed tab')
+  })
+
+  it('does not change on hover', () => {
+    const { getByRole } = setup(<Set defaultValue="a" />)
+    expectNoHoverLook(classList(getByRole('tab', { name: 'Gamma' })), 'disabled tab')
+  })
+
+  // The exact token: a guard turned inside out (`disabled:hover:text-foreground`) also ends in
+  // `hover:text-foreground`.
+  it('an enabled tab keeps the pointer and the hover', () => {
+    const { getByRole } = setup(<Set defaultValue="a" />)
+    const beta = classList(getByRole('tab', { name: 'Beta' }))
+    expect(beta).toContain('cursor-pointer')
+    expect(beta).toContain('enabled:hover:text-foreground')
+  })
+})
+
+// Radix selects on mouse-down and on focus, and reads the trigger's own `disabled`.
+describe('a disabled tab does nothing', () => {
+  it('a pointer press, a click and a key press leave the selected tab where it was', async () => {
+    const onValueChange = vi.fn()
+    const { user, getByRole } = setup(<Set defaultValue="a" onValueChange={onValueChange} />)
+    const gamma = getByRole('tab', { name: 'Gamma' })
+    fireEvent.mouseDown(gamma, { button: 0 })
+    await user.pointer({ keys: '[MouseLeft>]', target: gamma })
+    await user.pointer({ keys: '[/MouseLeft]', target: gamma })
+    await user.click(gamma)
+    await user.tab()
+    await user.keyboard('{Enter}{ }')
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(getByRole('tab', { name: 'Alpha' }).getAttribute('aria-selected')).toBe('true')
+    expect(gamma.getAttribute('aria-selected')).toBe('false')
   })
 })

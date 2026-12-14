@@ -28,6 +28,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       value,
       defaultValue,
       onChange,
+      onPointerDown,
       'aria-describedby': describedBy,
       ...props
     },
@@ -76,9 +77,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             'placeholder:text-placeholder focus-visible:border-primary',
             invalid && 'border-destructive',
             success && 'border-success',
-            'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:text-foreground-disabled'
+            'disabled:cursor-not-allowed disabled:opacity-50 disabled:text-foreground-disabled'
           )}
           {...props}
+          onPointerDown={disabled ? undefined : onPointerDown}
         />
         {message != null && (
           <p

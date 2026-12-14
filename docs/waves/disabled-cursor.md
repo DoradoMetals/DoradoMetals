@@ -107,3 +107,67 @@ files. 79 tests are red on dev (71 new, 8 pinned lists).
   Textarea, the Autocomplete input, Chip), as Button does.
 - **A full Upload** (`maxFiles` reached) shows the not-allowed cursor on its
   drop zone. It already ignores a drop; it is not dimmed. Jacob can veto.
+
+## Review round 1 (reviewer, 2026-12-14): approve with fixes
+
+The source was right and the compiled CSS confirmed it. One spec rule was not
+met and several tests passed with the guard inverted. Every item below gets a
+red test first, then the fix.
+
+**B1. A click on a class-disabled surface reached a clickable parent.** The
+rule is "a click on a disabled control does not reach a clickable parent, one
+answer for every control"; only the Quantity Stepper root and Link did it.
+The same answer goes on: the Chip dismissible wrapper, the Upload root, the
+SliderField root, the Slider outer span, a disabled Table row (after the
+`withoutHandlers` spread), the Input and Autocomplete field wrappers, and the
+TabsNav disabled span. The Calendar month arrows (`aria-disabled`, no native
+`disabled`) swallow the click themselves, through react-day-picker's
+`components` (`PreviousMonthButton`, `NextMonthButton`): when disabled, `onClick`
+stops the click and does not pass it on. The arrows keep no native `disabled`, so
+a keyboard user keeps focus on the arrow at the first or last month. A test
+clicks a disabled month arrow and the month does not change.
+
+**S1. The hover guard tests passed with the guard inverted** (8 of 8). The
+helper counts a disabled-variant hover token as a "restore" only when a
+non-hover token with the same remaining variants sets the same utility to
+the same value. Every "an enabled X still lights" test pins the exact token
+(`toContain('enabled:hover:bg-accent')`), never `endsWith('hover:…')`.
+
+**S2. The input-slot token was untested.** The helper models a
+parent-selector variant (`[[data-disabled]>&]`). A disabled Input and a
+disabled Autocomplete with a trailing Button show not-allowed everywhere.
+
+**S3. A disabled Link opened on a middle-click** (a regression against the
+old `pointer-events-none`). `auxclick` is stopped like `click`.
+
+**S4. A field that is both disabled and read-only** showed `cursor-default`
+on its wrapper. Disabled wins: the read-only cursor applies only when the
+field is not disabled.
+
+**S5. The value text and the gap beside a disabled Slider** showed the
+default cursor. The outer span carries the cursor.
+
+**S6. The Show password button in a disabled ValidatedField** stayed
+reachable by keyboard. It takes `disabled`.
+
+**S7, S8. Two tests with no source change:** the selected-day and range-end
+hover specificity (Calendar, DateRangePicker), and a Button in a cell of a
+disabled Table row.
+
+**Notes fixed in the same round:** the stepper "disabled at its limit" test
+covers the increase button too; the helper does not accept any bracket
+variant that only contains the word "disabled" as a guard; the stale
+"ASSUMPTION" comment in the Upload test and the "now takes the pointer"
+comment in `Link.tsx` go.
+
+**Accepted, not fixed:** caller content inside a disabled Upload attachment,
+Table cell or Input slot stays reachable by keyboard (the library cannot
+disable a caller's node without a new prop); `pointer-events-none` on the
+children of a class-only wrapper (case 3 allows it); `withoutHandlers` keeps
+`tabIndex` (no caller passes a disabled row with `onRowClick`); a disabled
+Link that keeps its `href` still offers "Open link in new tab" in the browser's
+context menu (it goes away only if the `href` is dropped; no caller passes
+`aria-disabled` to Link); a caller's own `hover:` class does not override a
+guarded hover. `data-table/DataTable.tsx` (lines about 528, 597, 603) puts
+`hover:bg-transparent` on some rows, and it lost to the TableBody row hover
+before this lane as well, so this lane changes nothing there.

@@ -152,7 +152,7 @@ export function Multiselect({
           {items.map((item, index) => (
             <label
               key={item.value}
-              className="flex cursor-pointer items-center gap-xs px-xs py-2xs text-body text-foreground"
+              className="flex cursor-pointer items-center gap-xs px-xs py-2xs text-body text-foreground has-disabled:cursor-not-allowed"
             >
               <Checkbox
                 aria-label={typeof item.label === 'string' ? item.label : item.value}

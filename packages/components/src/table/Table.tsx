@@ -32,7 +32,10 @@ export function TableHeader({
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <tbody
-      className={cn('[&>tr]:h-(--control-xl) [&>tr:hover]:bg-highest', className)}
+      className={cn(
+        '[&>tr]:h-(--control-xl) [&>tr:not([aria-disabled=true]):hover]:bg-highest',
+        className
+      )}
       {...props}
     />
   )
@@ -68,6 +71,10 @@ export type TableRowProps = React.HTMLAttributes<HTMLTableRowElement> & {
   intent?: TableRowIntent
 }
 
+// A `tr` has no `disabled` attribute to drop its handlers, so a disabled row hands on none.
+const withoutHandlers = (props: React.HTMLAttributes<HTMLTableRowElement>) =>
+  Object.fromEntries(Object.entries(props).filter(([key]) => !/^on[A-Z]/.test(key)))
+
 export function TableRow({
   className,
   selected,
@@ -87,10 +94,15 @@ export function TableRow({
         !borderless && insetRule,
         rowVariants({ intent }),
         interactive && 'cursor-pointer focus-ring',
-        disabled && 'pointer-events-none opacity-50',
+        disabled && 'cursor-not-allowed opacity-50 [&>*]:pointer-events-none',
         className
       )}
-      {...props}
+      {...(disabled
+        ? {
+            ...withoutHandlers(props),
+            onClick: (event: React.MouseEvent) => event.stopPropagation(),
+          }
+        : props)}
     />
   )
 }

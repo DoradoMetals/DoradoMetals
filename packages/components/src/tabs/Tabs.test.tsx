@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import * as React from 'react'
 
 import { Tabs, TabsContent, TabsList, TabsNav, TabsTrigger } from './Tabs'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLook,
+  expectNotAllowedCursor,
+  expectNotAllowedEverywhere,
+} from '../test/disabledClasses'
 
 function renderTabs() {
   return render(
@@ -124,5 +129,66 @@ describe('Tabs, links mode', () => {
   it('tabs mode still passes axe', async () => {
     const { container } = renderTabs()
     await expectNoAxeViolations(container)
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. In links mode a
+// disabled item (or one with no href) is a plain span that wears the link look: `cursor-pointer`,
+// the hover colour and `pointer-events-none`. It has no handler to stop, so it needs only the
+// cursor, the pointer, and no hover change. The span has no `disabled` attribute, so the guard
+// cannot be `enabled:`.
+describe('a disabled item in Tabs links mode shows the not-allowed cursor', () => {
+  const items = [
+    { value: 'orders', label: 'Orders', href: '/admin/orders' },
+    { value: 'inventory', label: 'Inventory', disabled: true, href: '/admin/inventory' },
+    { value: 'people', label: 'People' },
+  ]
+  const spanOf = (text: string) => {
+    const { getByText } = render(<TabsNav aria-label="Admin" items={items} current="orders" />)
+    return getByText(text)
+  }
+
+  it('a disabled item carries cursor-not-allowed and no own pointer-events-none', () => {
+    const span = spanOf('Inventory')
+    expect(span.tagName).toBe('SPAN')
+    expectNotAllowedCursor(Array.from(span.classList), 'cursor-not-allowed', 'disabled item')
+  })
+
+  it('an item with no href reads as disabled and shows the same cursor', () => {
+    expectNotAllowedCursor(
+      Array.from(spanOf('People').classList),
+      'cursor-not-allowed',
+      'item without href'
+    )
+  })
+
+  it('a pointer over the span shows not-allowed', () => {
+    expectNotAllowedEverywhere(spanOf('Inventory'), 'disabled item')
+  })
+
+  it('the span does not change on hover', () => {
+    expectNoHoverLook(Array.from(spanOf('Inventory').classList), 'disabled item')
+  })
+
+  // The exact token: a link is never disabled, so its hover is bare.
+  it('an enabled item keeps the pointer and the hover', () => {
+    const { getByRole } = render(<TabsNav aria-label="Admin" items={items} current="orders" />)
+    const tokens = Array.from(getByRole('link', { name: 'Orders' }).classList)
+    expect(tokens).toContain('cursor-pointer')
+    expect(tokens).toContain('hover:text-foreground')
+  })
+
+  // Button's answer, kept for every disabled control: the click does not reach a clickable parent.
+  // The span has no handler of its own and no `disabled` attribute, so it must stop the click.
+  it('a click on a disabled item does not reach a clickable parent', () => {
+    const onParent = vi.fn()
+    const { getByText } = render(
+      <div onClick={onParent}>
+        <TabsNav aria-label="Admin" items={items} current="orders" />
+      </div>
+    )
+    fireEvent.click(getByText('Inventory'))
+    fireEvent.click(getByText('People'))
+    expect(onParent).not.toHaveBeenCalled()
   })
 })

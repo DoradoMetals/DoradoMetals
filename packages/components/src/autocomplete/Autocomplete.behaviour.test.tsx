@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import * as React from 'react'
 import { Search } from '@dorado/icons'
 
 import { Autocomplete, type AutocompleteItem, type AutocompleteProps } from './Autocomplete'
+import { Button } from '../button/Button'
 import { classList, setup, useUserFakeTimers } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLook,
+  expectNotAllowedCursor,
+  expectNotAllowedEverywhere,
+} from '../test/disabledClasses'
 
 const all: AutocompleteItem[] = [
   { id: '1', textValue: 'Gold' },
@@ -57,13 +63,12 @@ describe('Autocomplete state matrix', () => {
         "bg-card",
         "border",
         "border-border",
+        "data-[disabled]:cursor-not-allowed",
         "data-[disabled]:opacity-50",
-        "data-[disabled]:pointer-events-none",
         "data-[disabled]:text-foreground-disabled",
         "data-[invalid]:border-destructive",
-        "data-[readonly]:cursor-default",
+        "disabled:cursor-not-allowed",
         "disabled:opacity-50",
-        "disabled:pointer-events-none",
         "disabled:text-foreground-disabled",
         "flex",
         "focus-visible:border-primary",
@@ -72,6 +77,7 @@ describe('Autocomplete state matrix', () => {
         "gap-xs",
         "items-center",
         "min-h-(--control-lg)",
+        "not-data-[disabled]:data-[readonly]:cursor-default",
         "px-sm",
         "rounded-lg",
         "text-field",
@@ -196,5 +202,108 @@ describe('Autocomplete behaviour', () => {
       vi.advanceTimersByTime(300)
     })
     expect(getByRole('status').textContent).toBe('1 matching')
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. The wrapper
+// carried `data-[disabled]:pointer-events-none`; the input inside it carried no cursor at all.
+// A browser gives an input its own cursor and ignores its parent's, so with pointer events back on
+// the wrapper alone would still leave the input showing the I-beam. Both carry the cursor.
+describe('a disabled Autocomplete shows the not-allowed cursor', () => {
+  it('the wrapper carries the cursor for data-disabled and no own pointer-events-none', () => {
+    const { getByRole } = setup(<Harness disabled />)
+    expectNotAllowedCursor(
+      classList(getByRole('combobox').parentElement),
+      'data-[disabled]:cursor-not-allowed',
+      'wrapper'
+    )
+  })
+
+  it('the input carries the cursor for disabled and no own pointer-events-none', () => {
+    const { getByRole } = setup(<Harness disabled />)
+    expectNotAllowedCursor(classList(getByRole('combobox')), 'disabled:cursor-not-allowed', 'input')
+  })
+
+  it('a pointer over the wrapper, the leading icon, the trailing text or the input shows not-allowed', () => {
+    const { getByRole } = setup(
+      <Harness disabled leading={<Search aria-hidden />} trailing="ozt" />
+    )
+    expectNotAllowedEverywhere(getByRole('combobox').parentElement!, 'disabled Autocomplete')
+  })
+
+  it('nothing on a disabled Autocomplete changes on hover', () => {
+    const { getByRole } = setup(<Harness disabled />)
+    expectNoHoverLook(classList(getByRole('combobox').parentElement), 'wrapper')
+    expectNoHoverLook(classList(getByRole('combobox')), 'input')
+  })
+
+  // A slot holds the caller's node, and a Button there has a cursor of its own. The slot switches
+  // its pointer events off while the wrapper is disabled, so the pointer lands on the wrapper. One
+  // slot at a time, so each slot's own class is what the test reads.
+  it.each(['leading', 'trailing'] as const)(
+    'a pointer over a Button in the %s slot shows not-allowed',
+    (slot) => {
+      const control = (
+        <Button variant="tertiary" size="xs">
+          Clear
+        </Button>
+      )
+      const { getByRole } = setup(<Harness disabled {...{ [slot]: control }} />)
+      expectNotAllowedEverywhere(getByRole('combobox').parentElement!, `button in ${slot}`)
+    }
+  )
+})
+
+// A disabled input takes no click or key, but a browser still sends it a pointer-down once the
+// pointer is on, so a disabled Autocomplete hands none to a handler it was given.
+describe('a disabled Autocomplete does nothing', () => {
+  it('passes no pointer-down to a wrapper, and an enabled one does', () => {
+    const onPointerDown = vi.fn()
+    const { getByRole, rerender } = setup(<Harness disabled inputProps={{ onPointerDown }} />)
+    fireEvent.pointerDown(getByRole('combobox'), { button: 0 })
+    expect(onPointerDown).not.toHaveBeenCalled()
+    rerender(<Harness inputProps={{ onPointerDown }} />)
+    fireEvent.pointerDown(getByRole('combobox'), { button: 0 })
+    expect(onPointerDown).toHaveBeenCalledTimes(1)
+  })
+
+  it('a click and a key press open nothing, pick nothing and change no value', async () => {
+    const onSelect = vi.fn()
+    const onValueChange = vi.fn()
+    const { user, getByRole, queryByRole } = setup(
+      <Harness disabled onSelect={onSelect} onValueChange={onValueChange} />
+    )
+    const box = getByRole('combobox') as HTMLInputElement
+    await user.click(box)
+    await user.tab()
+    await user.keyboard('gold{ArrowDown}{Enter}')
+    expect(queryByRole('listbox')).toBeNull()
+    expect(box.value).toBe('')
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  // Button's answer, kept for every disabled control: the click does not reach a clickable parent.
+  // The field wrapper is a div with no `disabled` attribute, and its padding takes the pointer.
+  it('a click on the disabled field wrapper itself does not reach a clickable parent', async () => {
+    const onParent = vi.fn()
+    const { user, getByRole } = setup(
+      <div onClick={onParent}>
+        <Harness disabled />
+      </div>
+    )
+    await user.click(getByRole('combobox').parentElement!)
+    expect(onParent).not.toHaveBeenCalled()
+  })
+
+  it('an enabled field still lets a click on its wrapper reach a clickable parent', async () => {
+    const onParent = vi.fn()
+    const { user, getByRole } = setup(
+      <div onClick={onParent}>
+        <Harness />
+      </div>
+    )
+    await user.click(getByRole('combobox').parentElement!)
+    expect(onParent).toHaveBeenCalledTimes(1)
   })
 })
