@@ -2,18 +2,21 @@ import NumberFlow, { type Format, type Value } from '@number-flow/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../cn'
 
-const amountVariants = cva('tabular-nums', {
+const amountVariants = cva('tabular-nums [--number-flow-mask-height:0px]', {
   variants: {
     tag: {
-      display: 'display',
-      'stat-lg': 'stat-lg',
-      stat: 'stat',
-      'stat-sm': 'stat-sm',
-      'stat-xs': 'stat-xs',
-      'stat-2xs': 'stat-2xs',
-      body: 'text-body font-medium text-foreground',
-      small: 'text-small font-medium text-foreground',
-      micro: 'micro font-medium text-foreground',
+      display: 'display [--number-flow-char-height:calc(1em*var(--text-display--line-height))]',
+      'stat-lg': 'stat-lg [--number-flow-char-height:calc(1em*var(--text-stat-lg--line-height))]',
+      stat: 'stat [--number-flow-char-height:calc(1em*var(--text-stat--line-height))]',
+      'stat-sm': 'stat-sm [--number-flow-char-height:calc(1em*var(--text-stat-sm--line-height))]',
+      'stat-xs': 'stat-xs [--number-flow-char-height:calc(1em*var(--text-stat-xs--line-height))]',
+      'stat-2xs':
+        'stat-2xs [--number-flow-char-height:calc(1em*var(--text-stat-2xs--line-height))]',
+      body: 'text-body font-medium text-foreground [--number-flow-char-height:calc(1em*var(--text-body--line-height))]',
+      small:
+        'text-small font-medium text-foreground [--number-flow-char-height:calc(1em*var(--text-small--line-height))]',
+      micro:
+        'micro font-medium text-foreground [--number-flow-char-height:calc(1em*var(--text-micro--line-height))]',
     },
   },
 })

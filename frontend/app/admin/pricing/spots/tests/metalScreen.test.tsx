@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { MetalSpot, SpotAdjustmentRead, SpotSourceRead } from '@dorado/contracts'
 
-import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
+import { crumbNav, link, page, precedes, trailOf } from '@/app/admin/tests/crumbs'
 
 const media = vi.hoisted(() => ({ desktop: true }))
 
@@ -114,6 +114,42 @@ const adjustmentOf = (extra: Partial<SpotAdjustmentRead>): SpotAdjustmentRead =>
 
 const { MetalScreen } = await import('../[metal]/_components')
 
+const tokensOf = (el: Element) => el.className.split(' ')
+
+// The Quote part, found from its two labels: Bid and Ask are its two children, in that order.
+const quoteOf = () => {
+  const bidLabel = screen.queryByText('Bid')
+  const askLabel = screen.queryByText('Ask')
+  expect(bidLabel, 'the Quote has no Bid label').toBeTruthy()
+  expect(askLabel, 'the Quote has no Ask label').toBeTruthy()
+  const bid = bidLabel!.parentElement as HTMLElement
+  const ask = askLabel!.parentElement as HTMLElement
+  return { bid, ask, root: bid.parentElement as HTMLElement }
+}
+
+// What a price element shows. NumberFlow keeps its text in a span beside a style tag, so its
+// textContent is not the figure; a plain dash is read straight.
+const shown = (el: Element) =>
+  el.tagName.toLowerCase() === 'number-flow-react'
+    ? (el.querySelector(':scope > span')?.textContent ?? '')
+    : (el.textContent ?? '')
+
+// Quote 440:5659 is FIXED at 304 px, bound to breakpoint/xs (19rem). Any spelling of that width.
+const QUOTE_WIDTH = ['w-76', 'w-(--breakpoint-xs)', 'w-[19rem]', 'w-[304px]']
+
+// Figma 440:5662 draws the figure as Amount Tag=Stat-sm in text/default, and the Quote draws the label
+// in text/subtle (Micro/Regular). A figure, or the dash that stands in for it, must carry no muted,
+// subtle or placeholder colour: no class of that family and no data-emphasis of subtle/subtlest.
+const MUTED_COLOUR = /^(text-(muted|subtle|placeholder|secondary|tertiary|disabled)|opacity-)/
+const mutedColour = (el: Element) => [
+  ...tokensOf(el).filter((token) => MUTED_COLOUR.test(token)),
+  ...((el.getAttribute('data-emphasis') ?? '').startsWith('subtle')
+    ? ['data-emphasis=subtle']
+    : []),
+]
+
+const statOf = (el: Element) => tokensOf(el).filter((token) => /^stat(-|$)/.test(token))
+
 beforeEach(() => {
   media.desktop = true
   data.metal = metalOf()
@@ -168,29 +204,243 @@ describe('the metal screen header', () => {
     expect(screen.queryByText('1 active locks')).toBeNull()
   })
 
-  test('desktop carries Bid, Spot and Velocity: the bid, the ask and the change', () => {
+  test('the identity reads eyebrow with the Up badge, the title, the reference, then the lock count (306:3516)', () => {
     render(<MetalScreen metalId="Gold" />)
-    expect(screen.getByText('Bid')).toBeTruthy()
-    expect(screen.getByText('Bid').closest('[data-state]'), 'Bid is in an accordion').toBeNull()
-    expect(screen.getByText('Spot')).toBeTruthy()
-    expect(screen.getByText('Velocity')).toBeTruthy()
-    expect(screen.getByText('$2,411.20').closest('.stat-xs'), 'Bid is not Stat-xs').toBeTruthy()
-    expect(screen.getByText('$2,412.80').closest('.stat-xs'), 'Spot is not Stat-xs').toBeTruthy()
-    expect(screen.getByText(/\+\$18\.40 \(0\.76%\)/)).toBeTruthy()
+    const eyebrow = screen.getByText('SPOT METAL')
+    const badge = screen.getByText('Up')
+    const title = screen.getByRole('heading', { level: 2, name: 'Gold' })
+    const reference = screen.getByText(/last updated 1\ds ago/).closest('p') as HTMLElement
+    const locks = screen.getByText('12 active locks')
+    expect(eyebrow.getAttribute('data-emphasis')).toBe('subtle')
+    expect(eyebrow.className.split(' ')).toContain('eyebrow')
+    expect(eyebrow.parentElement).toBe(badge.parentElement)
+    expect(precedes(eyebrow, badge)).toBe(true)
+    expect(precedes(badge, title)).toBe(true)
+    expect(precedes(title, reference)).toBe(true)
+    expect(precedes(reference, locks)).toBe(true)
+    // Badge Intent=Success, Variant=Soft (421:33).
+    expect(badge.className.split(' ')).toEqual(
+      expect.arrayContaining(['bg-success-soft', 'text-success'])
+    )
+    // Reference 306:3516;848:15 is a Library Text instance (22:2663, Tag=Small, style Small/Regular
+    // 1:136, 13/19.5), the same as the Library Entity Header's own Reference (848:15). Code follows it.
+    expect(reference.className.split(' ')).toContain('text-small')
+    expect(reference.getAttribute('data-emphasis')).toBe('subtle')
+    expect(locks.getAttribute('data-emphasis')).toBe('subtle')
+    // The meta line is the Library Entity Header's Meta (848:17, Small/Regular 13 px). The Pricing file
+    // overrides its Tag to Micro (12 px) on I306:3516;848:17; that is a Figma fix, not a code change.
+    expect(locks.className.split(' ')).toContain('text-small')
   })
 
-  test('mobile carries Bid and Ask, each with its change', () => {
+  test('desktop: the breadcrumb is first in the right column, the Quote under it, the column is the last half of the row (306:3516)', () => {
+    render(<MetalScreen metalId="Gold" />)
+    const nav = crumbNav()
+    const { root } = quoteOf()
+    const column = nav.parentElement as HTMLElement
+    const row = column.parentElement as HTMLElement
+    expect(column.children).toHaveLength(2)
+    expect(column.children[0]).toBe(nav)
+    expect(column.children[1]).toBe(root)
+    expect(row.lastElementChild).toBe(column)
+    expect(row.firstElementChild?.textContent).toContain('Gold')
+    expect(row.firstElementChild?.contains(root)).toBe(false)
+    // Library Entity Header 848:3: the right half is as tall as the row, breadcrumb on the top edge,
+    // the Quote on the bottom edge, both on the right edge.
+    expect(row.className).not.toMatch(/\bitems-(start|center|end|baseline)\b/)
+    expect(tokensOf(column)).toEqual(expect.arrayContaining(['justify-between', 'items-end']))
+  })
+
+  test.each([
+    ['desktop 440:5659', true],
+    ['mobile 421:1439', false],
+  ])(
+    'Quote %s: one row at gap-md, Bid and Ask each a flex-1 gap-3xs column, Ask on the right',
+    (_name, desktop) => {
+      media.desktop = desktop
+      render(<MetalScreen metalId="Gold" />)
+      const { bid, ask, root } = quoteOf()
+      expect(tokensOf(root)).toEqual(expect.arrayContaining(['flex', 'gap-md']))
+      expect(tokensOf(root)).not.toContain('flex-col')
+      expect(root.children).toHaveLength(2)
+      expect(root.children[0]).toBe(bid)
+      expect(root.children[1]).toBe(ask)
+      for (const side of [bid, ask]) {
+        expect(tokensOf(side)).toEqual(
+          expect.arrayContaining(['flex', 'flex-1', 'flex-col', 'gap-3xs'])
+        )
+      }
+      expect(tokensOf(bid)).not.toContain('items-end')
+      expect(tokensOf(ask)).toContain('items-end')
+      // Desktop is FIXED at 304 px (breakpoint/xs); mobile fills the row under the hairline.
+      expect(
+        tokensOf(root).some((token) => QUOTE_WIDTH.includes(token)),
+        `Quote width classes on ${_name}: ${root.className}`
+      ).toBe(desktop)
+    }
+  )
+
+  test.each([
+    ['desktop', true],
+    ['mobile', false],
+  ])(
+    '%s Quote (421:1452): each side is a Micro subtle label, a Stat-sm figure, a Small/Medium change, in that order',
+    (_name, desktop) => {
+      media.desktop = desktop
+      render(<MetalScreen metalId="Gold" />)
+      const { bid, ask } = quoteOf()
+      const sides = [
+        [bid, 'Bid', '$2,411.20', '+$18.40 (0.76%)'],
+        [ask, 'Ask', '$2,412.80', '+$18.60 (0.77%)'],
+      ] as const
+      for (const [side, label, price, change] of sides) {
+        expect(side.children).toHaveLength(3)
+        const [name, figure, move] = Array.from(side.children) as HTMLElement[]
+        expect(name.textContent).toBe(label)
+        expect(tokensOf(name)).toContain('micro')
+        // Micro/Regular (421:1452 "Label"), not Micro/Medium.
+        expect(tokensOf(name), `${label} label is not Regular`).not.toContain('font-medium')
+        expect(name.className).not.toMatch(/\bfont-(medium|semibold|bold)\b/)
+        expect(name.getAttribute('data-emphasis')).toBe('subtle')
+        expect(shown(figure)).toBe(price)
+        expect(tokensOf(figure), `${label} is not Stat-sm`).toContain('stat-sm')
+        expect(tokensOf(figure), `${label} is still Stat-xs`).not.toContain('stat-xs')
+        expect(mutedColour(figure), `${label} figure is not text/default`).toEqual([])
+        expect(move.textContent).toBe(change)
+        expect(tokensOf(move)).toEqual(expect.arrayContaining(['text-small', 'font-medium']))
+      }
+    }
+  )
+
+  test.each([
+    ['desktop', true],
+    ['mobile', false],
+  ])(
+    '%s Quote has Bid and Ask only: no Spot, no Velocity, one change under each price',
+    (_name, desktop) => {
+      media.desktop = desktop
+      render(<MetalScreen metalId="Gold" />)
+      expect(screen.queryByText('Spot')).toBeNull()
+      expect(screen.queryByText('Velocity')).toBeNull()
+      expect(screen.getAllByText(/^[+-]\$\d/)).toHaveLength(2)
+      expect(screen.getByText('Bid').closest('[data-state]'), 'Bid is in an accordion').toBeNull()
+    }
+  )
+
+  test.each([
+    ['desktop', true],
+    ['mobile', false],
+  ])('%s: an up change is green on Bid and on Ask, never red', (_name, desktop) => {
+    media.desktop = desktop
+    render(<MetalScreen metalId="Gold" />)
+    const { bid, ask } = quoteOf()
+    for (const [side, change] of [
+      [bid, '+$18.40 (0.76%)'],
+      [ask, '+$18.60 (0.77%)'],
+    ] as const) {
+      const up = side.children[2] as HTMLElement
+      expect(up.textContent).toBe(change)
+      expect(tokensOf(up), `${change} has no success tone`).toContain('text-success')
+      expect(tokensOf(up)).not.toContain('text-destructive')
+    }
+  })
+
+  test('the change takes the tone of its own sign: up green, down red, flat none', () => {
+    data.metal = metalOf({
+      bid_dollar_change: -2.5,
+      bid_percent_change: -0.1,
+      ask_dollar_change: 0,
+      ask_percent_change: 0,
+    })
+    render(<MetalScreen metalId="Gold" />)
+    const { bid, ask } = quoteOf()
+    const down = bid.children[2] as HTMLElement
+    const flat = ask.children[2] as HTMLElement
+    expect(down.textContent).toBe('-$2.50 (0.10%)')
+    expect(tokensOf(down)).toContain('text-destructive')
+    expect(tokensOf(down)).not.toContain('text-success')
+    expect(tokensOf(flat)).not.toContain('text-success')
+    expect(tokensOf(flat)).not.toContain('text-destructive')
+  })
+
+  test('mobile (328:4430): breadcrumb, identity, hairline, then the Quote filling the row', () => {
     media.desktop = false
     render(<MetalScreen metalId="Gold" />)
-    expect(screen.getByText('Bid')).toBeTruthy()
-    expect(screen.getByText('Ask')).toBeTruthy()
-    expect(screen.getByText('Bid').closest('[data-state]'), 'Bid is in an accordion').toBeNull()
-    expect(screen.queryByText('Velocity')).toBeNull()
-    expect(screen.getByText('$2,411.20').closest('.stat-sm'), 'Bid is not Stat-sm').toBeTruthy()
-    expect(screen.getByText('$2,412.80').closest('.stat-sm'), 'Ask is not Stat-sm').toBeTruthy()
-    expect(screen.getByText(/\+\$18\.40 \(0\.76%\)/)).toBeTruthy()
-    expect(screen.getByText(/\+\$18\.60 \(0\.77%\)/)).toBeTruthy()
+    const nav = crumbNav()
+    const section = nav.parentElement as HTMLElement
+    const hairline = section.querySelector(':scope > [role="none"]') as HTMLElement
+    const { bid, ask, root } = quoteOf()
+    expect(section.getAttribute('data-layout')).toBe('mobile')
+    expect(hairline, 'the mobile card has no hairline').toBeTruthy()
+    expect(section.firstElementChild).toBe(nav)
+    expect(precedes(nav, screen.getByText('SPOT METAL'))).toBe(true)
+    expect(
+      precedes(screen.getByText('SPOT METAL'), screen.getByRole('heading', { name: 'Gold' }))
+    ).toBe(true)
+    expect(precedes(screen.getByText('12 active locks'), hairline)).toBe(true)
+    expect(precedes(hairline, bid)).toBe(true)
+    expect(precedes(bid, ask)).toBe(true)
+    expect(root.parentElement).toBe(section.lastElementChild)
   })
+
+  // The design draws no state other than a live metal that is up (Badge Success Soft, both prices,
+  // both changes). The states below are what the code header already does; they keep working.
+  // NOT DRAWN in 306:3516 / 328:4430 / Quote 421:1452: Down, Stale, Frozen and no-badge (flat) eyebrow
+  // states; a missing bid or ask; a missing change; the loading placeholder; the unknown-metal error.
+  test('stale and flat: the badge beside the eyebrow follows the state, and a flat metal has none', () => {
+    data.metal = metalOf({ state: 'stale' } as Partial<MetalSpot>)
+    const { unmount } = render(<MetalScreen metalId="Gold" />)
+    const stale = screen.getByText('Stale')
+    expect(stale.parentElement).toBe(screen.getByText('SPOT METAL').parentElement)
+    expect(stale.className.split(' ')).toEqual(
+      expect.arrayContaining(['bg-warning-soft', 'text-warning'])
+    )
+    expect(screen.queryByText('Up')).toBeNull()
+    unmount()
+    data.metal = metalOf({ direction: 'flat' } as Partial<MetalSpot>)
+    render(<MetalScreen metalId="Gold" />)
+    expect(screen.queryByText('Up')).toBeNull()
+    expect(screen.queryByText('Down')).toBeNull()
+    expect(screen.getByText('SPOT METAL')).toBeTruthy()
+  })
+
+  test('loading: no header, no breadcrumb and no price yet', () => {
+    data.metal = undefined
+    render(<MetalScreen metalId="Gold" />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByText('Bid')).toBeNull()
+  })
+
+  // Review difference 5. A missing price draws a dash in the place of the figure, and the dash takes
+  // the figure's own text style. In the Quote both layouts draw the figure as Amount Tag=Stat-sm
+  // (440:5662, 421:1442), so the dash is Stat-sm too; code had Stat-xs figures and a Stat-sm dash on
+  // desktop. Not drawn in Figma: the missing-price state itself, so only the rule is pinned.
+  test.each([
+    ['desktop', true],
+    ['mobile', false],
+  ])(
+    '%s: a missing price is a dash in the same stat style as the real figure beside it',
+    (_name, desktop) => {
+      media.desktop = desktop
+      data.metal = metalOf({
+        bid: null,
+        bid_dollar_change: null,
+        bid_percent_change: null,
+      } as Partial<MetalSpot>)
+      render(<MetalScreen metalId="Gold" />)
+      const { bid, ask } = quoteOf()
+      const dash = bid.children[1] as HTMLElement
+      const figure = ask.children[1] as HTMLElement
+      expect(shown(dash)).toBe('—')
+      expect(shown(figure)).toBe('$2,412.80')
+      expect(statOf(dash)).toEqual(['stat-sm'])
+      expect(statOf(figure)).toEqual(statOf(dash))
+      expect(mutedColour(dash), 'the dash is muted').toEqual([])
+      expect(mutedColour(figure)).toEqual([])
+      expect(bid.children[2].textContent).toBe('—')
+      expect(tokensOf(bid.children[2] as HTMLElement)).not.toContain('text-success')
+    }
+  )
 })
 
 describe('the metal screen sections', () => {

@@ -71,7 +71,12 @@ export function EntityHeader({
   )
 
   const actionsBlock = hasColumn && (
-    <div className={cn('flex flex-col', mobile ? 'gap-sm' : 'shrink-0 items-end gap-xs')}>
+    <div
+      className={cn(
+        'flex flex-col',
+        mobile ? 'gap-sm' : 'shrink-0 items-end justify-between gap-xs'
+      )}
+    >
       {!mobile && crumb}
       {mobile ? (
         <>
@@ -107,7 +112,7 @@ export function EntityHeader({
           {actionsBlock}
         </>
       ) : (
-        <div className="flex items-start justify-between gap-lg">
+        <div className="flex justify-between gap-lg">
           {identityBlock}
           {actionsBlock}
         </div>
