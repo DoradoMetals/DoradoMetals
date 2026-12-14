@@ -931,6 +931,29 @@ he can veto; none is a ruling until he reads it.
      assignee is refused with 422, not 400; and the New lead drawer must not
      send the assignee key for an employee, because the API refuses the key
      from an employee and item 126 assigns the lead to its creator.
+141. **`auth-surface`, second round: one more rule for the guard, tests
+     first.** The guard judges the path that better-auth will route, not
+     only the path Express parsed: it builds the URL from the same parts the
+     adapter reads and answers 404 unless that URL parses, carries no user
+     info, and its path is the request's own path. A recorder on the real
+     handler proves, for eight headers, that no header value moves the
+     route; the same test guards a library upgrade. Three smaller rules: the
+     303 after the read-back key goes to `FRONTEND_URL` and no query value
+     changes it; the marker cookie is `secure` whenever `FRONTEND_URL` is
+     https; a cookie that is not a valid escape is read as absent. A plain
+     proxy header is not refused (veto by saying so): a strict list of
+     allowed header values would stop every session read on staging the day
+     the edge sends one more.
+142. **`roles-2`, third round is green** (API 2,869 tests, frontend 1,095,
+     typechecks and all lints 0) and is with a third reviewer. Seven choices
+     the lane agent made are judged there; what the reviewer cannot settle
+     goes to Jacob in the brief. Not built, because each waits on him: the
+     stock-lot case of the refining guard and two points of the second
+     review (S7, S9).
+143. **Figma pass 2026-12-14e: four state sets the audits found undrawn**
+     (Orders: Send link Failed, and `Content` on four cards; Pricing: the
+     `rate` row of the activity feed; People: Deletion requested in the
+     header set). Additive only; the worker posts no comments.
 
 ## Parked
 
