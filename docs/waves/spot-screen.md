@@ -20,19 +20,18 @@ the approved header: Pricing file `FdBKQiTCRJNS3uJeD1n5zd`, desktop
    again after the header is rebuilt, because the new layout replaces the
    old right-hand column:
    1. Animated price line box: `Amount` (NumberFlow) draws 36 px where
-      Figma has 28 px. Fixed in the Library `Amount`, for every screen.
+      Figma has 28 px (Stat-xs; 46 against 34.5 px at Stat-sm). Fixed in
+      the Library `Amount`, for every tag and every screen (item 70).
    2. `EntityHeader.tsx:110` top-aligns its two halves; the Library Entity
       Header bottom-aligns the right half. The code follows the Library,
       which moves the actions on the order, lead and refiner headers too.
-   3. Reference line: 12 px in the Pricing header, 13 px in code. A part
-      that is a Library instance follows the Library; a part the Pricing
-      file owns follows the Pricing file. The test agent says which it is.
-   4. History rows in the Adjustment card are flush with the card content
-      edge; `RecordTable` pads each row 12 px (`px-sm`). The code follows
-      the drawing, by the property the Library gives the table, never a
-      per-page override.
+   3. Reference line: closed without code (item 68). The reference is
+      13 px on both sides; the 12 px line is the meta, a Pricing override
+      inside a Library instance. The code keeps the Library's 13 px.
+   4. History rows flush: out of this lane (item 69). The Library Table
+      gives no flush property; it is a Library ask.
    5. The dash for a missing price uses the same text style as a real
-      figure in that place (`stat-xs`).
+      figure in that place (`stat-sm` in the new Quote).
 3. **Not in this lane.** The Timeline accordion (items 33 and 53) waits on
    its Figma node and a pricing read for the mid change. The banners wait
    on Jacob's review (item 46). No money is computed in the frontend.

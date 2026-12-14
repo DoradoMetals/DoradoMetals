@@ -449,6 +449,37 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     2026-10-09 wireframe (his pin 1960981683). Not changed. Keep or delete
     is his.
 
+## Found by the test agents, 2026-12-13 (lanes `spot-header`, `chart-axis`)
+
+68. **The 12 px line is the meta, not the reference.** "nFusion · last
+    updated 14s ago" is Small/Regular 13 px in Figma and in code. The
+    "12 active locks" meta is 12 px only because the Pricing file overrides
+    the Tag inside the Library Entity Header instance (`I306:3516;848:17`,
+    mobile `I328:4430;848:58`); the Library Meta `848:17` is 13 px and no
+    Entity Header property sets its size. The code keeps 13 px. The next
+    Pricing pass resets the override, which also closes the 153 against
+    155 px header height.
+69. **History rows flush is out of `spot-header`.** The Library Table has
+    no flush property: its mobile Row `1120:4288` is padded 12 px and its
+    Divider inset `1236:5555` is 16 px, while the Pricing History
+    `423:3804` draws rows and hairlines edge to edge. Flush rows with an
+    inset hairline look worse than today, so nothing ships until the
+    Library has it. Library ask: a Table `Flush` property (no side padding
+    on the row, a full-width divider). The Adjustments, Locks and Changes
+    lists have the same gap.
+70. **`Amount` line boxes follow Figma for every tag.** The header figure
+    is Stat-sm (46 px in code, 34.5 px in Figma), not Stat-xs. The fix sets
+    the NumberFlow mask height to 0 and the character height to the text
+    style's line height on every tag, so a rolling digit is clipped at the
+    line box with no fade. The reviewer checks the roll in a browser.
+71. **An area chart fills to the bottom gridline.** With the y domain
+    rounded outward (item 32) the fill floor is the domain bottom, not the
+    lowest value.
+72. **The photo helpers go with the Lot photos card** (item 52):
+    `OrderPhotos`, `LotPhotos`, `useLotPhotos`, `useLotPictures` and their
+    tests. Only the card used them. The endpoints and `@dorado/client`
+    stay.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
