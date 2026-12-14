@@ -80,3 +80,30 @@ control:
 
 The coverage gate on `packages/components` is 98/96/99/99 and branches sit
 near 96.04: new branches come with their tests.
+
+## Decided after the test agent's census (orchestrator, 2026-12-13)
+
+The census is `tools/disabled-cursor-census.txt`: 19 disabled
+`pointer-events-none` sites and 20 hover looks without a guard, in 21 source
+files. 79 tests are red on dev (71 new, 8 pinned lists).
+
+- **Scope grows to what the census found.** Calendar disabled day and its
+  arrows, Popover trigger, TabsNav span, a disabled Table row under the
+  body's row hover, the Autocomplete input, the Multiselect disabled item
+  label, a Time Picker slot that is not available, the OTP Input overlay,
+  the Quantity Stepper input, the Slider thumb, and the Upload "browse" text
+  and Clear all. Out: Rating (read-only, not disabled) and parts with no
+  disabled state.
+- **A handler is stopped for real, not by CSS only.** Where a keyboard or a
+  script can still reach a control inside a disabled wrapper (Upload Clear
+  all fires on Enter today; a disabled Table row passes its handlers on),
+  the inner control gets a real `disabled` or the handler is not passed.
+  `pointer-events-none` on a child is allowed for the pointer; it is not
+  enough alone.
+- **A click on a disabled control does not reach a clickable parent.** One
+  answer for every control, as on Button: the Quantity Stepper root and an
+  `aria-disabled` Link stop the click.
+- **A native control passes no `onPointerDown` while disabled** (Input,
+  Textarea, the Autocomplete input, Chip), as Button does.
+- **A full Upload** (`maxFiles` reached) shows the not-allowed cursor on its
+  drop zone. It already ignores a drop; it is not dimmed. Jacob can veto.
