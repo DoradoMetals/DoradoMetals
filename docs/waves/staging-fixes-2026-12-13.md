@@ -479,6 +479,23 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     `OrderPhotos`, `LotPhotos`, `useLotPhotos`, `useLotPictures` and their
     tests. Only the card used them. The endpoints and `@dorado/client`
     stay.
+73. **The spot History chart never repeats a y label.** `formatAxisMoney`
+    rounds to whole dollars, so a range under a few dollars (silver 1D,
+    31.02 to 31.35) reads "$31" on every gridline; dev has it today. The
+    labels show cents when whole dollars would repeat and whole dollars
+    otherwise. In lane `chart-axis`.
+74. **A value that is not finite does not break a chart.** The explicit y
+    domain threw on `NaN` or `Infinity`; the extent now reads finite
+    values only, as TanStack's own inference does. In lane `chart-axis`.
+75. **Tabular digits against proportional.** `Amount` draws tabular digits
+    (its contract) and the Figma Stat styles draw proportional ones, so the
+    header Bid figure is about 7 px wider in code. Left as it is; a Library
+    change (tabular digits in the Stat styles) would close it.
+76. **Not this lane, seen in review.** `Amount tag="micro"` draws muted
+    grey, because `.micro` in `typography.css:238` wins over
+    `text-foreground` (no caller today); the dash for a missing price has
+    no accessible name; the Spot card keeps its own `Side` beside the new
+    Quote until item 48 is settled.
 
 ## Parked
 
