@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from 'express'
 import chalk from 'chalk'
 import { statusOfDomainError } from '#shared/errors.ts'
 import { ProviderError } from '#shared/outbound.ts'
-import { pathOf } from '#shared/logging/http.ts'
+import { pathOf } from '#shared/logging/path.ts'
 
 function termWidth() {
   return Number(process.stdout?.columns) || 120

@@ -28,7 +28,7 @@ export async function recordEmail(
   executor?: Executor
 ): Promise<void> {
   if (isTestRun() && !executor) return
-  await attempt(`record ${outcome.status} ${base.kind} email to ${base.to}`, async () => {
+  await attempt(`record ${outcome.status} ${base.kind} email`, async () => {
     const orderId = await linkableOrderId(base.order_id, executor)
     await emails.create(
       {
