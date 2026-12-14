@@ -423,6 +423,32 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     Orders version): no Orders or People node is gone on 2026-12-13; the
     only Pricing nodes gone are the five of item 44.
 
+## Figma pass 6 (Pricing), 2026-12-13: done, and left
+
+63. **Timeline accordion: drawn, waits on Jacob's review.** Chart set
+    413:1982 is Range x Open. Open: header "Timeline", chips and chart.
+    Closed 470:6347 (1Y) and 470:6359 (1W): "+$468.00 (20.72%)" and the
+    range label. Samples board 470:6371 (a down sample; mobile width). Open
+    choices: the change at Tag=Body or Tag=Small; change then range, or
+    range first; whether the open header shows the change too; whether the
+    samples board stays. Code waits on his review and on a pricing read for
+    the mid change.
+64. **Chart curve and y axis sample: Library, not the Pricing file.** The
+    line, its points and the axis sample are Library Chart / Line geometry;
+    an instance cannot override them. The rest point is already the series
+    colour. **Library asks, wait on Jacob:** monotone series (path data in
+    `tools/pricing/snapshots/library-ask-chart-line-monotone-2026-12-13.txt`),
+    resting points at full colour, a `Show title` boolean on Chart / Line,
+    a trailing slot on Accordion, and the mobile Admin Header action row
+    collapsing when hidden (Spots and Rates mobile show a double hairline).
+65. **Six unused Pricing components: deleted** (item 47), from
+    `deletion-list-unused-2026-12-13b.json`; each 0 instances, in no set.
+66. **Mobile Spots and Rates headers read Pricing texts.** 303:2556,
+    304:3461.
+67. **"???" is Jacob's.** TEXT 202:2279 on the Spots screen, from his
+    2026-10-09 wireframe (his pin 1960981683). Not changed. Keep or delete
+    is his.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
