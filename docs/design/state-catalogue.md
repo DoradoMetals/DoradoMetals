@@ -420,6 +420,26 @@ Kind: banner. Held in: component props. Rendered by: `packages/components/src/ba
 | Card notice `error` | "Couldn’t save your change." · Try again | danger (Alert) | Alert default | not recorded |
 | Toast | none (Toaster deleted, no drawing) | — | — | not recorded |
 
+### Global banner: call (proposed 2026-12-13, drawn before built)
+Kind: banner. Held in: nothing yet. Source: `crm.calls.status` enum `crm.call_status` (`api/migrations/000_genesis_schema.sql:155`) and the Twilio Voice device in the browser; the API already rings each online employee as a `<Client>` (`api/src/domains/crm/calls/service.ts:93-96`, ring time `RING_TIMEOUT_SECONDS` 20 s, `rules.ts:28`), so this banner needs no new transport. Rendered by: nothing (the frontend has no softphone). Figma: Global file `Z6veQwny6uWfx2qochRU4D`, page "Banners"; not drawn. Spec: `docs/waves/inbox-banners.md` section 2.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| `ringing`, caller known | eyebrow "Incoming call" · title "{name}" · description "{Customer or Lead} · {phone}" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | not drawn |
+| `ringing`, number not known | eyebrow "Incoming call" · title "{phone}" · description "Unknown number" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | not drawn |
+| `connecting` (after Answer) | eyebrow "Connecting" · title "{name}" · Hang up | live | Phone | not drawn |
+| `on call` | eyebrow "On a call · {m:ss}" · title "{name}" · Mute · Hang up | live; no dismiss | Phone | not drawn |
+| `on call`, muted | eyebrow "Muted · {m:ss}" · title "{name}" · Unmute · Hang up | warning | MicOff (not in `packages/icons`) | not drawn |
+| `calling` (outbound, from any screen) | eyebrow "Calling" · title "{name}" · Hang up | live | PhoneOutgoing | not drawn |
+| `answered elsewhere` | "{employee} answered {name}"; closes after 4 s | info | Phone | not drawn |
+| `missed` | eyebrow "Missed call" · title "{name}" · Call back · Dismiss | danger | PhoneMissed | not drawn |
+| `voicemail` | eyebrow "New voicemail · {m:ss}" · title "{name}" · Listen · Dismiss | info | Voicemail (not in `packages/icons`) | not drawn |
+| `error` | title "The call did not connect." · description "Allow the microphone in the browser, then try again." · Dismiss | danger | CircleAlert | not drawn |
+
+Raw status to banner state. Inbound: `queued` and `ringing` read `ringing`; `in-progress` reads `on call` for the employee who answered and `answered elsewhere` for the others; `completed` closes the banner; `busy`, `no-answer`, `canceled` and `failed` read `missed`; `voicemail` reads `voicemail`. Outbound: `queued` and `ringing` read `calling`; `in-progress` reads `on call`; all others close the banner.
+
+Rules proposed with it (Jacob can veto on the page): one banner per call; a second call stacks under the first and more fold into "+N more"; the banner is a band under the shell header on every admin screen (the other choice is a stack at the bottom right); on mobile it is one line, the title and two icon buttons; no sound is specified. `live` is not a Library Alert intent: the worker draws with the nearest Library component and reports what it lacks.
+
 ### Tracker step state
 Kind: badge (step marker). Held in: component prop `packages/components/src/tracker/Tracker.tsx:6`. Rendered by: `Tracker.tsx:27-98`; produced by `frontend/app/admin/orders/[id]/_components/ShipmentCard.tsx:51-60`. Figma: Tracker Node, node not recorded.
 
@@ -433,7 +453,7 @@ Kind: badge (step marker). Held in: component prop `packages/components/src/trac
 ## Proposed, not built
 - Lead activity: 23 kinds in `docs/waves/lead-activity.md`; Figma People section 655:3436, Item set 645:145, 60 rows (`docs/design/people-comments-log.md:249`).
 - Inbox banners: 14 banners and their rules in `docs/waves/inbox-banners.md` section 1; Figma node not recorded.
-- Global admin banners: candidates in `docs/waves/inbox-banners.md` section 2; Global file `Z6veQwny6uWfx2qochRU4D`, empty.
+- Global admin banners: candidates in `docs/waves/inbox-banners.md` section 2; Global file `Z6veQwny6uWfx2qochRU4D`. The call banner is catalogued above ("Global banner: call"); the other candidates are not.
 
 ## Gaps found
 1. [not held] `frontend/app/admin/orders/_components/OrderDocuments.tsx:11,22` drops any document whose name is not in `DOCUMENT_NAMES` (`packages/components/src/documents/Documents.tsx:13-28`); the API names "Sales Invoice" (`api/src/domains/orders/rules.ts:491`) and "Quote Estimate" (`:465`), so those two rows never render.
