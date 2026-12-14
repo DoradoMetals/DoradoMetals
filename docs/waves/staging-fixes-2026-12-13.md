@@ -1044,6 +1044,34 @@ he can veto; none is a ruling until he reads it.
      "oz" go to a small lane, `toz-labels`, after the two lanes in work.
      Loss audit on all four files: nothing gone.
 
+153. **`roles-2`, fifth round.** The fourth review (04:11) asked for one
+     more round. Seven rules are added to the lane's spec, tests first:
+     the checkout quote is scoped like the checkout; the staff list with
+     contact details is the owner's, and the list of names stays open to
+     all staff; on a refiner order a bank link is the owner's to name and
+     to use, until a refiner has links of its own; the last-owner rule
+     counts owners who can sign in, holds its lock by test, and compares
+     ids without regard to case; probes for three id kinds and one delete;
+     one early return is deleted. Two questions wait on Jacob: which bank
+     link a refiner order may name, and whether the driver schedule is
+     shared by all staff (it stays shared until he says).
+154. **Lane `ci-hardening`: built, reviewed, second round.** The review
+     asked for one more round. Eight rules are added to the lane's spec,
+     tests first: the script's main path gets tests for the dump path and
+     for its own temp directory; a signal removes that directory; in CI
+     the script prints labels and exit codes only; `lint:workflows` reads
+     how the terms of a job `if` join and refuses five more forms; every
+     job has `timeout-minutes`; `--db-only` runs a self-test or nothing.
+     Correction to an earlier note of mine: `master` holds `check.yml`
+     only, so no deploy workflow runs from GitHub today; Railway deploys
+     `dev` by itself, and the two other workflows start on the day `dev`
+     reaches `master`.
+155. **Figma pass 2026-12-14g started** (04:01), text only, eight files:
+     one story for order PO-2481, roster names for staff, the Customers
+     empty state, three spellings, one minus character in Pricing (U+2212,
+     as the order totals and the documents write it), the chat sample, one
+     alert, grams with one decimal in Orders. Inventory is not touched.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
