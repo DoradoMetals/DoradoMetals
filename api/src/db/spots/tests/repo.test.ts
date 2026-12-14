@@ -5,6 +5,7 @@ import pool from '#pool'
 import query from '#shared/db/query.ts'
 import { inRollback } from '#shared/testing/rollback.ts'
 import * as spots from '#db/spots/repo.ts'
+import * as lockView from '#db/spots/locks/repo.ts'
 import * as spotLocks from '#db/orders/spot-locks/repo.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aStaleSpot, aUser, anOrder } from '#shared/testing/builders/index.ts'
@@ -248,4 +249,31 @@ test('the metal read says per range whether candles exist and their first and la
       assert.equal(range.last_at, null)
     }
   })
+})
+
+test('the metal read counts the locks the lock view calls active, per metal', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      const activeOf = async (metal: string) =>
+        (await lockView.page({ metal, status: 'active', page: 1 }, c)).total
+      const read = async (metal: string) => (await spots.metal(metal, c))?.active_locks
+
+      const gold = await activeOf('Gold')
+      const silver = await activeOf('Silver')
+      assert.equal(await read('Gold'), gold, 'active_locks is not the lock view active total')
+      assert.equal(await read('Silver'), silver)
+
+      const order = await anOrder(c, await aUser(c), { direction: 'purchase' })
+        .withLines({ bullion_id: null, metal_id: 'Gold', content: 2.5, premium: 1, quantity: 1 })
+        .withSpots({ bid: 1234.5, ask: 1245.5 })
+      await query('UPDATE orders.orders SET spots_locked = true WHERE id = $1', [order.id], c)
+      await spotLocks.record(order.id, 'lock', c)
+      assert.equal(await read('Gold'), gold + 1)
+      assert.equal(await read('Silver'), silver, 'a Gold lock was counted on Silver')
+
+      await spotLocks.record(order.id, 'unlock', c)
+      assert.equal(await read('Gold'), gold, 'an unlocked lock still counts as active')
+    },
+    { lock: LOCKS.ORDERS }
+  )
 })

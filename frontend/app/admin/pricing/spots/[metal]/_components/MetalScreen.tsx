@@ -1,9 +1,11 @@
 'use client'
 
+import NextLink from 'next/link'
 import { useState } from 'react'
 import {
   Accordion,
   Badge,
+  Breadcrumb,
   ConfirmDialog,
   EmptyState,
   EntityHeader,
@@ -14,8 +16,9 @@ import { TriangleAlert } from '@dorado/icons'
 import type { SpotAdjustmentRead, SpotCandleRange, SpotLock } from '@dorado/contracts'
 
 import { useNow } from '@/shared/hooks/useNow'
+import { protectedRoutes } from '@/shared/types/routes'
 
-import { AdjustmentRows, LockRows } from '../../_components'
+import { LockRows } from '../../_components'
 import { formatAgo, sourceName } from '../../_lib'
 import { formatMoney } from '../../../_lib'
 import {
@@ -36,8 +39,8 @@ import { availableRange, spotBadge } from '../../_lib'
 import { ActivitySection } from './ActivitySection'
 import { AdjustmentSection } from './AdjustmentSection'
 import { HistoryChart } from './HistoryChart'
+import { Quote } from './Quote'
 import { SourceSection } from './SourceSection'
-import { SpotSection } from './SpotSection'
 
 type Pending =
   { kind: 'unlock'; lock: SpotLock } | { kind: 'remove'; adjustment: SpotAdjustmentRead } | null
@@ -58,7 +61,6 @@ export function MetalScreen({ metalId }: { metalId: string }) {
   const history = useHistory(metalId, shown, spans)
   const locks = useLocks({ metal: metalId, status: 'all', q: null, page }).data
   const adjustments = (useAdjustments().data ?? []).filter((entry) => entry.metal_id === metalId)
-  const current = adjustments.filter((entry) => !entry.expired)
   const activity = useActivity(metalId).data ?? []
 
   const setSource = useSetMetalSource(metalId)
@@ -88,7 +90,6 @@ export function MetalScreen({ metalId }: { metalId: string }) {
 
   const badge = spotBadge(metal)
   const lockPages = locks ? Math.max(1, Math.ceil(locks.total / locks.page_size)) : 1
-  const activeCount = current.length
   const adjustmentError =
     (setAdjustment.error?.message ?? cancel.error?.message ?? setSource.error?.message) || null
 
@@ -111,7 +112,28 @@ export function MetalScreen({ metalId }: { metalId: string }) {
         eyebrow="SPOT METAL"
         badge={badge ? <Badge intent={badge.intent}>{badge.label}</Badge> : undefined}
         title={metal.metal_id}
-        reference={`Source ${sourceName(sources, metal.source_id)}  ·  last tick ${formatAgo(metal.last_tick_at, now)}`}
+        breadcrumb={
+          <Breadcrumb
+            linkComponent={NextLink}
+            items={[
+              { label: 'Admin', href: protectedRoutes.admin.path },
+              { label: 'Pricing', href: protectedRoutes.adminPricing.path },
+              { label: 'Spots', href: protectedRoutes.adminPricingSpots.path },
+              { label: metal.metal_id },
+            ]}
+          />
+        }
+        reference={
+          <>
+            {sourceName(sources, metal.source_id)}
+            <span aria-hidden className="mx-xs">
+              ·
+            </span>
+            last updated {formatAgo(metal.last_tick_at, now)}
+          </>
+        }
+        meta={`${metal.active_locks} active ${metal.active_locks === 1 ? 'lock' : 'locks'}`}
+        actions={<Quote metal={metal} layout={mobile ? 'mobile' : 'desktop'} />}
       />
       <div className="flex flex-col gap-md lg:flex-row lg:items-start lg:gap-lg">
         <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-lg">
@@ -137,21 +159,6 @@ export function MetalScreen({ metalId }: { metalId: string }) {
               />
             </div>
           </Accordion>
-          <Accordion
-            label="Adjustments"
-            trailing={`${activeCount} active`}
-            defaultOpen
-            flush
-            className="order-6 lg:order-none"
-          >
-            <div className="px-md pb-sm">
-              <AdjustmentRows
-                adjustments={adjustments}
-                sources={sources}
-                onRemove={(adjustment) => setPending({ kind: 'remove', adjustment })}
-              />
-            </div>
-          </Accordion>
           <ActivitySection
             activity={activity}
             sources={sources}
@@ -159,7 +166,6 @@ export function MetalScreen({ metalId }: { metalId: string }) {
           />
         </div>
         <div className="contents lg:flex lg:w-112 lg:shrink-0 lg:flex-col lg:gap-lg">
-          <SpotSection metal={metal} className="order-2 lg:order-none" />
           <SourceSection
             metal={metal}
             sources={sources}
@@ -170,10 +176,13 @@ export function MetalScreen({ metalId }: { metalId: string }) {
           <AdjustmentSection
             key={`${metal.adjustment?.updated_at ?? 'none'}:${metal.source_id ?? ''}`}
             metal={metal}
+            adjustments={adjustments}
+            sources={sources}
             pending={setAdjustment.isPending || cancel.isPending}
             error={adjustmentError}
             onSave={(patch) => setAdjustment.mutate(patch)}
             onClear={() => cancel.mutate()}
+            onRemove={(adjustment) => setPending({ kind: 'remove', adjustment })}
             className="order-4 lg:order-none"
           />
         </div>

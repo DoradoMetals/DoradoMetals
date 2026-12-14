@@ -14,6 +14,7 @@ export type AdjustmentRowsProps = {
   adjustments: SpotAdjustmentRead[]
   sources: SpotSourceRead[]
   pageSize?: number
+  showMetal?: boolean
   onRemove: (adjustment: SpotAdjustmentRead) => void
 }
 
@@ -22,10 +23,13 @@ const column = recordColumns<SpotAdjustmentRead>()
 function adjustmentColumns(
   names: readonly UserNameRow[] | undefined,
   sources: SpotSourceRead[],
-  onRemove: (adjustment: SpotAdjustmentRead) => void
+  onRemove: (adjustment: SpotAdjustmentRead) => void,
+  showMetal: boolean
 ): RecordColumn<SpotAdjustmentRead>[] {
   return column.columns([
-    column.accessor('metal_id', { header: 'Metal', meta: { line: 0, title: true } }),
+    ...(showMetal
+      ? [column.accessor('metal_id', { header: 'Metal', meta: { line: 0, title: true } })]
+      : []),
     column.display({
       id: 'amount',
       header: 'Amount',
@@ -84,11 +88,17 @@ function adjustmentColumns(
   ])
 }
 
-export function AdjustmentRows({ adjustments, sources, pageSize, onRemove }: AdjustmentRowsProps) {
+export function AdjustmentRows({
+  adjustments,
+  sources,
+  pageSize,
+  showMetal = true,
+  onRemove,
+}: AdjustmentRowsProps) {
   const names = useUserNames(adjustments.map((row) => row.updated_by_id ?? row.created_by_id)).data
   return (
     <RecordTable
-      columns={adjustmentColumns(names, sources, onRemove)}
+      columns={adjustmentColumns(names, sources, onRemove, showMetal)}
       data={adjustments}
       label="Adjustments"
       layout="cards"

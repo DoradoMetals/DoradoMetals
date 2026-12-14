@@ -2,6 +2,7 @@ import path from 'node:path'
 import query from '#shared/db/query.ts'
 import { expression, sqlFrom } from '#shared/db/sql.ts'
 import type { Executor } from '#shared/db/executor.ts'
+import { VIEW as LOCK_VIEW } from '#db/spots/locks/repo.ts'
 import {
   MetalSpot,
   SpotBoard,
@@ -14,7 +15,9 @@ const sql = sqlFrom(import.meta.dirname)
 const adjustmentsSql = sqlFrom(path.join(import.meta.dirname, 'adjustments'))
 const ordersSql = sqlFrom(path.join(import.meta.dirname, '..', 'orders'))
 
-const METAL_SQL = sql('metal').replace('/*__adjustments__*/', expression(adjustmentsSql('view')))
+const METAL_SQL = sql('metal')
+  .replace('/*__adjustments__*/', expression(adjustmentsSql('view')))
+  .replace('/*__locks__*/', LOCK_VIEW)
 const ACTIVITY_SQL = sql('activity').replace(
   '/*__order_reference__*/',
   expression(ordersSql('order_reference'))

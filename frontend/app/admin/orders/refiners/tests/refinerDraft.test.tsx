@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { RefinerDraft } from '../_components'
@@ -62,6 +62,18 @@ afterEach(() => {
 })
 
 describe('RefinerDraft', () => {
+  test('the header breadcrumb reads Admin, Orders, Refiners, New with no link on New', async () => {
+    stubApi({ 'GET /suppliers/get_all': refiners, 'GET /employees': employees })
+    wrap(<RefinerDraft direction="sell" />)
+    const nav = await screen.findByRole('navigation', { name: 'Breadcrumb' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Admin', 'Orders', 'Refiners'])
+    expect(links[0]?.getAttribute('href')).toBe('/admin')
+    expect(links[1]?.getAttribute('href')).toBe('/admin/orders')
+    expect(nav.textContent).toContain('New')
+    expect(within(nav).queryByRole('link', { name: 'New' })).toBeNull()
+  })
+
   test('reads Draft sales order and holds Create until a refiner is chosen', async () => {
     stubApi({ 'GET /suppliers/get_all': refiners, 'GET /employees': employees })
     wrap(<RefinerDraft direction="sell" />)
