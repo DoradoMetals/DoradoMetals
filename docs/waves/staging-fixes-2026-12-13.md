@@ -1163,6 +1163,22 @@ he can veto; none is a ruling until he reads it.
      choice is Jacob's: the sign of a spot change (the code signs the header
      and not the card), "Unowned" (the code says it too), the zone suffix,
      the document row names, apostrophes.
+162. **Lanes `roles-2` and `ci-hardening`: the next round of each** (06:08).
+     `roles-2`: the sixth round is built on its seven rules, tests first (55
+     new tests; the API suite of the lane is 443 files, 3580 tests, green;
+     typecheck and the lints are green); the sixth review is in work. Three
+     build decisions are mine, for Jacob's veto: a date or time the database
+     cannot read answers 400 on every route, not only on the ban; the check
+     after a user edit answers 409 whenever no owner could sign in, also
+     when the edited user is a customer; a checkout is a parent kind of the
+     assignment guard. `ci-hardening`: the round-3 cases are written for all
+     fourteen rules and are red where the rule is not built; the real
+     workflow files still give no finding; the lane agent builds the rules,
+     then a third review. Three decisions are mine, for Jacob's veto: the
+     default-branch rule judges manual-run workflows only, as the spec says;
+     a signal also ends a run that was given `--dump-out`, and that file is
+     then left to the workflow's own clean-up step; one-line flow mappings
+     stay allowed in a workflow file.
 
 ## Parked
 
