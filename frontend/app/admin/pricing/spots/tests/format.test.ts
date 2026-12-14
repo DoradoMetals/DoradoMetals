@@ -39,7 +39,7 @@ describe('spot formatters', () => {
   test('a source reads by its name, an expired adjustment by its window', () => {
     const sources = [{ id: 'nfusion', name: 'nFusion Solutions' }]
     expect(sourceName(sources, 'nfusion')).toBe('nFusion Solutions')
-    expect(sourceName(sources, 'kitco')).toBe('kitco')
+    expect(sourceName(sources, 'unlisted-feed')).toBe('unlisted-feed')
     expect(
       adjustmentWindow({
         updated_at: '2026-09-09T10:12:00Z',

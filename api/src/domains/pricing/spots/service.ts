@@ -59,8 +59,6 @@ export const SPARKLINE_POINTS = 48
 
 export const RETRY_BACKOFF_MS = 250
 
-const PROVIDED_SOURCES = [nfusion.SOURCE_ID]
-
 function clientFor(source_id: string): typeof nfusion.fetchQuotes | undefined {
   return source_id === nfusion.SOURCE_ID ? nfusion.fetchQuotes : undefined
 }
@@ -124,7 +122,7 @@ async function pollSource(
 
 export async function updateSpotPrices(retryDelayMs: number = RETRY_BACKOFF_MS): Promise<number> {
   let written = 0
-  for (const source of await sources.list(null)) {
+  for (const source of await sources.list()) {
     const fetchQuotes = clientFor(source.id)
     if (!source.enabled || !fetchQuotes) continue
     written += await pollSource(source.id, fetchQuotes, retryDelayMs)
@@ -162,7 +160,7 @@ export async function refresh(retryDelayMs: number = RETRY_BACKOFF_MS): Promise<
 }
 
 export async function listSources(): Promise<SpotSourceRead[]> {
-  return await sources.list(PROVIDED_SOURCES)
+  return await sources.list()
 }
 
 export async function updateSource(id: string, patch: SpotSourcePatch): Promise<SpotSourceRead> {

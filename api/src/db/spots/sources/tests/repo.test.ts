@@ -183,18 +183,18 @@ test('a source nobody seeded is absent rather than empty', async () => {
   })
 })
 
-test('kitco and lbma are disabled rows that have never ticked', async () => {
+test('the sources the migrations leave are nfusion alone, the one feed a provider serves', async () => {
   await inRollback(async (c: PoolClient) => {
-    for (const id of ['kitco', 'lbma']) {
-      const row = await sources.getOne(id, c)
-      assert.equal(row?.enabled, false)
-      assert.equal(row?.is_default, false)
-      assert.equal(row?.last_tick_at, null)
-      assert.equal(row?.status, 'Off')
-    }
-    const order = (await sources.list(null, c)).map((s) => s.id)
-    assert.ok(order.indexOf('nfusion') < order.indexOf('kitco'))
-    assert.ok(order.indexOf('kitco') < order.indexOf('lbma'))
+    const { rows } = await query<{ id: string }>(
+      `SELECT id FROM spots.sources ORDER BY sort_order ASC, id ASC`,
+      [],
+      c
+    )
+    assert.deepEqual(
+      rows.map((r) => r.id),
+      ['nfusion'],
+      'the migrations leave a source that no provider serves'
+    )
   })
 })
 
@@ -265,19 +265,24 @@ test('a source reads its health from its poll run and its last tick', async () =
   )
 })
 
-test('the list keeps only the sources it is asked for', async () => {
+test('the list returns every source, one that no provider serves too', async () => {
   await inRollback(async (c: PoolClient) => {
     await query(
-      `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-kitco', true, 903)`,
+      `INSERT INTO spots.sources (id, enabled, sort_order) VALUES ('zz-feed', true, 903)`,
       [],
       c
     )
-    const all = (await sources.list(null, c)).map((s) => s.id)
-    assert.ok(all.includes('zz-kitco') && all.includes('nfusion'))
+    const held = await query<{ id: string }>(
+      `SELECT id FROM spots.sources ORDER BY sort_order ASC, id ASC`,
+      [],
+      c
+    )
+    const listed = (await sources.list(c)).map((s) => s.id)
+    assert.ok(listed.includes('zz-feed'), 'a source with no provider was left out of the list')
     assert.deepEqual(
-      (await sources.list(['nfusion'], c)).map((s) => s.id),
-      ['nfusion'],
-      'a source with no provider was listed'
+      listed,
+      held.rows.map((r) => r.id),
+      'the list is not every row of spots.sources in sort_order'
     )
   })
 })
