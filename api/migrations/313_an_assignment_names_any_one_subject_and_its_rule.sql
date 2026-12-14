@@ -1,3 +1,4 @@
+-- runs-even-under-a-baseline: 253 carries rows, runs on a replay and adds assignments_one_subject again; this file drops it
 -- AN ASSIGNMENT NAMES ANY ONE SUBJECT, AND THE RULE THAT CHOSE.
 --
 -- Ruling 156: every assignment, manual or automatic, writes a crm.assignments

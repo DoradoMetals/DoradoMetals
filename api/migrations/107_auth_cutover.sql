@@ -28,12 +28,14 @@ DELETE FROM auth.users WHERE id IN
 
 -- ------------------------------------------------------- 2. reconcile users
 -- Full one-time resync from the table that has been authoritative all along.
+-- exchange holds the old role name admin; auth.users holds owner. Every other role is copied as it is.
 INSERT INTO auth.users (
   id, email, name, "createdAt", "updatedAt", "emailVerified",
   image, role, "stripeCustomerId", dorado_funds, banned, "banReason", "banExpires"
 )
 SELECT id, email, name, "createdAt", "updatedAt", "emailVerified",
-       image, role, "stripeCustomerId", dorado_funds, banned, "banReason", "banExpires"
+       image, CASE WHEN role = 'admin' THEN 'owner' ELSE role END,
+       "stripeCustomerId", dorado_funds, banned, "banReason", "banExpires"
 FROM exchange.users
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email, name = EXCLUDED.name,

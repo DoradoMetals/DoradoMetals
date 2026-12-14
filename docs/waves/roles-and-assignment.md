@@ -338,3 +338,26 @@ Not in this round: a limit on the number of `image_ids`; `image_id` on
 use; one wire form for `ban_expires` (it takes any text the database reads;
 the People ban dialog decides the form).
 
+## Rules added in the eighth round
+
+The genesis baseline is now 002-314, so genesis creates `users_role_check`
+before any backfill runs. `verify:replay` showed the result: the backfill that
+copies the users from `exchange` writes `admin`, and the check refuses the row.
+
+1. **A backfill writes a role that is in the set.** Every statement in the
+   chain that copies a role from `exchange.users` into `auth.users` (an
+   `INSERT`, and the `DO UPDATE` of an upsert) writes `owner` where `exchange`
+   holds `admin`, and the stored value in every other case. The mapping is in
+   the SQL of that statement. `exchange` is read only; no row of it changes.
+2. **Nothing else in those files changes.** No column, no order, no conflict
+   rule, no guard. Migration 311 keeps its text: on a replay its `UPDATE`
+   finds no row, and on dev it has run.
+3. **Migration 313 runs on a replay.** Migration 253 carries rows, so it runs
+   on a replay and adds the first subject check (`assignments_one_subject`)
+   again; 313 drops that check but is pure DDL, so the runner stamped it and
+   the check stayed. 313 gets the marker `-- runs-even-under-a-baseline:` with
+   its reason (the same case as 131). Every statement of 313 is guarded, so a
+   run on top of genesis changes nothing else. No other line of 313 changes.
+4. **The proof is the gate.** `verify:replay` and `verify:backfill` pass: the
+   chain replays onto genesis, the rows equal dev's, and a second run applies
+   nothing.

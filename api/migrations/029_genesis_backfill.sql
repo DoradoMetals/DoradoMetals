@@ -70,13 +70,15 @@ END $$;
 -- created directly in the new schema, so it legitimately has rows exchange does
 -- not, and that says nothing about whether a switch has been promoted.
 
+-- exchange holds the old role name admin; auth.users holds owner. Every other role is copied as it is.
 INSERT INTO auth.users (
   id, email, name, "createdAt", "updatedAt", "emailVerified", image, role,
   "stripeCustomerId", dorado_funds, banned, "banReason", "banExpires"
 )
 SELECT
   e.id, e.email, e.name, e."createdAt", e."updatedAt", e."emailVerified",
-  e.image, e.role, e."stripeCustomerId", e.dorado_funds, e.banned,
+  e.image, CASE WHEN e.role = 'admin' THEN 'owner' ELSE e.role END,
+  e."stripeCustomerId", e.dorado_funds, e.banned,
   e."banReason", e."banExpires"
 FROM exchange.users e
 ON CONFLICT (id) DO NOTHING;

@@ -23,13 +23,15 @@
 --
 -- exchange is only read from.
 
+-- exchange holds the old role name admin; auth.users holds owner. Every other role is copied as it is.
 INSERT INTO auth.users (
   id, email, name, "createdAt", "updatedAt", "emailVerified",
   image, role, "stripeCustomerId", dorado_funds, banned, "banReason", "banExpires"
 )
 SELECT
   e.id, e.email, e.name, e."createdAt", e."updatedAt", e."emailVerified",
-  e.image, e.role, e."stripeCustomerId", e.dorado_funds, e.banned, e."banReason", e."banExpires"
+  e.image, CASE WHEN e.role = 'admin' THEN 'owner' ELSE e.role END,
+  e."stripeCustomerId", e.dorado_funds, e.banned, e."banReason", e."banExpires"
 FROM exchange.users e
 -- Skips any user whose email is already held in auth.users under a DIFFERENT
 -- id, because auth.users has a unique index on email and the insert would abort
