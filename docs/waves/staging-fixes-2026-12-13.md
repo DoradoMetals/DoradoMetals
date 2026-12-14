@@ -655,6 +655,56 @@ The loss audit after the pass is clean. The record is in
     takes a Library update when someone accepts it (Assets, Libraries,
     Update).
 
+## Figma pass 2026-12-14b (Pricing): done, and left
+
+102. **The spot card quote reads like the header quote** (item 88). Spot
+     Card set `31:7599`: the Bid and Ask labels are Micro / Regular (were
+     Micro / Medium) and the change figure is Tag Small (was Micro). The
+     card grows 2 px (332 x 217 desktop, 358 x 215 mobile). The eight green
+     overrides on the placed Up cards were applied again. Loss audit clean.
+103. **Ruling 178 has no Figma text to change.** A scan of twelve files for
+     a scrap line with no label found none. Two near-misses wait on Jacob:
+     the Orders lines "14K gold scrap" and "18K gold scrap" (keep, or read
+     "14K Gold"), and the Inventory lot rows "Scrap · 139.22 g · 56.3%"
+     (name the metal, or leave).
+104. **The Pricing header swap still waits.** `Show action row` (item 96)
+     is published in the Library, but the Pricing file has not accepted the
+     update, so 306:3516 cannot use it. Jacob accepts the update in Pricing.
+105. **The spot card has no Direction property.** The up and down colours
+     are overrides on each placed card, and there is no Direction=Up
+     variant. A Library or Pricing ask, waits on Jacob.
+
+## Production audits read on 2026-12-14 (read-only, counts only)
+
+106. **Plaintext bank numbers: 25 rows.** `audit:plaintext-secrets --prod`:
+     `exchange.payouts` 15 values for 10 customers, `payments.details` 10
+     values for 8 customers (24 in September). The fix exists
+     (`encrypt:payouts --commit`, then the migration that clears the
+     `exchange.payouts` plaintext) and both steps write production, so they
+     are production-day steps and Jacob's.
+107. **`audit:enum-domains --prod` is blind by default.** Its floor of 4
+     couplings exits before any finding prints; production can resolve 2
+     before the chain. Coupling 4 reads `metals.metals.name`, which
+     migration 132 dropped, so dev resolves 3. With the floor off it shows
+     the known pair: `exchange.products.product_type = "\n\tBar"`, 2 rows.
+     Migration 029 copies that value as is, so the two rows reach
+     `products.bullion.type` unless the fix runs first. Fix lane: repoint
+     coupling 4 to `id`, print the skipped list before the floor, floor 2
+     with `--prod`.
+108. **`audit:coverage --prod`: three populated columns with no home.**
+     `exchange.products.stock` and `.quantity` (95 of 95) are dropped by
+     decision (migration 131; "Yes" on dev's numbers; production's values
+     were never measured) and want a `DELIBERATE` entry.
+     `exchange.scrap.bid_premium` (115 of 115) has no home and no decision;
+     no migration reads it. The lot premium comes from the order item's
+     premium. Open: a settled scrap line with a NULL item premium and a
+     `bid_premium` that is not 1 prices at 1 in the new model. One
+     read-only count on production settles how many.
+109. **`verify:genesis` against production:** behind by 71 tables and 89
+     columns, as expected before the chain. `audit:precision --prod`: 0
+     columns. `audit:payments`: the known 7 settled Stripe payments not
+     recorded as succeeded.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
