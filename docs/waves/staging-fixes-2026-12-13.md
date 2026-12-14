@@ -1321,6 +1321,27 @@ he can veto; none is a ruling until he reads it.
      refused that form, and the rule now says so. The lane is with its
      sixth review; it merges after an approval.
 
+170. **`payout-method`.** A bank link holds the Moov credit method of its
+     own bank account, for its rail (`methodFor` in
+     `transactions/rails/rules.ts`; the type table is
+     `MOOV_CREDIT_TYPE_BY_RAIL`). Decisions I made, each one Jacob can
+     veto: a link with no single matching method keeps a null method and
+     the bind raises nothing (the send then refuses it by name); a link of
+     another customer is a `Conflict` at the send; a transfer with no
+     counterparty (a refiner order) is judged as before; a link with no
+     rail or no bank account id has no method; all four bank-link routes
+     take a real account (`assertRealAccount`), not only the two that
+     write; a link that staff record by hand (`linked_by` `vendor_form`,
+     the vaulted route) pays a refiner order only, for a payout and for a
+     charge; a transfer with no customer and no refiner order (an order
+     with no customer) pays no bank link, and such an order is paid by
+     hand. Staging and dev hold no bank link rows, and dev, staging and
+     production hold no order without a customer (read-only counts; 67
+     purchase orders and 10 sales orders in production), so no row
+     changes. Three reviews. Left for `payout-doors`: a charge draws from a debit
+     method, which this lane does not bind; three smaller rules. Question
+     for Jacob: should the vaulted route be owner only.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

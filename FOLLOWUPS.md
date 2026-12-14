@@ -287,6 +287,31 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 52 (`payout-method`, 2026-12-14)
+
+`payout-method` is merged for gate 52 (merge 317ace3a): a bank link holds
+the Moov payment method of its own bank account, and a payout or a charge
+names a link of the transfer's own customer. No migration, no contract
+change, no screen change. A green gate 52 puts it on GitHub `dev`; the
+morning brief says whether it did.
+
+- **Read first:** item 170 in `docs/waves/staging-fixes-2026-12-13.md` and
+  the morning brief.
+- **`payout-method` is merged.** A bank link's payment method comes from
+  `methodFor` (`transactions/rails/rules.ts`) and from nowhere else, except
+  the vaulted route, whose links pay a refiner order only. A new place
+  that binds a method calls `methodFor`. An order with no customer is
+  paid by hand: `assertPayable` pays a bank link for a customer or a
+  refiner order only. Spec:
+  `docs/waves/payout-method.md`.
+- **A bank charge does not work until `payout-doors` rule C is built:** the
+  link holds a credit method and a charge needs a debit method.
+- **Next lane:** `payout-doors` (an unknown provider outcome stays one
+  transfer; each door that moves money checks the order first; the debit
+  method of a charge). Its spec lands in `docs/waves/payout-doors.md` with
+  the lane.
+- **`ci-hardening`** is not merged: its seventh review is in work.
+
 ### Left by gate 51 (`toz-labels`, 2026-12-14)
 
 `toz-labels` is merged for gate 51 (merge 0190a65d): a troy ounce reads
