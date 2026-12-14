@@ -115,3 +115,13 @@ orchestrator runs the version-history loss audit (scratchpad audit.mjs:
 last pre-pass version versus current, every FRAME, SECTION, COMPONENT and
 COMPONENT_SET to depth 3) and reconciles every missing id against the
 deletion lists before the pass is accepted.
+
+## Global file (2026-12-13)
+
+Global `Z6veQwny6uWfx2qochRU4D` is the thirteenth file. Jacob made it for the
+admin banners that show on every screen (an incoming call, a delivered
+shipment); it is empty until he opens that work
+(`docs/waves/inbox-banners.md`, part 2). Tooling: `tools/global/`; polled by
+`tools/all/loop.sh`. Ruling 175: a banner, activity kind, status or badge is
+in `docs/design/state-catalogue.md` with every state before a worker draws it,
+and every state is drawn.
