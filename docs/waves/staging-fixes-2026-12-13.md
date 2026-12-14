@@ -339,6 +339,54 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     2026-12-13: the only Pricing nodes gone today are the five components on
     `deletion-list-unused-2026-12-13.json` and their children.
 
+## Decided by Jacob, 2026-12-13 (fifth round)
+
+45. **Spot header approved.** Desktop 306:3516 and mobile 328:4430: "Good
+    for now. Update in code." The spot-screen lane builds it.
+46. **Banner states wait.** "We can iron these out later. List all of them
+    separately, the states that I need to review." Every state set that
+    waits on his review is in `docs/design/states-to-review.md`, one row per
+    set with its link and its open choices (for the spot banners: the three
+    worker additions, "View sources" against "Retry now", "set by"). No
+    banner code until he has been through a set.
+47. **The six unused Pricing components go.** "Delete." Badge 342:3565,
+    Activity empty 369:4883, Empty 339:3512, Loading 339:3802, Empty
+    339:3706, Empty 369:4904, each with 0 instances. Next Pricing pass, from
+    a written deletion list with proof, loss audit after.
+48. **Quote label style: asked again with links.** Jacob could not tell
+    what item 4 of the review list meant. Spot Metal Card 31:7599 draws the
+    label Micro / Medium and the change Tag=Micro; the header Quote set
+    421:1452 draws Micro / Regular and Tag=Small. Open.
+49. **Two "Scrap Gold" lines on one order: open.** "What happens if they
+    have multiple scrap golds falling outside of label thresholds? Probably
+    shouldn't have two lots called 'Scrap Gold' on same order." Ruling 177
+    has no answer yet. Proposal put to Jacob: a line with no label in reach
+    carries its purity ("Scrap Gold 52.0%"), so two lines differ unless
+    they are the same metal at the same purity.
+50. **Order Locks opens on "All".** "Yes that's fine."
+51. **No same-height pass on any other screen.** "Do not make that same
+    pass. If we made that a rule somewhere, remove it. Spots and Rates that
+    makes sense, other places either it won't make sense or I haven't made
+    a decision yet." Ruling 174 already says this (withdrawn as a rule, two
+    named rows); nothing to remove.
+52. **No lot photos on the order screen.** "Yes, remove that accordion.
+    Photos can just stay in the Lot entity screen, having the link to the
+    lot in the orders screen is enough." Replaces the plan in item 28: the
+    card goes and no tiles move into the lot row. The Figma proposal is
+    cancelled. Code: `LotPhotosCard.tsx`, its test and its mount in
+    `OrderScreen.tsx` are deleted; the photo endpoints stay. Until the Lot
+    screen regrows (no `frontend/app/admin/inventory` exists), no screen
+    shows or adds a lot photo.
+53. **Timeline closed state: the mid price.** "Should probably just take
+    the average of Ask/Bid or something." Replaces the bid reading in item
+    33: closed, the header shows the change in the mid (the average of bid
+    and ask) from the first to the last point of the selected range, amount
+    and percent. From the pricing API. Figma first, next Pricing pass.
+54. **The chart rest point keeps the series colour.** "Sure, that's fine."
+    Figma is redrawn to match the code.
+55. **State gaps: tracked is enough.** "We'll keep track of them and that's
+    good enough for now." `docs/design/state-gaps.md` stays unscheduled.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
