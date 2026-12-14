@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { OrdersScreen } from '../_components'
 import { ID_A, ID_B, desktop, item, stubApi, type Routes } from './fixtures'
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+const { push, url } = vi.hoisted(() => ({ push: vi.fn(), url: { search: '' } }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/admin/orders',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(url.search),
 }))
 
 const REFINER = '00000000-0000-4000-8000-0000000000f1'
@@ -84,6 +84,7 @@ beforeEach(() => desktop(true))
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  url.search = ''
 })
 
 describe('the orders screen', () => {
@@ -367,5 +368,71 @@ describe('the orders screen', () => {
         )
       ).toBe(true)
     )
+  })
+})
+
+// Ruling 176: a breadcrumb mirrors the URL path. /admin/orders is Admin > Orders;
+// the Purchases and Sales chips change the query, not the path, so they add no crumb.
+describe('the orders breadcrumb', () => {
+  const crumbs = () => screen.getByRole('navigation', { name: 'Breadcrumb' })
+  const labels = () =>
+    within(crumbs())
+      .getAllByRole('listitem')
+      .map((li) => li.textContent?.trim())
+
+  describe.each([
+    { chip: 'Purchases', search: '', other: 'Sales' },
+    { chip: 'Sales', search: '?direction=sale', other: 'Purchases' },
+  ])('with the $chip chip selected', ({ chip, search, other }) => {
+    const open = async () => {
+      url.search = search
+      stubApi(routes())
+      mount()
+      await screen.findByText('PO-2481')
+    }
+
+    test('it has exactly two crumbs, Admin and Orders', async () => {
+      await open()
+      expect(labels()).toEqual(['Admin', 'Orders'])
+    })
+
+    test('Admin is the only link, and it goes to /admin', async () => {
+      await open()
+      const links = within(crumbs()).getAllByRole('link')
+      expect(links.map((a) => a.textContent)).toEqual(['Admin'])
+      expect(links[0]!.getAttribute('href')).toBe('/admin')
+    })
+
+    test('Orders is the current page: not a link, marked aria-current', async () => {
+      await open()
+      const nav = within(crumbs())
+      expect(nav.queryByRole('link', { name: 'Orders' })).toBeNull()
+      expect(nav.getByText('Orders').getAttribute('aria-current')).toBe('page')
+    })
+
+    test('neither chip label is a crumb', async () => {
+      await open()
+      expect(within(crumbs()).queryByText(chip)).toBeNull()
+      expect(within(crumbs()).queryByText(other)).toBeNull()
+    })
+
+    test('both chips still render, the selected one marked current', async () => {
+      await open()
+      expect(screen.getByRole('button', { name: chip }).getAttribute('aria-current')).toBe('page')
+      expect(screen.getByRole('button', { name: other }).getAttribute('aria-current')).toBeNull()
+    })
+  })
+
+  test('choosing the other chip leaves the crumbs at Admin and Orders', async () => {
+    stubApi(routes())
+    mount()
+    await screen.findByText('PO-2481')
+    fireEvent.click(screen.getByRole('button', { name: 'Sales' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sales' }).getAttribute('aria-current')).toBe(
+        'page'
+      )
+    )
+    expect(labels()).toEqual(['Admin', 'Orders'])
   })
 })
