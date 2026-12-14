@@ -1,3 +1,5 @@
+import type { Rail } from '@dorado/contracts'
+
 export const MOOV_DEFAULT_HOST = 'https://api.moov.io'
 export const MOOV_API_VERSION = 'v2024.01.00'
 
@@ -16,3 +18,11 @@ export const MOOV_SIGNATURE_HEADER = 'x-signature'
 export const MOOV_TIMESTAMP_HEADER = 'x-timestamp'
 export const MOOV_NONCE_HEADER = 'x-nonce'
 export const MOOV_WEBHOOK_ID_HEADER = 'x-webhook-id'
+
+// The payment method type a payout to a bank account uses, by rail. A rail with
+// no entry has no method.
+export const MOOV_CREDIT_TYPE_BY_RAIL = new Map<Rail, string>([
+  ['ACH', 'ach-credit-standard'],
+  ['ACH_SAME_DAY', 'ach-credit-same-day'],
+  ['RTP', 'rtp-credit'],
+])

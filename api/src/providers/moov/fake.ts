@@ -91,6 +91,7 @@ export const linkByProcessorToken: MoovRails['linkByProcessorToken'] = async (
     {
       paymentMethodID: next('pm'),
       paymentMethodType: 'ach-credit-standard',
+      bankAccountID: created.bankAccountID,
       bankName: created.bankName,
       lastFourAccountNumber: created.lastFourAccountNumber,
     },
@@ -132,6 +133,7 @@ export const confirmMicroDeposits: MoovRails['confirmMicroDeposits'] = async (
     {
       paymentMethodID: next('pm'),
       paymentMethodType: 'ach-credit-standard',
+      bankAccountID: verified.bankAccountID,
       bankName: verified.bankName,
       lastFourAccountNumber: verified.lastFourAccountNumber,
     },
@@ -145,7 +147,10 @@ export const paymentMethods: MoovRails['paymentMethods'] = async (accountID) => 
 }
 
 export const createTransfer: MoovRails['createTransfer'] = async (request) => {
-  record('createTransfer', `${request.idempotencyKey}:${request.amountCents}`)
+  record(
+    'createTransfer',
+    `${request.idempotencyKey}:${request.amountCents}:${request.destinationPaymentMethodID}`
+  )
   const replayed = idempotency.get(request.idempotencyKey)
   if (replayed) return transfers.get(replayed) as MoovTransfer
 

@@ -124,6 +124,7 @@ test('the Pay to list caches the Moov payment method on the row', async () => {
           paymentMethodType: 'ach-credit-standard',
           bankName: 'Micro Deposit Bank',
           lastFourAccountNumber: '6789',
+          bankAccountID: pending.moov_bank_account_id,
         },
       ])
 

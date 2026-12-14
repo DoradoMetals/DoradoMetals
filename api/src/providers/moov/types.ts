@@ -15,6 +15,7 @@ export type MoovBankAccount = {
 export type MoovPaymentMethod = {
   paymentMethodID: string
   paymentMethodType: string
+  bankAccountID: string | null
   bankName: string | null
   lastFourAccountNumber: string | null
 }

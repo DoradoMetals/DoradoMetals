@@ -1,4 +1,7 @@
 import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
+import { LinkMethod } from '@dorado/contracts'
+import { MOOV_CREDIT_TYPE_BY_RAIL } from '#providers/moov/constants.ts'
+import type { MoovPaymentMethod } from '#providers/moov/types.ts'
 import type {
   BankLink,
   Direction,
@@ -152,8 +155,36 @@ export function assertWritten(id: string, written: boolean): void {
   }
 }
 
+// The one payment method a payout to this link is sent to: a method of the
+// link's own bank account, of the credit type for its rail. No method, or more
+// than one, is null - nothing is guessed from a last-four value.
+export function methodFor(link: BankLink, offered: MoovPaymentMethod[]): MoovPaymentMethod | null {
+  const type = link.rail ? MOOV_CREDIT_TYPE_BY_RAIL.get(link.rail) : undefined
+  if (!type || !link.moov_bank_account_id) return null
+  const own = offered.filter(
+    (method) =>
+      method.bankAccountID === link.moov_bank_account_id && method.paymentMethodType === type
+  )
+  return own.length === 1 ? (own[0] as MoovPaymentMethod) : null
+}
+
 export function assertPayable(transfer: Transfer, link: BankLink | undefined): BankLink {
   if (!link) throw new NotFound(`payment ${transfer.id} names no bank account to pay`)
+  // A payment with no customer and no refiner order has no one a bank account could belong to.
+  if (transfer.counterparty_user_id === null && !transfer.refining_order_id) {
+    throw new Conflict(
+      `payment ${transfer.id} has no customer and no refiner order, so no bank account is paid for it`
+    )
+  }
+  if (transfer.counterparty_user_id !== null && link.user_id !== transfer.counterparty_user_id) {
+    throw new Conflict(`bank account ${link.id} does not belong to the customer of this payment`)
+  }
+  // A link that staff recorded by hand has no bank account of ours to check it by.
+  if (link.linked_by === LinkMethod.enum.vendor_form && !transfer.refining_order_id) {
+    throw new Conflict(
+      `bank account ${link.id} was recorded by hand by staff, and is paid on a refiner order only`
+    )
+  }
   if (link.status !== 'verified') {
     throw new Conflict(`bank account ${link.id} is ${link.status}, so nothing may be sent to it`)
   }
