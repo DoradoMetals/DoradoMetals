@@ -83,6 +83,39 @@ describe('Accordion', () => {
     expect(trigger.className).toMatch(/hover:opacity-100/)
     const chevron = trigger.querySelector('svg')
     expect(chevron?.getAttribute('class')).toMatch(/text-muted-foreground/)
-    expect(chevron?.getAttribute('class')).toMatch(/group-hover:text-foreground/)
+    const tokens = (chevron?.getAttribute('class') ?? '').split(/\s+/)
+    expect(tokens).toContain('group-enabled:group-hover:text-foreground')
+  })
+
+  // A disabled Accordion must not change on hover. The bare `group-hover:` token would brighten
+  // the chevron of a disabled trigger; `group-enabled:` guards it.
+  it('a disabled Accordion does not brighten its chevron on hover: the hover class is guarded by enabled', () => {
+    const { getByRole } = render(
+      <Accordion label="Shipping" disabled>
+        <p>Details</p>
+      </Accordion>
+    )
+    const tokens = (getByRole('button').querySelector('svg')?.getAttribute('class') ?? '').split(
+      /\s+/
+    )
+    expect(tokens).toContain('group-enabled:group-hover:text-foreground')
+    expect(tokens).not.toContain('group-hover:text-foreground')
+  })
+
+  // The trigger is a tertiary Button, which carries no border class. Neither does the Accordion
+  // add one, and `disabled:opacity-100` already holds the trigger at 1 (the root fades the row),
+  // so a `disabled:hover:` twin is dead code.
+  it('the trigger carries no border class and no disabled:hover:opacity guard of its own', () => {
+    const { getByRole } = render(
+      <Accordion label="Shipping" disabled>
+        <p>Details</p>
+      </Accordion>
+    )
+    const tokens = Array.from(getByRole('button').classList)
+    expect(tokens.filter((token) => /(^|:)border(-|$)/.test(token))).toEqual([])
+    expect(tokens).not.toContain('border-transparent')
+    expect(tokens).not.toContain('disabled:hover:opacity-100')
+    expect(tokens).toContain('hover:opacity-100')
+    expect(tokens).toContain('disabled:opacity-100')
   })
 })

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 
+import { link, page, trailOf } from '@/app/admin/tests/crumbs'
+
 const locksCalls = vi.hoisted(() => [] as Record<string, unknown>[])
+const media = vi.hoisted(() => ({ desktop: true }))
 
 vi.mock('@dorado/components', async (original) => ({
   ...(await original<typeof import('@dorado/components')>()),
-  useMediaUp: () => true,
+  useMediaUp: () => media.desktop,
 }))
 vi.mock('@dorado/client', async (original) => ({
   ...(await original<typeof import('@dorado/client')>()),
@@ -42,6 +45,7 @@ const { SpotsScreen } = await import('../_components')
 
 beforeEach(() => {
   locksCalls.length = 0
+  media.desktop = true
 })
 
 describe('the spots page', () => {
@@ -74,5 +78,21 @@ describe('the spots page', () => {
       expect(grid.className).toContain('grid')
       expect(grid.className).not.toContain('items-start')
     }
+  })
+})
+
+// Ruling 176, item 19: the breadcrumb shows on mobile as on desktop (Pricing file 303:2536).
+describe('the spots breadcrumb', () => {
+  test.each([
+    { desktop: true, where: 'desktop' },
+    { desktop: false, where: 'mobile' },
+  ])('on $where it reads Admin, Pricing, Spots, with Spots as the page', ({ desktop }) => {
+    media.desktop = desktop
+    render(<SpotsScreen />)
+    expect(trailOf()).toEqual([
+      link('Admin', '/admin'),
+      link('Pricing', '/admin/pricing'),
+      page('Spots'),
+    ])
   })
 })

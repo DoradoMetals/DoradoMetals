@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { expectNoAxeViolations } from '@/shared/tests/axe'
+import { crumbNav, link, page, precedes, trailOf } from '@/app/admin/tests/crumbs'
 
 import * as components from '../_components'
 import { LeadsScreen } from '../_components'
@@ -115,6 +116,13 @@ describe('the leads list, Default', () => {
     expect(screen.getByRole('button', { name: 'New lead' })).toBeTruthy()
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/admin')
+  })
+
+  test('the breadcrumb is Admin, then Leads as the page', async () => {
+    stubApi(routes())
+    mount()
+    await screen.findByRole('heading', { name: 'Leads', level: 1 })
+    expect(trailOf()).toEqual([link('Admin', '/admin'), page('Leads')])
   })
 
   test('draws the table columns and one row per lead from GET /leads', async () => {
@@ -645,6 +653,17 @@ describe('the leads list states', () => {
     expect(screen.queryByRole('table')).toBeNull()
     expect(await screen.findByText('$1,240 est.')).toBeTruthy()
     expect(screen.getAllByText('Website').length).toBeGreaterThan(0)
+  })
+
+  // Ruling 176, item 19. Figma draws the breadcrumb as the first child of the Head of the
+  // Mobile Admin Header (34:2661, Breadcrumb I511:3528;734:325), above the title: Admin > Leads.
+  test('Mobile keeps the breadcrumb, above the title, with the desktop crumbs', async () => {
+    desktop(false)
+    stubApi(routes())
+    mount()
+    const title = await screen.findByRole('heading', { name: 'Leads', level: 1 })
+    expect(trailOf()).toEqual([link('Admin', '/admin'), page('Leads')])
+    expect(precedes(crumbNav(), title)).toBe(true)
   })
 
   test('Mobile has no axe violations', async () => {

@@ -48,3 +48,42 @@ describe('Checkbox', () => {
     expect(box.className).toMatch(/disabled:data-\[state=checked\]:text-muted-foreground/)
   })
 })
+
+// Jacob, 2026-12-13: ticking a lot's checkbox moved the Lots row about 1 px. Measured in Chromium
+// (a Lots card with the real classes): ticking "Select all" shrank the header row from 29.39 to
+// 27.39 px and pulled the table up by 2 px, and ticking one row's box moved the box itself by
+// 0.5 px. With the check mark taken out of flow nothing moved at all. The cause: the box is an
+// inline-block <button>. Unticked it has no in-flow content, so its baseline is its bottom edge;
+// ticked, Radix mounts the Indicator inside it as a flex item and the baseline becomes the
+// glyph's. The line box of the cell around it (and the inline-flex span in a table head) changes
+// height with it. An absolutely positioned mark never takes part in that layout.
+describe('Checkbox does not move what is around it when it is ticked', () => {
+  const ticked = () => {
+    const view = render(<Checkbox aria-label="x" checked onCheckedChange={() => {}} />)
+    const box = view.getByRole('checkbox')
+    view.unmount()
+    return box
+  }
+
+  it('the check mark is out of flow, absolutely positioned inside the box', () => {
+    const mark = ticked().firstElementChild as HTMLElement
+    expect(mark.getAttribute('data-state')).toBe('checked')
+    expect(mark.classList.contains('absolute')).toBe(true)
+  })
+
+  it('the box is the positioning parent, with a fixed size, ticked or not', () => {
+    const on = ticked()
+    expect(on.classList.contains('relative')).toBe(true)
+    expect(on.classList.contains('size-4')).toBe(true)
+  })
+
+  it('the box carries the same classes ticked and unticked; only data-state and aria-checked move', () => {
+    const view = render(<Checkbox aria-label="y" onCheckedChange={() => {}} />)
+    const off = view.getByRole('checkbox')
+    view.unmount()
+    const on = ticked()
+    expect(on.className).toBe(off.className)
+    expect(off.getAttribute('aria-checked')).toBe('false')
+    expect(on.getAttribute('aria-checked')).toBe('true')
+  })
+})

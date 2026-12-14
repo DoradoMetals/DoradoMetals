@@ -322,12 +322,10 @@ export function OrdersScreen() {
         action={<NewOrderButton layout={mobile ? 'mobile' : 'desktop'} />}
         nav={<AdminTabs active="orders" />}
         breadcrumb={
-          mobile ? undefined : (
-            <Breadcrumb
-              linkComponent={NextLink}
-              items={[{ label: 'Admin', href: protectedRoutes.admin.path }, { label: 'Orders' }]}
-            />
-          )
+          <Breadcrumb
+            linkComponent={NextLink}
+            items={[{ label: 'Admin', href: protectedRoutes.admin.path }, { label: 'Orders' }]}
+          />
         }
         chips={DIRECTIONS.map((entry) => (
           <Chip

@@ -6,7 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../cn'
 
 const buttonVariants = cva(
-  'relative cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-transparent font-medium transition-[color,background-color,border-color,opacity] hover:opacity-85 focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'relative cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-[color,background-color,opacity] hover:opacity-85 focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ const buttonVariants = cva(
         tertiary: 'bg-transparent',
         // Icon Button Variant=Subtle (457:75): placeholder glyph at rest, the
         // tertiary look on hover, no box. Neutral only.
-        subtle: 'bg-transparent border-0 text-placeholder hover:text-subtle',
+        subtle: 'bg-transparent text-placeholder hover:text-subtle disabled:hover:text-placeholder',
       },
       intent: {
         neutral: '',
@@ -63,13 +63,27 @@ const buttonVariants = cva(
       { variant: 'primary', intent: 'warning', className: 'bg-warning text-warning-foreground' },
       { variant: 'primary', intent: 'info', className: 'bg-info text-info-foreground' },
 
-      { variant: 'secondary', intent: 'neutral', className: 'border-border text-foreground' },
-      { variant: 'secondary', intent: 'success', className: 'border-success text-success' },
-      { variant: 'secondary', intent: 'danger', className: 'border-destructive text-destructive' },
-      { variant: 'secondary', intent: 'warning', className: 'border-warning text-warning' },
-      { variant: 'secondary', intent: 'info', className: 'border-info text-info' },
-
-      { variant: 'tertiary', className: 'border-0' },
+      {
+        variant: 'secondary',
+        intent: 'neutral',
+        className: 'inset-ring inset-ring-border text-foreground',
+      },
+      {
+        variant: 'secondary',
+        intent: 'success',
+        className: 'inset-ring inset-ring-success text-success',
+      },
+      {
+        variant: 'secondary',
+        intent: 'danger',
+        className: 'inset-ring inset-ring-destructive text-destructive',
+      },
+      {
+        variant: 'secondary',
+        intent: 'warning',
+        className: 'inset-ring inset-ring-warning text-warning',
+      },
+      { variant: 'secondary', intent: 'info', className: 'inset-ring inset-ring-info text-info' },
 
       { variant: 'tertiary', intent: 'neutral', className: 'text-subtle' },
       { variant: 'tertiary', intent: 'success', className: 'text-success' },
@@ -138,6 +152,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps & ButtonIconProps
       iconStrokeWidth,
       asChild = false,
       hitArea = true,
+      onPointerDown,
       ...props
     },
     ref
@@ -149,6 +164,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps & ButtonIconProps
         className={cn(hitArea && 'hit-area', buttonVariants({ variant, intent, size, className }))}
         ref={ref}
         {...props}
+        onPointerDown={props.disabled ? undefined : onPointerDown}
       >
         {Icon && iconPlacement === 'left' && <Icon size={iconSize} strokeWidth={strokeWidth} />}
         <Slottable>{props.children}</Slottable>

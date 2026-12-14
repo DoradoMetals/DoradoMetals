@@ -232,12 +232,10 @@ export function LeadsScreen() {
         layout={layout}
         nav={<AdminTabs active="people" />}
         breadcrumb={
-          mobile ? undefined : (
-            <Breadcrumb
-              linkComponent={NextLink}
-              items={[{ label: 'Admin', href: protectedRoutes.admin.path }, { label: 'Leads' }]}
-            />
-          )
+          <Breadcrumb
+            linkComponent={NextLink}
+            items={[{ label: 'Admin', href: protectedRoutes.admin.path }, { label: 'Leads' }]}
+          />
         }
         chips={PEOPLE.map((label) => (
           <Chip

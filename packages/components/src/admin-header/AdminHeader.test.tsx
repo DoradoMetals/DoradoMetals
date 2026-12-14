@@ -161,6 +161,46 @@ describe('AdminHeader count, filter slot and mobile divider (730:8, 734:269)', (
     expect(row.className).toContain('flex-wrap')
   })
 
+  // Ruling 176, item 19. Library Admin Header / Mobile 734:269: the Breadcrumb (734:325) is the
+  // first child of the Head (735:324), under the Nav tabs and above the Title, chips, divider,
+  // search and action.
+  it('mobile draws the breadcrumb it is given first in the head, above the title and every slot', () => {
+    const { getByRole, getByText } = full('mobile')
+    const nav = getByRole('navigation', { name: 'Breadcrumb' })
+    const head = nav.parentElement as HTMLElement
+    expect(head.firstElementChild).toBe(nav)
+    const after = (node: Node) =>
+      (nav.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(after(getByRole('heading', { name: 'Inventory' }))).toBe(true)
+    expect(after(getByText('23 lots on hand'))).toBe(true)
+    expect(after(getByRole('button', { name: 'All' }))).toBe(true)
+    expect(after(getByRole('textbox', { name: 'Search' }))).toBe(true)
+    expect(after(getByRole('button', { name: 'New lot' }))).toBe(true)
+    const tabs = getByText('Orders')
+    expect((tabs.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true)
+  })
+
+  it('mobile draws the breadcrumb with nothing else in the head but the title', () => {
+    const { getByRole } = render(
+      <AdminHeader
+        layout="mobile"
+        title="Leads"
+        breadcrumb={<Breadcrumb items={[{ label: 'Admin', href: '/admin' }, { label: 'Leads' }]} />}
+      />
+    )
+    const nav = getByRole('navigation', { name: 'Breadcrumb' })
+    expect(nav.nextElementSibling?.contains(getByRole('heading', { name: 'Leads' }))).toBe(true)
+  })
+
+  it('mobile and desktop draw the same crumbs', () => {
+    const mobile = full('mobile')
+    const text = mobile.getByRole('navigation', { name: 'Breadcrumb' }).textContent
+    mobile.unmount()
+    const desktop = full('desktop')
+    expect(desktop.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toBe(text)
+    expect(text).toContain('Inventory')
+  })
+
   it('desktop draws no head divider', () => {
     const { container } = full('desktop')
     expect(container.querySelector('[data-part="head-divider"]')).toBeNull()

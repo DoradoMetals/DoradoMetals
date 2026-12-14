@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { expectNoAxeViolations } from '@/shared/tests/axe'
+import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
 
 import * as components from '../_components'
 import {
@@ -267,6 +268,23 @@ describe('the lead screen states', () => {
     stubApi(leadRoutes({ [`GET /leads/${LEAD_A}`]: fail(404, 'no such lead') }))
     mountLead()
     expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  // Ruling 176, item 19. Figma draws the breadcrumb as the first child of the mobile Entity
+  // Header (34:2702, Breadcrumb I189:3635;189:3553;1128:4196): Admin > Leads > {name}.
+  test('Mobile keeps the breadcrumb, first in the card, with the desktop crumbs', async () => {
+    desktop(false)
+    stubApi(leadRoutes())
+    mountLead()
+    await screen.findByRole('heading', { name: 'Dwight Okafor', level: 1 })
+    const nav = crumbNav()
+    expect(nav.parentElement?.getAttribute('data-layout')).toBe('mobile')
+    expect(nav.parentElement?.firstElementChild).toBe(nav)
+    expect(trailOf(nav)).toEqual([
+      link('Admin', '/admin'),
+      link('Leads', '/admin/leads'),
+      page('Dwight Okafor'),
+    ])
   })
 
   test('Mobile draws the header and every card', async () => {

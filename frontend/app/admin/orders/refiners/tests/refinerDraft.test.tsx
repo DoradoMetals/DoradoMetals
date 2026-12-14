@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
+
 import { RefinerDraft } from '../_components'
 import { LOCATION, ORDER, ORG, REFINER, desktop, employees, order, stubApi } from './fixtures'
 
@@ -62,16 +64,44 @@ afterEach(() => {
 })
 
 describe('RefinerDraft', () => {
-  test('the header breadcrumb reads Admin, Orders, Refiners, New with no link on New', async () => {
+  // Item 18 and ruling 176: /admin/orders/refiners has no page, so it has no crumb. The URL
+  // /admin/orders/refiners/new stays; the trail reads Admin > Orders > New.
+  test('the header breadcrumb reads Admin, Orders, New: no Refiners crumb, New is the page', async () => {
     stubApi({ 'GET /suppliers/get_all': refiners, 'GET /employees': employees })
     wrap(<RefinerDraft direction="sell" />)
-    const nav = await screen.findByRole('navigation', { name: 'Breadcrumb' })
-    const links = within(nav).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['Admin', 'Orders', 'Refiners'])
-    expect(links[0]?.getAttribute('href')).toBe('/admin')
-    expect(links[1]?.getAttribute('href')).toBe('/admin/orders')
-    expect(nav.textContent).toContain('New')
-    expect(within(nav).queryByRole('link', { name: 'New' })).toBeNull()
+    await screen.findByText('Draft sales order')
+    expect(trailOf()).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('New'),
+    ])
+    expect(within(crumbNav()).queryByText('Refiners')).toBeNull()
+  })
+
+  test('the purchase draft reads the same three crumbs', async () => {
+    stubApi({ 'GET /suppliers/get_all': refiners, 'GET /employees': employees })
+    wrap(<RefinerDraft direction="buy" />)
+    await screen.findByText('Draft purchase order')
+    expect(trailOf()).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('New'),
+    ])
+  })
+
+  test('on mobile the draft keeps the breadcrumb, first in the card, with the same crumbs', async () => {
+    desktop(false)
+    stubApi({ 'GET /suppliers/get_all': refiners, 'GET /employees': employees })
+    wrap(<RefinerDraft direction="sell" />)
+    await screen.findByText('Draft sales order')
+    const nav = crumbNav()
+    expect(nav.parentElement?.getAttribute('data-layout')).toBe('mobile')
+    expect(nav.parentElement?.firstElementChild).toBe(nav)
+    expect(trailOf(nav)).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('New'),
+    ])
   })
 
   test('reads Draft sales order and holds Create until a refiner is chosen', async () => {

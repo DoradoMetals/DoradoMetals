@@ -64,11 +64,9 @@ describe('Button state matrix', () => {
         "[&_svg]:shrink-0",
         "[&_svg]:size-4",
         "bg-primary",
-        "border",
-        "border-transparent",
         "cursor-pointer",
+        "disabled:cursor-not-allowed",
         "disabled:opacity-50",
-        "disabled:pointer-events-none",
         "focus-ring",
         "font-medium",
         "gap-2xs-plus",
@@ -83,7 +81,7 @@ describe('Button state matrix', () => {
         "rounded-lg",
         "text-primary-foreground",
         "text-small",
-        "transition-[color,background-color,border-color,opacity]",
+        "transition-[color,background-color,opacity]",
         "whitespace-nowrap",
       ]
     `)

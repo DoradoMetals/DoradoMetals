@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { OrderView } from '@dorado/contracts'
 
+import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
+
 import { OrderScreen } from '../_components'
 import { desktop } from '../../tests/fixtures'
 import { ORDER_ID, act, orderView, stubOrder } from './screenFixtures'
@@ -112,6 +114,23 @@ describe('OrderScreen composition', () => {
     const main = await screen.findByTestId('order-main')
     expect(screen.getByTestId('order-screen').getAttribute('data-layout')).toBe('mobile')
     expect(main.parentElement!.className).not.toContain('grid-cols')
+  })
+
+  // Ruling 176, item 19: Figma draws the breadcrumb as the first child of the mobile Entity
+  // Header (1106:22805, Breadcrumb 1128:4196), above the eyebrow and the name.
+  test('at 390 the header keeps the breadcrumb, first in the card, with the desktop crumbs', async () => {
+    desktop(false)
+    stubOrder(orderView('purchase'))
+    wrap()
+    await screen.findByTestId('order-main')
+    const nav = crumbNav()
+    expect(nav.parentElement?.getAttribute('data-layout')).toBe('mobile')
+    expect(nav.parentElement?.firstElementChild).toBe(nav)
+    expect(trailOf(nav)).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('PO-2481'),
+    ])
   })
 
   test('a card that fails to load fails alone', async () => {
