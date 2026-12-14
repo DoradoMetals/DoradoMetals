@@ -2,15 +2,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+import { crumbNav, link, page, precedes, trailOf } from '@/app/admin/tests/crumbs'
+
 import { OrdersScreen } from '../_components'
 import { ID_A, ID_B, desktop, item, stubApi, type Routes } from './fixtures'
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+const { push, url } = vi.hoisted(() => ({ push: vi.fn(), url: { search: '' } }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/admin/orders',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(url.search),
 }))
 
 const REFINER = '00000000-0000-4000-8000-0000000000f1'
@@ -84,6 +86,7 @@ beforeEach(() => desktop(true))
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  url.search = ''
 })
 
 describe('the orders screen', () => {
@@ -367,5 +370,142 @@ describe('the orders screen', () => {
         )
       ).toBe(true)
     )
+  })
+})
+
+// Ruling 176: a breadcrumb mirrors the URL path. /admin/orders is Admin > Orders;
+// the Purchases and Sales chips change the query, not the path, so they add no crumb.
+describe('the orders breadcrumb', () => {
+  const crumbs = () => screen.getByRole('navigation', { name: 'Breadcrumb' })
+  const labels = () =>
+    within(crumbs())
+      .getAllByRole('listitem')
+      .map((li) => li.textContent?.trim())
+
+  describe.each([
+    { chip: 'Purchases', search: '', other: 'Sales' },
+    { chip: 'Sales', search: '?direction=sale', other: 'Purchases' },
+  ])('with the $chip chip selected', ({ chip, search, other }) => {
+    const open = async () => {
+      url.search = search
+      stubApi(routes())
+      mount()
+      await screen.findByText('PO-2481')
+    }
+
+    test('it has exactly two crumbs, Admin and Orders', async () => {
+      await open()
+      expect(labels()).toEqual(['Admin', 'Orders'])
+    })
+
+    test('Admin is the only link, and it goes to /admin', async () => {
+      await open()
+      const links = within(crumbs()).getAllByRole('link')
+      expect(links.map((a) => a.textContent)).toEqual(['Admin'])
+      expect(links[0]!.getAttribute('href')).toBe('/admin')
+    })
+
+    test('Orders is the current page: not a link, marked aria-current', async () => {
+      await open()
+      const nav = within(crumbs())
+      expect(nav.queryByRole('link', { name: 'Orders' })).toBeNull()
+      expect(nav.getByText('Orders').getAttribute('aria-current')).toBe('page')
+    })
+
+    test('neither chip label is a crumb', async () => {
+      await open()
+      expect(within(crumbs()).queryByText(chip)).toBeNull()
+      expect(within(crumbs()).queryByText(other)).toBeNull()
+    })
+
+    test('both chips still render, the selected one marked current', async () => {
+      await open()
+      expect(screen.getByRole('button', { name: chip }).getAttribute('aria-current')).toBe('page')
+      expect(screen.getByRole('button', { name: other }).getAttribute('aria-current')).toBeNull()
+    })
+  })
+
+  test('choosing the other chip leaves the crumbs at Admin and Orders', async () => {
+    stubApi(routes())
+    mount()
+    await screen.findByText('PO-2481')
+    fireEvent.click(screen.getByRole('button', { name: 'Sales' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sales' }).getAttribute('aria-current')).toBe(
+        'page'
+      )
+    )
+    expect(labels()).toEqual(['Admin', 'Orders'])
+  })
+})
+
+// The screen reads its layout from `lg`; NewOrderButton, given no layout, reads `md`.
+// This viewport sets the two apart, so the test shows which one decided: the layout
+// prop the screen hands to the button (OrdersScreen, the AdminHeader action).
+function viewport(on: { md: boolean; lg: boolean }) {
+  window.matchMedia = ((query: string) => {
+    const px = Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0)
+    return {
+      matches: px >= 1024 ? on.lg : px >= 768 ? on.md : on.md || on.lg,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+describe('the New order button takes its layout from the screen', () => {
+  test('desktop: the button carries its Plus icon, whatever its own breakpoint says', async () => {
+    viewport({ md: false, lg: true })
+    stubApi(routes())
+    mount()
+    const button = await screen.findByRole('button', { name: 'New order' })
+    expect(button.querySelector('svg')).not.toBeNull()
+  })
+
+  test('mobile: the button has no icon, even on a 768 px tablet where its own breakpoint says desktop', async () => {
+    viewport({ md: true, lg: false })
+    stubApi(routes())
+    mount()
+    const button = await screen.findByRole('button', { name: 'New order' })
+    expect(button.querySelector('svg')).toBeNull()
+  })
+})
+
+// Ruling 176 and item 19 of docs/waves/staging-fixes-2026-12-13.md: the breadcrumb shows on
+// mobile as on desktop. Figma draws it as the first child of the Head of the Mobile Admin
+// Header (917:13054, Breadcrumb 917:13054;734:325), above the title.
+describe('the orders breadcrumb on mobile', () => {
+  const open = async () => {
+    desktop(false)
+    stubApi(routes())
+    mount()
+    await screen.findByText('PO-2481')
+  }
+
+  test('it draws the same crumbs as desktop: Admin links to /admin, Orders is the page', async () => {
+    await open()
+    expect(trailOf()).toEqual([link('Admin', '/admin'), page('Orders')])
+  })
+
+  test('it sits above the title, as in the Mobile Admin Header', async () => {
+    await open()
+    const title = screen.getByRole('heading', { name: 'Orders & Lots' })
+    expect(precedes(crumbNav(), title)).toBe(true)
+  })
+
+  test('the Sales chip still adds no crumb', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Sales' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sales' }).getAttribute('aria-current')).toBe(
+        'page'
+      )
+    )
+    expect(trailOf()).toEqual([link('Admin', '/admin'), page('Orders')])
   })
 })

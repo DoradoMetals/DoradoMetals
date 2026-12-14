@@ -2,7 +2,9 @@ import { describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Table, TableBody } from '@dorado/components'
 
-import { LotsRow } from '../LotsRow'
+import { boxSignature } from './boxes'
+
+import { LotsRow, type OrderLotRow } from '../LotsRow'
 import { action, bullionLot, scrapLot, shortLot } from './detailFixtures'
 
 const inTable = (node: React.ReactNode) =>
@@ -104,5 +106,79 @@ describe('LotsRow layout', () => {
   test('every desktop input sits in a w-full min-w-0 wrapper', () => {
     inTable(<LotsRow lot={scrapLot} kind="scrap" />)
     expect(screen.getByRole('row').querySelectorAll('div.w-full.min-w-0')).toHaveLength(4)
+  })
+})
+
+// Jacob, 2026-12-13: ticking a lot gave the row a highlight and moved its content about 1 px up.
+// Figma's Lots Row set (Orders file 1392:4650) has no selected variant: only the checkbox
+// instance changes. So a selected row differs from an unselected one in the checkbox state, in
+// aria-selected / data-state, and in the background the data-state paints; in no box class.
+describe('LotsRow selection does not change the row box', () => {
+  const desktopBox = (lot: OrderLotRow, selected: boolean, kind: 'scrap' | 'bullion' = 'scrap') => {
+    const { unmount } = inTable(
+      <LotsRow lot={lot} kind={kind} selected={selected} onSelectedChange={() => {}} />
+    )
+    const row = screen.getByRole('row')
+    const box = boxSignature(row)
+    const state = {
+      row: [row.getAttribute('aria-selected'), row.getAttribute('data-state')],
+      checkbox: screen.getByRole('checkbox').getAttribute('aria-checked'),
+    }
+    unmount()
+    return { box, state }
+  }
+
+  test('the row and every cell carry the same box classes selected and unselected', () => {
+    const off = desktopBox(scrapLot, false)
+    const on = desktopBox(scrapLot, true)
+    expect(on.box).toEqual(off.box)
+  })
+
+  test('a bullion lot and a short lot do the same', () => {
+    expect(desktopBox(bullionLot, true).box).toEqual(desktopBox(bullionLot, false).box)
+    expect(desktopBox(shortLot, true, 'bullion').box).toEqual(
+      desktopBox(shortLot, false, 'bullion').box
+    )
+  })
+
+  test('only the checkbox state, aria-selected and data-state tell the two apart', () => {
+    expect(desktopBox(scrapLot, false).state).toEqual({ row: [null, null], checkbox: 'false' })
+    expect(desktopBox(scrapLot, true).state).toEqual({
+      row: ['true', 'selected'],
+      checkbox: 'true',
+    })
+  })
+
+  test('the checkbox itself keeps its own box classes when ticked', () => {
+    const classes = (selected: boolean) => {
+      const { unmount } = inTable(
+        <LotsRow lot={scrapLot} kind="scrap" selected={selected} onSelectedChange={() => {}} />
+      )
+      const list = Array.from(screen.getByRole('checkbox').classList).sort()
+      unmount()
+      return list
+    }
+    expect(classes(true)).toEqual(classes(false))
+  })
+
+  test('mobile: the row and its checkbox keep the same box classes, only data-selected differs', () => {
+    const mobile = (selected: boolean) => {
+      const { container, unmount } = render(
+        <LotsRow
+          lot={scrapLot}
+          kind="scrap"
+          layout="mobile"
+          showSelect
+          selected={selected}
+          onSelectedChange={() => {}}
+        />
+      )
+      const row = container.firstElementChild as HTMLElement
+      const out = { box: boxSignature(row), flag: row.getAttribute('data-selected') }
+      unmount()
+      return out
+    }
+    expect(mobile(true).box).toEqual(mobile(false).box)
+    expect([mobile(false).flag, mobile(true).flag]).toEqual([null, 'true'])
   })
 })

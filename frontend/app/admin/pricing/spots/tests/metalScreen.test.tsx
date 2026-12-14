@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { MetalSpot, SpotAdjustmentRead, SpotSourceRead } from '@dorado/contracts'
 
+import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
+
 const media = vi.hoisted(() => ({ desktop: true }))
 
 vi.mock('@dorado/components', async (original) => ({
@@ -130,6 +132,22 @@ describe('the metal screen header', () => {
     ])
     expect(nav.textContent).toContain('Gold')
     expect(within(nav).queryByRole('link', { name: 'Gold' })).toBeNull()
+  })
+
+  // Ruling 176, item 19: Figma draws it first in the mobile Entity Header (328:4415, Breadcrumb
+  // I328:4430;1128:4196): Admin > Pricing > Spots > Gold.
+  test('on mobile the breadcrumb stays, first in the card, with the same crumbs', () => {
+    media.desktop = false
+    render(<MetalScreen metalId="Gold" />)
+    const nav = crumbNav()
+    expect(nav.parentElement?.getAttribute('data-layout')).toBe('mobile')
+    expect(nav.parentElement?.firstElementChild).toBe(nav)
+    expect(trailOf(nav)).toEqual([
+      link('Admin', '/admin'),
+      link('Pricing', '/admin/pricing'),
+      link('Spots', '/admin/pricing/spots'),
+      page('Gold'),
+    ])
   })
 
   test('the reference line is the source and "last updated", with no Source prefix or "last tick"', () => {

@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@dorado/components'
+import { Button, useMediaUp } from '@dorado/components'
 import { Plus } from '@dorado/icons'
 import { useAdminUser, useSession } from '@dorado/client'
 
@@ -15,10 +15,12 @@ export function NewOrderButton({
   locked,
   layout,
 }: Pick<CreateOrderDrawerProps, 'initial' | 'locked' | 'layout'>) {
+  const wide = useMediaUp('md')
+  const mobile = (layout ?? (wide ? 'desktop' : 'mobile')) === 'mobile'
   const [open, setOpen] = React.useState(false)
   return (
     <>
-      <Button size="sm" icon={Plus} onClick={() => setOpen(true)}>
+      <Button icon={mobile ? undefined : Plus} onClick={() => setOpen(true)}>
         New order
       </Button>
       {open && (

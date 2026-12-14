@@ -37,7 +37,6 @@ export function RefinerDraft({ direction }: { direction: RefiningDirection }) {
             items={[
               { label: 'Admin', href: protectedRoutes.admin.path },
               { label: 'Orders', href: protectedRoutes.adminOrders.path },
-              { label: 'Refiners', href: protectedRoutes.adminOrders.path },
               { label: 'New' },
             ]}
           />

@@ -271,7 +271,7 @@ describe('TableActions', () => {
 
   it('Delete is Secondary Danger', () => {
     const { getByRole } = render(<TableActions selected onDelete={() => {}} />)
-    expect(getByRole('button', { name: 'Delete' }).className).toContain('border-destructive')
+    expect(getByRole('button', { name: 'Delete' }).className).toContain('inset-ring-destructive')
   })
 
   describe('TableActions Delete', () => {

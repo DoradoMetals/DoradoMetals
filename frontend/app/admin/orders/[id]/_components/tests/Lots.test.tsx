@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 
+import { boxSignature } from './boxes'
+
 import { Lots } from '../Lots'
 import { action, bullionLot, scrapLot } from './detailFixtures'
 
@@ -230,5 +232,96 @@ describe('Lots', () => {
     const table = screen.getByRole('table', { name: 'Lots' })
     expect(table.parentElement!.className).toContain('[&>table]:table-fixed')
     expect(table.querySelector('tbody')!.className).toContain('[&>tr]:h-auto')
+  })
+})
+
+// Jacob, 2026-12-13: ticking a lot moved the row and the card end 1 px up. Selecting, or
+// ticking "Select all", is a state change; no box class on the card, the header row, a row or a
+// cell may differ, and the three title buttons may differ only in `disabled`.
+describe('Lots selection does not change the card box', () => {
+  const offers = [action('edit_lots'), action('combine_lots'), action('remove_lots')]
+  const two = [scrapLot, bullionLot]
+
+  const card = (selected: string[], layout: 'desktop' | 'mobile' = 'desktop') => {
+    const { container, unmount } = render(
+      <Lots
+        direction="purchase"
+        lots={two}
+        actions={offers}
+        layout={layout}
+        selected={selected}
+        onSelectedChange={() => {}}
+        onAdd={() => {}}
+        onCombine={() => {}}
+        onRemove={() => {}}
+      />
+    )
+    const box = boxSignature(container.firstElementChild as Element, ['disabled', 'data-selected'])
+    unmount()
+    return box
+  }
+
+  test('none, one and every lot selected draw the same box classes down the whole card', () => {
+    const none = card([])
+    expect(card([scrapLot.id])).toEqual(none)
+    expect(card([scrapLot.id, bullionLot.id])).toEqual(none)
+  })
+
+  test('the mobile list does the same', () => {
+    const none = card([], 'mobile')
+    expect(card([scrapLot.id], 'mobile')).toEqual(none)
+    expect(card([scrapLot.id, bullionLot.id], 'mobile')).toEqual(none)
+  })
+
+  test('the header checkbox, "Select all lots", keeps its box classes and its cell when it ticks', () => {
+    const header = (selected: string[]) => {
+      const { unmount } = render(
+        <Lots
+          direction="purchase"
+          lots={two}
+          actions={offers}
+          selected={selected}
+          onSelectedChange={() => {}}
+        />
+      )
+      const box = screen.getByRole('checkbox', { name: 'Select all lots' })
+      const out = {
+        row: boxSignature(box.closest('tr') as Element),
+        checkbox: Array.from(box.classList).sort(),
+        ticked: box.getAttribute('aria-checked'),
+      }
+      unmount()
+      return out
+    }
+    const none = header([])
+    const all = header([scrapLot.id, bullionLot.id])
+    expect(none.ticked).toBe('false')
+    expect(all.ticked).toBe('true')
+    expect(all.row).toEqual(none.row)
+    expect(all.checkbox).toEqual(none.checkbox)
+  })
+
+  test('with a single lot, ticking it ticks Select all too, and still nothing changes shape', () => {
+    const single = (selected: string[]) => {
+      const { container, unmount } = render(
+        <Lots
+          direction="purchase"
+          lots={[scrapLot]}
+          actions={offers}
+          selected={selected}
+          onSelectedChange={() => {}}
+        />
+      )
+      const ticked = screen
+        .getByRole('checkbox', { name: 'Select all lots' })
+        .getAttribute('aria-checked')
+      const box = boxSignature(container.firstElementChild as Element, ['disabled'])
+      unmount()
+      return { box, ticked }
+    }
+    const none = single([])
+    const one = single([scrapLot.id])
+    expect([none.ticked, one.ticked]).toEqual(['false', 'true'])
+    expect(one.box).toEqual(none.box)
   })
 })

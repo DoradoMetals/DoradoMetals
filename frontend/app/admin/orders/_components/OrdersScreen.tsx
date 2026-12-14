@@ -223,7 +223,6 @@ export function OrdersScreen() {
     : `${pluralize(picked.length, 'order', 'orders')} selected`
 
   const filters = direction === 'purchase' ? purchaseStateFilters : saleStateFilters
-  const current = DIRECTIONS.find((entry) => entry.value === direction)
 
   const card = (item: OrderListItem) => {
     const isSelected = selected.includes(item.id)
@@ -323,16 +322,10 @@ export function OrdersScreen() {
         action={<NewOrderButton layout={mobile ? 'mobile' : 'desktop'} />}
         nav={<AdminTabs active="orders" />}
         breadcrumb={
-          mobile ? undefined : (
-            <Breadcrumb
-              linkComponent={NextLink}
-              items={[
-                { label: 'Admin', href: protectedRoutes.admin.path },
-                { label: 'Orders', href: protectedRoutes.adminOrders.path },
-                { label: current?.label },
-              ]}
-            />
-          )
+          <Breadcrumb
+            linkComponent={NextLink}
+            items={[{ label: 'Admin', href: protectedRoutes.admin.path }, { label: 'Orders' }]}
+          />
         }
         chips={DIRECTIONS.map((entry) => (
           <Chip

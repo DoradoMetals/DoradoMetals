@@ -118,6 +118,58 @@ describe('EntityHeader', () => {
       expect(root.firstElementChild?.getAttribute('aria-label')).toBe('Breadcrumb')
     })
 
+    // Ruling 176, item 19. Library Entity Header 849:41, Layout=Mobile (848:45): the Breadcrumb
+    // (1128:4196) is the first child of the card, above the Identity block, then the Hairline,
+    // then the Actions. The mobile card has no right-hand column to put it in.
+    const before = (first: Node, second: Node) =>
+      (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+    it('mobile draws the breadcrumb it is given, ahead of eyebrow, title, hairline and actions', () => {
+      const { container, getByRole, getByText } = render(
+        <EntityHeader
+          layout="mobile"
+          eyebrow="Purchase order"
+          badge={<Badge>Open</Badge>}
+          title="PO-2189"
+          breadcrumb={crumbs}
+          assignedTo={<div>Assignee</div>}
+          buttons={<Button>Approve</Button>}
+        />
+      )
+      const nav = getByRole('navigation', { name: 'Breadcrumb' })
+      expect(container.firstElementChild?.firstElementChild).toBe(nav)
+      expect(before(nav, getByText('Purchase order'))).toBe(true)
+      expect(before(nav, getByRole('heading', { name: 'PO-2189' }))).toBe(true)
+      expect(before(nav, container.querySelector('[role="none"]') as Node)).toBe(true)
+      expect(before(nav, getByText('Assignee'))).toBe(true)
+      expect(before(nav, getByRole('button', { name: 'Approve' }))).toBe(true)
+    })
+
+    it('mobile draws it even when the card has no actions to put under a hairline', () => {
+      const { container, getByRole } = render(
+        <EntityHeader layout="mobile" title="PO-2189" breadcrumb={crumbs} />
+      )
+      const nav = getByRole('navigation', { name: 'Breadcrumb' })
+      expect(container.firstElementChild?.firstElementChild).toBe(nav)
+      expect(before(nav, getByRole('heading', { name: 'PO-2189' }))).toBe(true)
+    })
+
+    it('mobile and desktop draw the same crumbs', () => {
+      const mobile = render(<EntityHeader layout="mobile" title="x" breadcrumb={crumbs} />)
+      const mobileCrumbs = mobile.getByRole('navigation', { name: 'Breadcrumb' }).textContent
+      mobile.unmount()
+      const desktop = render(<EntityHeader layout="desktop" title="x" breadcrumb={crumbs} />)
+      expect(desktop.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toBe(mobileCrumbs)
+      expect(mobileCrumbs).toContain('PO-2189')
+    })
+
+    it('mobile hides it when showBreadcrumb is false', () => {
+      const { queryByRole } = render(
+        <EntityHeader layout="mobile" title="x" breadcrumb={crumbs} showBreadcrumb={false} />
+      )
+      expect(queryByRole('navigation')).toBeNull()
+    })
+
     it('is hidden when showBreadcrumb is false', () => {
       const { queryByRole } = render(
         <EntityHeader title="x" breadcrumb={crumbs} showBreadcrumb={false} />

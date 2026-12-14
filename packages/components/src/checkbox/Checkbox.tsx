@@ -22,7 +22,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator className="flex items-center justify-center text-current">
+      <CheckboxPrimitive.Indicator className="absolute inset-0 flex items-center justify-center text-current">
         <Check aria-hidden className="size-3" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

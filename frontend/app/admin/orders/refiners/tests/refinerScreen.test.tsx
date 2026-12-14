@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
+import { crumbNav, link, page, trailOf } from '@/app/admin/tests/crumbs'
+
 import { RefinerOrderScreen } from '../_components'
 import { ADMIN, ORDER, action, desktop, lot, order, routesFor, stubApi } from './fixtures'
 
@@ -45,6 +47,46 @@ describe('RefinerOrderScreen header', () => {
     )
     expect(within(crumbs).getByText('RS-2493')).toBeTruthy()
     expect(within(crumbs).queryByRole('link', { name: 'RS-2493' })).toBeNull()
+  })
+
+  // Item 18 and ruling 176: a refiner order reads Admin > Orders > {its number}. The path has a
+  // /refiners segment but no page for it, so no crumb says Refiners.
+  test('the trail is exactly Admin, Orders, then the number as the page: no Refiners crumb', async () => {
+    stubApi(routesFor(order()))
+    wrap(<RefinerOrderScreen orderId={ORDER} />)
+    await screen.findByText('Elemetal Refining')
+    expect(trailOf()).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('RS-2493'),
+    ])
+    expect(within(crumbNav()).queryByText('Refiners')).toBeNull()
+  })
+
+  test('a purchase order reads the same trail with its own number', async () => {
+    stubApi(routesFor(order({ direction: 'buy', number: 'RP-2493' })))
+    wrap(<RefinerOrderScreen orderId={ORDER} />)
+    expect(await screen.findByText('Purchase order')).toBeTruthy()
+    expect(trailOf()).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('RP-2493'),
+    ])
+  })
+
+  test('on mobile the order keeps the breadcrumb, first in the card, with the same crumbs', async () => {
+    desktop(false)
+    stubApi(routesFor(order()))
+    wrap(<RefinerOrderScreen orderId={ORDER} />)
+    await screen.findByText('Elemetal Refining')
+    const nav = crumbNav()
+    expect(nav.parentElement?.getAttribute('data-layout')).toBe('mobile')
+    expect(nav.parentElement?.firstElementChild).toBe(nav)
+    expect(trailOf(nav)).toEqual([
+      link('Admin', '/admin'),
+      link('Orders', '/admin/orders'),
+      page('RS-2493'),
+    ])
   })
 
   test('draws Send only while the order is unsent', async () => {

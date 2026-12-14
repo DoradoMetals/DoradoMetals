@@ -41,16 +41,14 @@ export function PricingHeader({
       layout={mobile ? 'mobile' : 'desktop'}
       nav={<AdminTabs active="pricing" />}
       breadcrumb={
-        mobile ? undefined : (
-          <Breadcrumb
-            linkComponent={NextLink}
-            items={[
-              { label: 'Admin', href: protectedRoutes.admin.path },
-              { label: 'Pricing', href: protectedRoutes.adminPricing.path },
-              { label: current?.label },
-            ]}
-          />
-        )
+        <Breadcrumb
+          linkComponent={NextLink}
+          items={[
+            { label: 'Admin', href: protectedRoutes.admin.path },
+            { label: 'Pricing', href: protectedRoutes.adminPricing.path },
+            { label: current?.label },
+          ]}
+        />
       }
       chips={SECTIONS.map((entry) => (
         <Chip
