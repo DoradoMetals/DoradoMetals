@@ -620,6 +620,41 @@ restyled. The loss audit after the pass is clean. The record is in
     37) on the night of 2026-12-14, and asks for one web page with what
     waits on his review, what is next, and progress.
 
+## Figma pass 2026-12-14a (People): done, and left
+
+The loss audit after the pass is clean. The record is in
+`docs/design/people-comments-log.md`.
+
+97. **The seven superseded lead rows are deleted** (item 92): 655:3001,
+    655:3008, 655:3015, 655:3022, 655:3029, 655:3036 and 655:3043, from
+    `deletion-list-lead-source-rows-2026-12-14-executed.json` with proof per
+    node (an instance in Lifecycle 655:2999, nothing instances it, the text
+    matched). Node delta -49 as predicted; components, sets and sections
+    unchanged. [692:23632](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=692-23632) is the one lead-created row. The worker also
+    resized section 655:3436 from 4720 to 4272 high to close the empty
+    space; kept. Bot pin 2045219280 is answered.
+98. **The banned customer header needed no change** (item 94). State=Banned
+    [172:5936](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=172-5936) already shows Assigned to and Unban only. No screen
+    draws a banned customer, and the set has no mobile banned variant.
+99. **Item 95 rested on a wrong reading by the orchestrator.** The employee
+    screen [78:2727](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=78-2727) uses the customer header set, but its buttons are
+    relabelled: it shows Message and Disable, not Ban, and no New order or
+    Assigned to. The mobile twin [77:4959](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=77-4959) has a hand-built header frame
+    77:4962 with Edit and Disable. Nothing changed. An Employees Header set
+    [442:6218](https://www.figma.com/design/5cEytffOkxIfqdRWFaTWpl/People?node-id=442-6218) (Viewer Owner or Employee, by Layout) exists and no
+    screen uses it. Waits on Jacob: whether the two screens move onto that
+    set and with which variant (Owner adds Save; Employee has no buttons),
+    whether Message and Edit stay, and a delete word for frame 77:4962
+    (a worker does not delete it without one).
+100. **The Active customer header main hides New order and both screens
+    override it on.** 172:5921 has `Show button 1` false; 37:2248 and
+    37:2558 set it true. The main takes the screens' value in the next
+    People pass, so a new instance is right by default.
+101. **The Library Entity Header in People has no `Show action row`.** The
+    publish had not reached the file at 00:15 CST on 2026-12-14; a file
+    takes a Library update when someone accepts it (Assets, Libraries,
+    Update).
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
