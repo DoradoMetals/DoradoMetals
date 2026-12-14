@@ -23,7 +23,7 @@ runs:
   steps:
     - name: install the Railway CLI
       shell: bash
-      run: npm i -g @railway/cli --no-fund --no-audit --loglevel=error
+      run: npm i -g @railway/cli@5.81.1 --no-fund --no-audit --loglevel=error
 
     # --kv (not --json): its own --help describes --kv as "prints raw
     # values" in plain KEY=value lines, which is unambiguous to parse with

@@ -147,6 +147,7 @@ that proves the detector still fires.
 | `lint:test-locks` | a test that writes a lock-requiring table without taking the lock |
 | `lint:test-actor` | a test that writes an audited table with no actor set |
 | `lint:script-guards` | a script under `api/scripts` or `frontend/scripts` with neither a self-test nor a recorded excuse |
+| `lint:workflows` | a workflow or composite action under `.github/` that breaks a rule of `docs/waves/ci-hardening.md`, or is written outside the plain subset of YAML the lint reads |
 
 Three rules the lints do not cover:
 
@@ -168,23 +169,23 @@ Three rules the lints do not cover:
 ## The gate
 
 `pnpm check` before committing. `scripts/check.mjs` builds `@dorado/contracts`
-first — everything imports its dist — then runs five groups concurrently. 45
+first — everything imports its dist — then runs five groups concurrently. 47
 members in all.
 
 | group | steps | needs the dev database |
 |---|---|---|
-| `api-lint` | the 21 lints above, plus `audit:silent-mutations` | no |
+| `api-lint` | the 22 lints above, plus `audit:silent-mutations` | no |
 | `api-test` | `typecheck`, then `test:coverage` | no (local Postgres) |
 | `design` | `figma:tokens`, `figma:inventory`, `figma:hygiene` | no |
 | `components` | `icons` / `components` / `client` typecheck and test, serial | no |
-| `dev-db` | `verify:fresh`, `validate`, `verify:genesis`, `verify:replay`, `verify:backfill`, `validate:wire`, `audit:coverage`, `audit:indexes`, `audit:query-paths`, `audit:constraints`, `audit:non-finite`, `audit:nullability` — one at a time | **yes** |
+| `dev-db` | `verify:fresh`, `validate`, `verify:genesis`, `verify:replay`, `verify:backfill`, `validate:wire`, `audit:coverage`, `audit:indexes`, `audit:query-paths`, `audit:constraints`, `audit:non-finite`, `audit:nullability`, `lint:script-guards:db` — one at a time | **yes** |
 
 `components` and `dev-db` are serial inside themselves on purpose: the first
 oversubscribed the cores badly enough to fail a component test on a timeout that
 is not a real bug, and the second livelocked on concurrent dev queries.
 
 `pnpm check:fast` runs the contracts build plus `api-lint`, `api-test` and
-`design` — 28 members, about 21 seconds. It omits the `components` and `dev-db`
+`design` — 29 members, about 21 seconds. It omits the `components` and `dev-db`
 groups, which is everything that touches the dev database. `pnpm check:serial`
 still exists as a literal chain, but it has fallen behind `check.mjs` and no
 longer runs the same members. `pnpm check` is what gates a commit.

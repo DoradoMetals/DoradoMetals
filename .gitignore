@@ -33,3 +33,7 @@ frontend/blob-report/
 # `pnpm --filter @dorado/api test:coverage`
 api/coverage/
 consent-proof/
+
+# Database dumps (pg_dump output and an encrypted copy of one) never enter git.
+*.dump
+*.dump.age

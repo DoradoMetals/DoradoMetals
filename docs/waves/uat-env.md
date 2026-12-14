@@ -315,3 +315,43 @@ The workflow is two jobs: `guard` runs first with no checkout, checks whether
 `if: needs.guard.outputs.have-prod-url == 'true'`). The daily 09:00 UTC
 schedule stays active either way - whether it does anything depends only on
 whether that one optional secret exists.
+
+### Delta after lane ci-hardening (2026-12-14)
+
+This section replaces what the sections above say about the three
+workflows where they differ. The rules and their reasons are in
+`docs/waves/ci-hardening.md`.
+
+- **`check.yml`** names no secret and reaches no remote database. It runs
+  the lints (with `lint:workflows`), the typechecks, the design checks,
+  the component tests and the frontend typecheck. It runs no API test:
+  the `railway-env` step and `test:on-dev` left the file. The API suite
+  in CI is its own lane and waits on the owner's choice of database.
+- **`deploy-staging.yml`** runs for a `workflow_dispatch` on `dev`, or for
+  a `workflow_run` of `check` that ended in `success`, came from a `push`,
+  on the branch `dev`, of this repository itself. It checks out the
+  commit that `check` ran on.
+- **`refresh-staging.yml`** uploads no artifact. The dump is written under
+  `$RUNNER_TEMP` and a step that always runs deletes it. Its `guard` job
+  runs on the default branch only. The rollback copy is `staging_prev`.
+  The workflow is not the off-site backup.
+- **Every workflow**: actions pinned to a commit id with the tag as a
+  comment, the Railway CLI at an exact version, a top-level
+  `permissions` block, a timeout on every job, `persist-credentials:
+  false` on every checkout. `.github/dependabot.yml` moves the actions
+  weekly.
+- **`pnpm --filter @dorado/api lint:workflows`** refuses a file under
+  `.github/` that breaks one of these rules, and refuses a form of YAML
+  its reader does not read (`plain-yaml`). Run it before a workflow
+  change is committed; the gate and `check.yml` run it too.
+- **`refresh-staging.mjs`** deletes the temp directory it made on every
+  exit path and refuses `--dump-out` inside the work tree.
+
+Three points for the owner before the nightly refresh runs on GitHub:
+
+1. Put the production read-only URL in a GitHub environment with a branch
+   rule, so only `master` may use it. The workflow checks the branch too,
+   but the environment rule is the control.
+2. Say where the off-site backup goes. The workflow uploads none.
+3. The Railway CLI version is moved by hand; Dependabot moves the actions
+   only.
