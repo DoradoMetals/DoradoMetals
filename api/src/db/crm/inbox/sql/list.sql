@@ -72,4 +72,8 @@ SELECT
      ORDER BY ll.created_at DESC
      LIMIT 1
   ) l ON true
+ -- $1 viewer: an employee's id keeps only the conversations with customers
+ -- and leads assigned to them (ruling 155); an unknown number has no
+ -- assignee, so only an owner (NULL) sees it.
+ WHERE ($1::uuid IS NULL OR coalesce(u.assigned_to_id, l.assigned_to_id) = $1::uuid)
  ORDER BY (g.unread_count > 0) DESC, g.last_message_at DESC

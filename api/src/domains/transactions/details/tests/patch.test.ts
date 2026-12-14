@@ -22,7 +22,7 @@ let payout: PayoutFixture
 beforeAll(async () => {
   admin = (
     await outside<UserFixture>(
-      `SELECT id, name, email FROM auth.users WHERE role = 'admin' LIMIT 1`
+      `SELECT id, name, email FROM auth.users WHERE role = 'owner' LIMIT 1`
     )
   )[0]
   assert.ok(admin, 'dev has no admin user')
@@ -59,7 +59,7 @@ const readState = async (client: PoolClient) => {
 test('waiving sets the flag and leaves the stored fee alone', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const before = await readState(client)
 
         const res = await request(app)
@@ -80,7 +80,7 @@ test('waiving sets the flag and leaves the stored fee alone', async () => {
 test('un-waiving clears the flag and the stored fee is still the same number', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const before = await readState(client)
 
         const on = await request(app)
@@ -105,7 +105,7 @@ test('un-waiving clears the flag and the stored fee is still the same number', a
 test('a document may set the fee and waive it, and both are recorded', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .patch(`/api/payments/details/${payout.id}`)
           .send({ cost: 125, waive_payout_fee: true })
@@ -123,7 +123,7 @@ test('a document may set the fee and waive it, and both are recorded', async () 
 test('waiving raises the order quote by exactly the stored fee', async () => {
   await inPinnedTransaction(
     async () => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const set = await request(app)
           .patch(`/api/payments/details/${payout.id}`)
           .send({ cost: 20, waive_payout_fee: false })
@@ -162,7 +162,7 @@ test('waiving raises the order quote by exactly the stored fee', async () => {
 test('a non-boolean waiver is refused by name and writes nothing', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const before = await readState(client)
 
         const res = await request(app)
@@ -192,7 +192,7 @@ test('nothing this file did survived the transactions', async () => {
 test('changing the method lands on the named payout account', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
           .patch(`/api/payments/details/${payout.id}`)
           .send({ method: 'WIRE' })
@@ -214,7 +214,7 @@ test('changing the method lands on the named payout account', async () => {
 test('a method that names no payment method is refused, and nothing changes', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...admin, role: 'admin' }, async () => {
+      await as({ ...admin, role: 'owner' }, async () => {
         const before = await client.query(`SELECT method_id FROM payments.details WHERE id = $1`, [
           payout.id,
         ])

@@ -25,3 +25,10 @@ export function requiredParam(value: unknown, name: string): string {
   }
   return s
 }
+
+// Ruling 155: the id a staff list is scoped to. An employee sees only rows
+// assigned to them, so their id is the scope; an owner (and any non-staff
+// caller, whose own guards scope them) is unscoped, NULL.
+export function viewerScope(req: Request): string | null {
+  return req.user?.role === 'employee' ? (req.user.id ?? null) : null
+}

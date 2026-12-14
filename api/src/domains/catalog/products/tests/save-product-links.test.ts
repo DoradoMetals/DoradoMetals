@@ -38,7 +38,7 @@ test('a metal id that does not exist is refused, and nothing is written', async 
 
   await inPinnedTransaction(
     async () => {
-      await as({ ...TEST_ACTOR, role: 'admin' }, async () => {
+      await as({ ...TEST_ACTOR, role: 'owner' }, async () => {
         const res = await patchMetal(NOBODY)
         assert.ok(res.status >= 400, `an unmatched metal id was answered ${res.status}`)
       })
@@ -56,7 +56,7 @@ test('a metal id that does not exist is refused, and nothing is written', async 
 test("a patch naming the product's own metal id succeeds and keeps the link", async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
-      await as({ ...TEST_ACTOR, role: 'admin' }, async () => {
+      await as({ ...TEST_ACTOR, role: 'owner' }, async () => {
         const res = await patchMetal(product.metal_id)
         assert.equal(
           res.status,

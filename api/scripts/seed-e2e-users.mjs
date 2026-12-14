@@ -32,7 +32,7 @@ export const E2E_USERS = {
     email: 'e2e-admin@example.invalid',
     phone_number: ADMIN_PHONE,
     name: 'E2E Admin',
-    role: 'admin',
+    role: 'owner',
   },
   customer: {
     email: 'e2e-customer@example.invalid',

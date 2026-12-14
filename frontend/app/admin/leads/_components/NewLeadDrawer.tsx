@@ -25,7 +25,10 @@ export type NewLeadDrawerProps = {
   layout?: 'desktop' | 'mobile'
   sources: SelectItemShape[]
   preferences: SelectItemShape[]
-  assignees: SelectItemShape[]
+  // Choosing who a lead goes to is the owner's (ruling 155): with no assignees
+  // the drawer draws no Assigned to select and posts no assigned_to_id, and the
+  // API assigns the lead to its creator or to a rule.
+  assignees?: SelectItemShape[]
   pending?: boolean
   error?: Error | null
   onCreate: (lead: LeadPatch) => void
@@ -73,7 +76,7 @@ export function NewLeadDrawer({
       email: email.trim() || null,
       source_id: chosen(source),
       contact_preference_id: chosen(preference),
-      assigned_to_id: chosen(assignee),
+      ...(assignees ? { assigned_to_id: chosen(assignee) } : {}),
       notes: notes.trim() || null,
     })
   }
@@ -129,13 +132,15 @@ export function NewLeadDrawer({
             disabled={pending}
             onValueChange={setPreference}
           />
-          <Select
-            label="Assigned to"
-            items={[{ value: NONE, label: 'Unowned' }, ...assignees]}
-            value={assignee}
-            disabled={pending}
-            onValueChange={setAssignee}
-          />
+          {assignees && (
+            <Select
+              label="Assigned to"
+              items={[{ value: NONE, label: 'Unowned' }, ...assignees]}
+              value={assignee}
+              disabled={pending}
+              onValueChange={setAssignee}
+            />
+          )}
           <Textarea
             label="Notes"
             rows={4}

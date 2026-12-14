@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   Direction,
   OrderPreviewBody,
@@ -22,7 +23,7 @@ export const checkoutQuote = asyncHandler(async (req, res) => {
   const direction = parseStrict(Direction, oneString(req.query.direction), 'direction')
   const subject = await checkoutService.resolveSubject(
     callerId(req),
-    req.user?.role === 'admin',
+    isStaff(req),
     oneString(req.query.user_id)
   )
   const basket = await checkoutService.getRowFor(subject, direction)

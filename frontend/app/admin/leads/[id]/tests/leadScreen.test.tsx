@@ -19,6 +19,20 @@ import {
 } from '../../tests/fixtures'
 import { archivedDwight, card, dwight, findCard, leadRoutes, mountLead } from './screenFixtures'
 
+// The screens read the role from the session: assigning is the owner's (ruling
+// 155). These tests draw the owner's screen; assigneeByRole.test.tsx draws the
+// employee's.
+vi.mock('@/shared/hooks/auth/queries', () => ({
+  useGetSession: () => ({
+    user: { id: '00000000-0000-4000-8000-0000000000a6', role: 'owner' },
+    session: null,
+    error: null,
+    isPending: false,
+    retry: vi.fn(),
+  }),
+  useSignOut: () => ({ mutate: vi.fn(), isPending: false }),
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => `/admin/leads/${LEAD_A}`,

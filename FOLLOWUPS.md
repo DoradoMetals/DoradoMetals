@@ -97,6 +97,7 @@ Re-measure with `audit:plaintext-secrets --prod` before trusting that count on
 the day.
 - **Migrations 292 and 294 give finalized orders an opening spot-lock event per metal the order holds.** 292 first shipped without the orders.lots join and was corrected in place on 2026-10-16 before production ever ran it (dev had applied it with 0 rows; its checksum was reconciled; replay green). 294 is the same statement and stays as a second idempotent pass. Production is unchecked: count it read-only before the day; it runs inside `migrate` in order. Placed sales stored before `sale_quote.sql` rounded to cents may also hold sub-cent totals; check with a read-only count.
 - **Twilio keys must be configured before dev merges to master.** Sign-in defaults to the phone form (`/auth/sign-in`, ruling D216 and the Auth frame); without the Twilio keys the api uses the fake SMS sender and the default sign-in form cannot deliver a code. Staging delivers through the fake on purpose.
+- **Production day, before 311:** run a read-only count of `auth.users` rows with `role = 'admin'` on production (`PROD_READONLY_DATABASE_URL`) and record it, and `SELECT DISTINCT role FROM auth.users`: 311 (written as 296) refuses, changing nothing, while any role outside `user`, `verified_user`, `admin`, `employee`, `owner` exists; it then renames `admin` to `owner` and adds a CHECK on the four. (roles lane, 2026-10-16; renumbered on the roles-2 rebase)
 
 ## 3. Waiting on Jacob
 
@@ -806,7 +807,7 @@ Detail in `docs/waves/auth-passwordless.md`.
 - [ ] Bullion estimate items carry as weight-based scrap lots on convert until estimate items carry a product (`carry_lines.sql`).
 - [x] Funnel endpoint extended to the four stat tiles (response rate by channel, conversion rate with history, median time to first contact against `crm.targets`, needs attention): `GET /api/leads/summary` (migrations 300-302, leads-port lane).
 - [ ] `@dorado/client` leads module rebuilt; `frontend/app/admin/leads` and `leads/[id]` per docs/waves/frontend-conventions.md.
-- [ ] Assignment reads depend on the roles lane (migrations 296-298).
+- [ ] Assignment reads depend on the roles lane (migrations 311-313, written as 296-298).
 
 ## State 2026-12-12 (resumed after a seven-week pause)
 
@@ -826,7 +827,7 @@ Detail in `docs/waves/auth-passwordless.md`.
 ## State 2026-10-20 evening (the pause is over)
 
 - dev on GitHub = `b6a114f7` (gate 35): library, accessibility and testing passes; Leads port with the optional location; Create Order drawer with Plaid links, premium override, Skip (163), Drawer behaviours (167); migrations 304-308 on dev, genesis 002-308.
-- Lane `roles` still waits on Jacob's go for 296-298; it must rebase over dev (list.sql params, 'admin' fixtures, the leads assign and bank-link role checks now use `isStaff`).
+- Lane `roles` still waits on Jacob's go for 296-298 (now 311-313); it must rebase over dev (list.sql params, 'admin' fixtures, the leads assign and bank-link role checks now use `isStaff`).
 - Figma: handoff `docs/design/handoff-figma-2026-10-19.md` section 12. Waits on Jacob: Inventory and Fulfillment first publish (then instance re-point and deleting the Orders originals), Library publish (focus-ring fix), Lot Images vs Lot Photos, status chips placement, Ban.
 - Next library sync (code follows Figma): toolbar divider removed; export and download icon buttons Outline success; the action icon map (166); contrast tokens via `figma:tokens` after the Library publish; lot and fulfillment components under `frontend/shared/` (168); Table Header changes.
 - Scratch test databases on the local cluster: `test_library_sync_2`, `test_leads_port`, `test_leads_port_e2e`, `test_leads_location`, `test_create_order_drawer`, `test_create_order_drawer_e2e` (disposable; drop only with Jacob's ok).

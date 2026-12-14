@@ -10,13 +10,15 @@ import { LOCKS } from '#shared/testing/locks.ts'
 import { OrderListSummary } from '@dorado/contracts'
 
 // GET /api/orders/summary is the totals line under the Orders list title. It
-// takes the direction and nothing else: the line never moves with the filters,
-// while the list read's counts.orders (the "N matching" beside Reset) does.
+// takes the direction and the viewer's scope and no list filter: the line never
+// moves with the filters, while the list read's counts.orders (the "N matching"
+// beside Reset) does. An employee's line holds only their orders (see
+// employee-summary.test.ts); these tests read it as an owner.
 
 await mockSessions()
 const { default: app } = await import('#app')
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const customer = { ...TEST_CUSTOMER, role: 'user' }
 
 afterAll(async () => {
@@ -71,7 +73,7 @@ test('the summary counts every order of the direction by state, and ignores list
   )
 })
 
-test('the summary is admin only and refuses an unknown direction', async () => {
+test('the summary is a staff read and refuses an unknown direction', async () => {
   await inPinnedTransaction(
     async () => {
       await anonymous(async () => {

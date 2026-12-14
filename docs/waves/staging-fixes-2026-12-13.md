@@ -286,7 +286,7 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     customer screen is not in code yet, so this is Figma only.
 35. **Roles: go.** "Ah right. Go." The `roles` lane (ruling 155, spec
     `docs/waves/roles-and-assignment.md`) is rebased on dev (145 commits
-    behind), reviewed again, merged; migrations 296 to 298 then run on dev,
+    behind), reviewed again, merged; migrations 296 to 298 (renumbered 311 to 313) then run on dev,
     genesis is re-baselined, gate, push.
 36. **Inventory file: restore all.** "Restore all of it for now. We'll work
     on inventory later." Everything `docs/design/audit-2026-10-20.md` lists

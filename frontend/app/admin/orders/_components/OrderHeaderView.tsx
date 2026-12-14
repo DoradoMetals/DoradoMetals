@@ -1,7 +1,7 @@
 import * as React from 'react'
 import NextLink from 'next/link'
 import type { Action } from '@dorado/contracts'
-import { Breadcrumb, EntityHeader, Select, type SelectItemShape } from '@dorado/components'
+import { Breadcrumb, EntityHeader, Select, Text, type SelectItemShape } from '@dorado/components'
 
 import { protectedRoutes } from '@/shared/types/routes'
 
@@ -28,9 +28,11 @@ export type OrderHeaderViewProps = {
   reference: React.ReactNode
   place?: React.ReactNode
   ordersToDate?: number | null
-  assignees: SelectItemShape[]
-  assignedToId: string | null
-  onAssign: (assignedToId: string | null) => void
+  // Assigning is the owner's (ruling 155): with no onAssign the header draws no
+  // Assigned to select, and names the assignee as text instead.
+  assignees?: SelectItemShape[]
+  assignedToId?: string | null
+  onAssign?: (assignedToId: string | null) => void
   actions?: Action[]
   onAction?: (action: Action) => void
   pending?: string | null
@@ -44,8 +46,8 @@ export function OrderHeaderView({
   reference,
   place,
   ordersToDate,
-  assignees,
-  assignedToId,
+  assignees = [],
+  assignedToId = null,
   onAssign,
   actions = [],
   onAction,
@@ -62,6 +64,10 @@ export function OrderHeaderView({
       pending={pending}
     />
   ) : null
+  const assignee =
+    assignedToId === null
+      ? 'Unassigned'
+      : assignees.find((item) => item.value === assignedToId)?.label
   const hasButtons = onAction != null && actions.some((action) => action.name in headerActionLooks)
 
   return (
@@ -99,13 +105,19 @@ export function OrderHeaderView({
           : undefined
       }
       assignedTo={
-        <Select
-          label="Assigned to"
-          placeholder="Assigned to"
-          items={[{ value: NOBODY, label: 'Unassigned' }, ...assignees]}
-          value={assignedToId ?? NOBODY}
-          onValueChange={(value) => onAssign(value === NOBODY ? null : value)}
-        />
+        onAssign ? (
+          <Select
+            label="Assigned to"
+            placeholder="Assigned to"
+            items={[{ value: NOBODY, label: 'Unassigned' }, ...assignees]}
+            value={assignedToId ?? NOBODY}
+            onValueChange={(value) => onAssign(value === NOBODY ? null : value)}
+          />
+        ) : assignee !== undefined ? (
+          <Text variant="small" emphasis="subtle" as="p">
+            {assignee}
+          </Text>
+        ) : undefined
       }
       buttons={hasButtons ? buttons : undefined}
     />

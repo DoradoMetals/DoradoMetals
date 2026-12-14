@@ -249,7 +249,7 @@ export const documents = (direction: 'sell' | 'buy') =>
       ]
 
 export const employees = [
-  { id: ADMIN, user_id: ADMIN, role: 'admin', enabled: true, name: 'Dana Whitlock' },
+  { id: ADMIN, user_id: ADMIN, role: 'owner', enabled: true, name: 'Dana Whitlock' },
 ]
 
 export const routesFor = (view: RefiningOrderRead, extra: Record<string, unknown> = {}) => ({

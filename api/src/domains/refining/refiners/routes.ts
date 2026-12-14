@@ -1,10 +1,10 @@
 import express from 'express'
 
 import { getAllRefiners } from '#refining/controller.ts'
-import { requireAdmin } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee } from '#shared/middleware/authMiddleware.ts'
 
 const router = express.Router()
 
-router.get('/get_all', requireAdmin, getAllRefiners)
+router.get('/get_all', requireEmployee, getAllRefiners)
 
 export default router

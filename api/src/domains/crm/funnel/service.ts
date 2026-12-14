@@ -5,8 +5,13 @@ export async function get(): Promise<LeadFunnel> {
   return await funnel.get()
 }
 
-export async function summary(window: LeadSummaryWindow): Promise<LeadSummary> {
-  return await funnel.summary(window)
+// viewer_id scopes an employee to the leads assigned to them (ruling 155);
+// NULL for an owner.
+export async function summary(
+  window: LeadSummaryWindow,
+  viewer_id: string | null
+): Promise<LeadSummary> {
+  return await funnel.summary(window, viewer_id)
 }
 
 export async function assignees(): Promise<LeadAssignee[]> {

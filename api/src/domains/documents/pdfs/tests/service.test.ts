@@ -22,7 +22,7 @@ let salesOrders: OrderView[]
 const viewsOf = async (direction: 'purchase' | 'sale') => {
   const out: OrderView[] = []
   const blocked = await ordersHoldingAnUnlockedMetal()
-  for (const row of (await orderRead.list({ direction })).items) {
+  for (const row of (await orderRead.list({ direction }, null)).items) {
     if (blocked.has(row.id)) continue
     const view = await orderRead.view(row.id)
     if (view) out.push(view)

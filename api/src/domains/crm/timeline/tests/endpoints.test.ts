@@ -16,7 +16,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const asAdmin = <T>(id: string, fn: () => Promise<T> | T) => as({ id, role: 'admin' }, fn)
+const asAdmin = <T>(id: string, fn: () => Promise<T> | T) => as({ id, role: 'owner' }, fn)
 
 test('the admin timeline read answers 200 for a real customer', async () => {
   await inPinnedTransaction(

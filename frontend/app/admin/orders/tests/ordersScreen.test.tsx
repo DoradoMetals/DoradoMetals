@@ -34,7 +34,7 @@ function routes(over: Routes = {}): Routes {
   return {
     'GET /orders/sorts': sorts,
     'GET /employees': [
-      { id: ID_A, user_id: ID_A, role: 'admin', enabled: true, name: 'Ann Admin' },
+      { id: ID_A, user_id: ID_A, role: 'owner', enabled: true, name: 'Ann Admin' },
     ],
     'GET /suppliers/get_all': [
       {

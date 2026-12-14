@@ -20,7 +20,7 @@ if (process.argv.includes('--self-test')) {
     'app.use("/api/sales_orders", api);\n'
   const creates = `export const purchaseOrderRoutes = express.Router();
 export const api = express.Router();
-purchaseOrderRoutes.delete("/purge_cancelled", requireAdmin, purge);
+purchaseOrderRoutes.delete("/purge_cancelled", requireEmployee, purge);
 purchaseOrderRoutes.post("/create_review", requireUser, requireOwnOrder, createReview);
 api.post("/create_review", requireUser, requireOwnOrder, createReview);
 `
@@ -34,7 +34,7 @@ api.post("/create_review", requireUser, requireOwnOrder, createReview);
     ...over,
   })
   const CONTROLS = JSON.stringify({
-    'DELETE /api/purchase_orders/purge_cancelled': 'requireAdmin',
+    'DELETE /api/purchase_orders/purge_cancelled': 'requireEmployee',
     'POST /api/purchase_orders/create_review': 'requireUser',
     'POST /api/sales_orders/create_review': 'requireUser',
   })
@@ -268,10 +268,11 @@ for (const file of routeFilesOf()) {
   }
 }
 
-const admin = routes.filter((r) => r.guards.some((g) => /requireAdmin/.test(g)))
+// Staff routes: requireEmployee or requireOwner (ruling 155).
+const STAFF = /requireEmployee|requireOwner/
+const admin = routes.filter((r) => r.guards.some((g) => STAFF.test(g)))
 const user = routes.filter(
-  (r) =>
-    r.guards.some((g) => /requireUser/.test(g)) && !r.guards.some((g) => /requireAdmin/.test(g))
+  (r) => r.guards.some((g) => /requireUser/.test(g)) && !r.guards.some((g) => STAFF.test(g))
 )
 const open = routes.filter((r) => !r.guards.length)
 
@@ -301,14 +302,16 @@ if (isMain) {
     ? JSON.parse(process.env.ROUTE_GUARDS_CONTROLS)
     : {
         'POST /api/orders': 'requireUser',
-        'POST /api/orders/admin': 'requireAdmin',
-        'GET /api/payments/details/:id/bank': 'requireAdmin',
-        'GET /api/sms': 'requireAdmin',
-        'GET /api/sms/:id': 'requireAdmin',
-        'POST /api/calls/token': 'requireAdmin',
-        'POST /api/calls/presence': 'requireAdmin',
-        'GET /api/calls/:id': 'requireAdmin',
-        'GET /api/customers/:id/timeline': 'requireAdmin',
+        'POST /api/orders/admin': 'requireEmployee',
+        'GET /api/payments/details/:id/bank': 'requireOwner',
+        'GET /api/sms': 'requireEmployee',
+        'GET /api/sms/:id': 'requireEmployee',
+        'POST /api/calls/token': 'requireEmployee',
+        'POST /api/calls/presence': 'requireEmployee',
+        'GET /api/calls/:id': 'requireEmployee',
+        'GET /api/customers/:id/timeline': 'requireEmployee',
+        'GET /api/leads/summary': 'requireEmployee',
+        'GET /api/orders/summary': 'requireEmployee',
       }
   const byUrl = new Map(routes.filter((r) => r.url).map((r) => [`${r.verb} ${r.url}`, r]))
   const missing: string[] = []
@@ -350,7 +353,7 @@ if (isMain) {
   }
 
   console.log(
-    `${routes.length} route(s): ${admin.length} requireAdmin, ${user.length} requireUser, ${open.length} unguarded`
+    `${routes.length} route(s): ${admin.length} staff (requireEmployee/requireOwner), ${user.length} requireUser, ${open.length} unguarded`
   )
 
   if (process.argv.includes('--list')) {

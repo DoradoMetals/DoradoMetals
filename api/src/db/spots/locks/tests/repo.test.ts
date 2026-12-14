@@ -35,7 +35,7 @@ test('a lock is active with its order, quantity and the figures in force', async
   await inRollback(async (c: PoolClient) => {
     const order = await aLockedOrder(c)
 
-    const page = await locks.page({ q: `PO-${order.number}`, page: 1 }, c)
+    const page = await locks.page({ q: `PO-${order.number}`, page: 1 }, null, c)
     assert.ok(page.total >= 1)
     assert.equal(page.page_size, 8)
     const found = page.items.find((r) => r.order_id === order.id && r.metal_id === 'Gold')
@@ -71,6 +71,7 @@ test('an unlock releases the lock before it and a new lock is active again', asy
 
     const page = await locks.page(
       { metal: 'Gold', status: 'all', q: `PO-${order.number}`, page: 1 },
+      null,
       c
     )
     const mine = page.items.filter((r) => r.order_id === order.id && r.metal_id === 'Gold')
@@ -83,6 +84,7 @@ test('an unlock releases the lock before it and a new lock is active again', asy
 
     const released = await locks.page(
       { metal: 'Gold', q: `PO-${order.number}`, status: 'released', page: 1 },
+      null,
       c
     )
     assert.equal(released.items.filter((r) => r.order_id === order.id).length, 1)
@@ -94,10 +96,10 @@ test('the list filters by metal and pages by eight', async () => {
   await inRollback(async (c: PoolClient) => {
     for (let i = 0; i < 9; i += 1) await aLockedOrder(c)
 
-    const all = await locks.page({ metal: 'Gold', status: 'all', page: 1 }, c)
+    const all = await locks.page({ metal: 'Gold', status: 'all', page: 1 }, null, c)
     assert.ok(all.total >= 9)
     assert.equal(all.items.length, 8)
-    const second = await locks.page({ metal: 'Gold', status: 'all', page: 2 }, c)
+    const second = await locks.page({ metal: 'Gold', status: 'all', page: 2 }, null, c)
     assert.ok(second.items.length >= 1)
     assert.equal(second.page, 2)
     assert.ok(
@@ -105,7 +107,7 @@ test('the list filters by metal and pages by eight', async () => {
       'page two repeated a row from page one'
     )
 
-    const none = await locks.page({ metal: 'Not A Metal', page: 1 }, c)
+    const none = await locks.page({ metal: 'Not A Metal', page: 1 }, null, c)
     assert.deepEqual(none.items, [])
     assert.equal(none.total, 0)
   })
@@ -130,16 +132,20 @@ test('a lock reads active on an open order, released on a cancelled one, settled
     )
 
     const statusOf = async (order: { id: string; number: number }) => {
-      const found = await locks.page({ status: 'all', q: `PO-${order.number}`, page: 1 }, c)
+      const found = await locks.page({ status: 'all', q: `PO-${order.number}`, page: 1 }, null, c)
       return found.items.find((r) => r.order_id === order.id)?.status
     }
     assert.equal(await statusOf(open), 'active')
     assert.equal(await statusOf(cancelled), 'released')
     assert.equal(await statusOf(finalized), 'settled')
 
-    const active = await locks.page({ status: 'active', page: 1 }, c)
+    const active = await locks.page({ status: 'active', page: 1 }, null, c)
     assert.ok(active.items.every((r) => r.status === 'active'))
-    const settled = await locks.page({ status: 'settled', q: `PO-${finalized.number}`, page: 1 }, c)
+    const settled = await locks.page(
+      { status: 'settled', q: `PO-${finalized.number}`, page: 1 },
+      null,
+      c
+    )
     assert.ok(settled.items.some((r) => r.order_id === finalized.id))
     assert.ok(settled.items.every((r) => r.status === 'settled'))
   })

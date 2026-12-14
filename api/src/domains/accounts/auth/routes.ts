@@ -16,14 +16,14 @@ import {
   stepUp,
   verifyCode,
 } from '#accounts/auth/controller.ts'
-import { requireAdmin, requireUser } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee, requireUser } from '#shared/middleware/authMiddleware.ts'
 import { isFake as smsIsFake } from '#providers/twilio/index.ts'
 import { isFake as emailIsFake } from '#providers/resend/index.ts'
 
 const router = express.Router()
 
 const adminWhenQueried: RequestHandler = (req: Request, res: Response, next: NextFunction) =>
-  req.query.number || req.query.email ? requireAdmin(req, res, next) : next()
+  req.query.number || req.query.email ? requireEmployee(req, res, next) : next()
 
 router.post('/send_code', sendCode)
 router.post('/verify_code', verifyCode)

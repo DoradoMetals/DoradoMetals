@@ -2,10 +2,12 @@
 
 import * as React from 'react'
 import NextLink from 'next/link'
-import { Breadcrumb, Button, EntityHeader, Select } from '@dorado/components'
+import { Breadcrumb, Button, EntityHeader, Select, Text } from '@dorado/components'
 import type { Action, RefiningOrderRead } from '@dorado/contracts'
 
+import { useGetSession } from '@/shared/hooks/auth/queries'
 import { protectedRoutes } from '@/shared/types/routes'
+import { isOwner } from '@/shared/utils/roles'
 
 import { OrderState } from '../../_components/OrderState'
 import { useAssignees, usePatchOrder } from '../_api'
@@ -35,11 +37,19 @@ export function RefinerHeader({
   onLockOunces,
   onError,
 }: RefinerHeaderProps) {
+  // Assigning and reassigning is the owner's (ruling 155): the API refuses an
+  // employee's PATCH of the assignee, so their header names it as text.
+  const owner = isOwner(useGetSession().user?.role)
   const employees = useAssignees().data ?? []
   const patch = usePatchOrder(view.id)
   const [editing, setEditing] = React.useState(false)
   const [refinerId, setRefinerId] = React.useState(view.refiner_id)
   const [locationId, setLocationId] = React.useState<string | null>(view.location_id)
+
+  const assignee =
+    view.assigned_to_id === null
+      ? 'Unassigned'
+      : employees.find((employee) => employee.user_id === view.assigned_to_id)?.name
 
   const editLots = offered(view.actions, 'edit_lots')
   const edit: Action | undefined = editLots && { ...editLots, name: 'edit' }
@@ -121,26 +131,32 @@ export function RefinerHeader({
       reference={editing ? undefined : [view.number, place].filter(Boolean).join(' · ')}
       meta={editing ? undefined : ordersToDate(view.orders_to_date)}
       assignedTo={
-        <Select
-          label="Assigned to"
-          placeholder="Assigned to"
-          items={[
-            { value: NOBODY, label: 'Unassigned' },
-            ...employees
-              .filter((employee) => employee.enabled)
-              .map((employee) => ({ value: employee.user_id, label: employee.name })),
-          ]}
-          value={view.assigned_to_id ?? NOBODY}
-          onValueChange={(value) =>
-            patch.mutate(
-              {
-                assigned_to_id: value === NOBODY ? null : value,
-                expected_updated_at: view.updated_at,
-              },
-              { onError }
-            )
-          }
-        />
+        owner ? (
+          <Select
+            label="Assigned to"
+            placeholder="Assigned to"
+            items={[
+              { value: NOBODY, label: 'Unassigned' },
+              ...employees
+                .filter((employee) => employee.enabled)
+                .map((employee) => ({ value: employee.user_id, label: employee.name })),
+            ]}
+            value={view.assigned_to_id ?? NOBODY}
+            onValueChange={(value) =>
+              patch.mutate(
+                {
+                  assigned_to_id: value === NOBODY ? null : value,
+                  expected_updated_at: view.updated_at,
+                },
+                { onError }
+              )
+            }
+          />
+        ) : assignee !== undefined ? (
+          <Text variant="small" emphasis="subtle" as="p">
+            {assignee}
+          </Text>
+        ) : undefined
       }
       buttons={buttons}
     />

@@ -135,7 +135,7 @@ test('the list decides every card in one pass, with no per-item view query', asy
       },
     }) as PoolClient
 
-    const list = await orderRead.list({ user_id: owner.id }, spy)
+    const list = await orderRead.list({ user_id: owner.id }, null, spy)
     assert.equal(list.items.length, 4)
     assert.ok(list.items.every((item) => item.actions.length > 0))
     assert.equal(

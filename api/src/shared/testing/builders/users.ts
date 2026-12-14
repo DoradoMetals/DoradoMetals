@@ -38,7 +38,7 @@ export async function aUser(
 export const anAdmin = (
   c: PoolClient,
   options: Partial<User> & UserAliases = {}
-): Promise<BuiltUser> => aUser(c, { ...options, role: 'admin' })
+): Promise<BuiltUser> => aUser(c, { ...options, role: 'owner' })
 
 export const aVisitor = (
   c: PoolClient,

@@ -9,16 +9,16 @@ import {
   replaceBands,
 } from '#pricing/rates/controller.ts'
 import { generateRateSheet } from '#documents/pdfs/controller.ts'
-import { requireAdmin } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee, requireOwner } from '#shared/middleware/authMiddleware.ts'
 
 const router = express.Router()
 
 router.get('/tiers', listTiers)
-router.get('/admin', requireAdmin, listAdminRates)
-router.get('/changes', requireAdmin, listChanges)
-router.get('/sheet.pdf', requireAdmin, generateRateSheet)
+router.get('/admin', requireEmployee, listAdminRates)
+router.get('/changes', requireEmployee, listChanges)
+router.get('/sheet.pdf', requireEmployee, generateRateSheet)
 router.get('/', listPay)
-router.get('/:id', requireAdmin, getRate)
-router.patch('/:metal_id', requireAdmin, replaceBands)
+router.get('/:id', requireEmployee, getRate)
+router.patch('/:metal_id', requireOwner, replaceBands)
 
 export default router

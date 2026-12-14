@@ -154,7 +154,7 @@ test('an anonymous caller is refused, and an admin is not', async () => {
         {
           kind: 'invoice',
           order_id: order.id,
-          caller: { id: randomUUID(), role: 'admin' },
+          caller: { id: randomUUID(), role: 'owner' },
           render: admin.render,
         },
         c

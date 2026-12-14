@@ -12,8 +12,11 @@ import * as rails from '#transactions/rails/service.ts'
 import * as rules from '#transactions/payouts/rules.ts'
 import {
   assertKind,
+  assertLink,
   assertOpenable,
+  assertOwned,
   assertOverrideReason,
+  assertOwnerUsesRefinerLink,
   assertPayable,
   assertOneOrder,
   assertRail,
@@ -44,14 +47,22 @@ const MANUAL = 'manual'
 
 export async function openPayout(
   body: OpenPayoutBody,
-  session_id: string | null = null
+  session_id: string | null = null,
+  is_owner = false
 ): Promise<Transfer> {
   assertOneOrder(body.order_id, body.refining_order_id)
   assertRail(body.rail, 'payout')
+  assertOwnerUsesRefinerLink(is_owner, body.refining_order_id, body.bank_link_id)
   if (body.refining_order_id) return await openRefiningPayout(body, body.refining_order_id)
 
   const order_id = body.order_id as string
   const order = await orders.getOne(order_id)
+  if (body.bank_link_id) {
+    assertOwned(
+      assertLink(body.bank_link_id, await bankLinks.getOne(body.bank_link_id)),
+      order?.user_id ?? null
+    )
+  }
   const owed =
     (await orderPayoutMethods.shares(order_id)).transfer ??
     assertOpenable(order_id, order?.totals?.total)
@@ -140,12 +151,14 @@ async function payoutAccount(transfer: Transfer): Promise<BankLink> {
 export async function sendPayout(
   transfer_id: string,
   body: SendPayoutBody = {},
-  session_id: string | null = null
+  session_id: string | null = null,
+  is_owner = false
 ): Promise<Transfer> {
   const opened = assertKind(
     assertTransfer(transfer_id, await transfers.getOne(transfer_id)),
     'payout'
   )
+  assertOwnerUsesRefinerLink(is_owner, opened.refining_order_id, opened.bank_link_id)
   const reason = overrideFor(opened)
   if (reason !== null) {
     assertOverrideReason(body.override_reason, reason)

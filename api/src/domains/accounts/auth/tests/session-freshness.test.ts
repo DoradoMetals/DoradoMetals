@@ -105,9 +105,9 @@ test('a demotion from admin is on the session the next call answers', async () =
     async (c: PoolClient) => {
       const user = await anAdmin(c)
       const session_id = await aSession(c, user.id)
-      const cookie = cookieSaid(user.id, session_id, 'admin')
+      const cookie = cookieSaid(user.id, session_id, 'owner')
 
-      assert.equal((await answerFor(cookie())).session?.user.role, 'admin')
+      assert.equal((await answerFor(cookie())).session?.user.role, 'owner')
 
       await c.query(`UPDATE auth.users SET role = 'user' WHERE id = $1`, [user.id])
 

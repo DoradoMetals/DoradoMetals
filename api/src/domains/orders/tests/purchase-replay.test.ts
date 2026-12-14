@@ -20,7 +20,7 @@ const ORDER_LOCK = LOCKS.ORDERS
 type UserFixture = { id: string; name: string | null; email: string | null }
 type Caller = UserFixture & { role: string }
 
-const admin: Caller = { ...TEST_ACTOR, role: 'admin' }
+const admin: Caller = { ...TEST_ACTOR, role: 'owner' }
 const customer: Caller = { ...TEST_CUSTOMER, role: 'user' }
 
 afterAll(async () => {

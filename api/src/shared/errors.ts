@@ -29,6 +29,14 @@ export class Forbidden extends DomainError {
   }
 }
 
+// Ruling 155: an employee reaching a row not assigned to them. Existence is
+// not a secret among staff, so this is 403, never 404.
+export class NotAssigned extends Forbidden {
+  constructor(message: string) {
+    super(message)
+  }
+}
+
 export class Conflict extends DomainError {
   constructor(message: string) {
     super('conflict', message)

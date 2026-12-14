@@ -40,3 +40,7 @@ export function assertPhoneFree(existing: LeadView | null | undefined): void {
     throw new Conflict('A lead with this phone number already exists.')
   }
 }
+
+export function assertConvertedUser<T>(row: T | null | undefined, id: string): asserts row is T {
+  if (!row) throw new NotFound(`the customer ${id} made from the lead is gone`)
+}

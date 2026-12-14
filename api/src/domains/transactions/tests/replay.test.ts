@@ -164,7 +164,7 @@ test("an admin reads a sale's card state on the payment view, typed and in dolla
         c
       )
 
-      await as(Object.assign({}, admin, { role: 'admin' }), async () => {
+      await as(Object.assign({}, admin, { role: 'owner' }), async () => {
         const res = await request(app).get(`/api/payments/view/${order.id}`)
 
         assert.equal(res.status, 200, `answered ${res.status} to an admin`)

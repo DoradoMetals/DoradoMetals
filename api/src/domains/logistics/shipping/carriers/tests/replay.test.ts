@@ -18,7 +18,7 @@ let customer: Caller
 const created: string[] = []
 
 beforeAll(async () => {
-  admin = { ...TEST_ACTOR, role: 'admin' }
+  admin = { ...TEST_ACTOR, role: 'owner' }
 
   customer = { ...TEST_CUSTOMER, role: 'user' }
 })

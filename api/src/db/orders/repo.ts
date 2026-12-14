@@ -85,7 +85,11 @@ export async function directionOf(id: string, executor?: Executor): Promise<Dire
   return rows[0]?.direction ?? null
 }
 
-export async function list(filter: OrderFilter, executor?: Executor): Promise<OrderListFacts> {
+export async function list(
+  filter: OrderFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<OrderListFacts> {
   const { rows } = await query<{ view: unknown }>(
     LIST_SQL,
     [
@@ -99,6 +103,7 @@ export async function list(filter: OrderFilter, executor?: Executor): Promise<Or
       filter.limit ?? null,
       filter.offset ?? null,
       filter.q ?? null,
+      viewer_id,
     ],
     executor
   )
@@ -107,9 +112,10 @@ export async function list(filter: OrderFilter, executor?: Executor): Promise<Or
 
 export async function summary(
   direction: Direction | null,
+  viewer_id: string | null,
   executor?: Executor
 ): Promise<OrderListSummary> {
-  const { rows } = await query<{ view: unknown }>(SUMMARY_SQL, [direction], executor)
+  const { rows } = await query<{ view: unknown }>(SUMMARY_SQL, [direction, viewer_id], executor)
   return Summary.parse(rows[0]?.view)
 }
 
@@ -118,8 +124,12 @@ export async function sorts(executor?: Executor): Promise<OrderSort[]> {
   return rows.map((row) => Sort.parse(row))
 }
 
-export async function search(q: string, executor?: Executor): Promise<SearchHit[]> {
-  const { rows } = await query(sql('search'), [q], executor)
+export async function search(
+  q: string,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<SearchHit[]> {
+  const { rows } = await query(sql('search'), [q, viewer_id], executor)
   return rows.map((row) => Hit.parse(row))
 }
 

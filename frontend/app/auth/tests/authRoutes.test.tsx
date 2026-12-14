@@ -415,7 +415,7 @@ describe('/auth/verify', () => {
   test('with nothing asked for, the role decides: an admin lands on /admin', async () => {
     vi.useFakeTimers()
     try {
-      getSession.mockResolvedValueOnce({ data: { user: { id: 'u-1', role: 'admin' } } })
+      getSession.mockResolvedValueOnce({ data: { user: { id: 'u-1', role: 'owner' } } })
       verifyCodeMutateAsync.mockResolvedValueOnce(view({ status: 'verified' }))
       renderPage(<VerifyPage />, {
         verification: { view: view(), channel: 'sms', phone_number: '+12145550134' },

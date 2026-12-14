@@ -53,10 +53,10 @@ async function viewOne(
 export async function getForOrder(
   order_id: string,
   userId: string | null,
-  isAdmin: boolean,
+  isStaff: boolean,
   executor?: Executor
 ): Promise<FulfillmentView | null> {
-  if (!isAdmin) {
+  if (!isStaff) {
     const owner = await orders.ownerOf(order_id, executor)
     if (!owner || owner !== userId) return null
   }

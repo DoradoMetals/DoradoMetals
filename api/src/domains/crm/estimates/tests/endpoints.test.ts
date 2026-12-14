@@ -18,7 +18,7 @@ await mockSessions()
 const { default: app } = await import('#app')
 
 const asAdmin = <T>(fn: () => Promise<T> | T) =>
-  as({ id: TEST_ACTOR.id, name: TEST_ACTOR.name, email: TEST_ACTOR.email, role: 'admin' }, fn)
+  as({ id: TEST_ACTOR.id, name: TEST_ACTOR.name, email: TEST_ACTOR.email, role: 'owner' }, fn)
 const asCustomer = <T>(fn: () => Promise<T> | T) =>
   as(
     { id: TEST_CUSTOMER.id, name: TEST_CUSTOMER.name, email: TEST_CUSTOMER.email, role: 'user' },

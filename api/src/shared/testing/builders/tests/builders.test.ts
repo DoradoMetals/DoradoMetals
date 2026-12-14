@@ -47,7 +47,7 @@ test('a built user is a real person in auth.users, and nothing mirrors it', asyn
       assert.equal(mirrored.length, 0, 'the retired identity mirror still fired')
 
       const admin = await anAdmin(c)
-      assert.equal(admin.role, 'admin')
+      assert.equal(admin.role, 'owner')
     },
     { lock: LOCKS.USERS }
   )

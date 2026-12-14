@@ -1,4 +1,5 @@
 import express from 'express'
+import { requireParentAssigned } from '#crm/assignments/guard.ts'
 
 import {
   buyShipmentLabel,
@@ -9,20 +10,21 @@ import {
   recordShipmentTracking,
 } from '#logistics/shipping/shipments/controller.ts'
 import claimRoutes from '#logistics/shipping/claims/routes.ts'
-import { requireAdmin, requireUser } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee, requireUser } from '#shared/middleware/authMiddleware.ts'
 import { requireOwnShipment } from '#shared/middleware/ownership.ts'
 
+const shipmentAssigned = requireParentAssigned('shipment')
 const router = express.Router()
 
 router.use('/', claimRoutes)
 
-router.get('/:id', requireUser, requireOwnShipment, getShipment)
+router.get('/:id', requireUser, requireOwnShipment, shipmentAssigned, getShipment)
 
-router.patch('/:id', requireAdmin, patchShipment)
+router.patch('/:id', requireEmployee, shipmentAssigned, patchShipment)
 
-router.post('/:id/label', requireAdmin, buyShipmentLabel)
-router.post('/:id/charge', requireAdmin, chargeShipment)
-router.post('/:id/actual_cost', requireAdmin, recordShipmentActualCost)
-router.post('/:id/tracking', requireAdmin, recordShipmentTracking)
+router.post('/:id/label', requireEmployee, shipmentAssigned, buyShipmentLabel)
+router.post('/:id/charge', requireEmployee, shipmentAssigned, chargeShipment)
+router.post('/:id/actual_cost', requireEmployee, shipmentAssigned, recordShipmentActualCost)
+router.post('/:id/tracking', requireEmployee, shipmentAssigned, recordShipmentTracking)
 
 export default router

@@ -9,6 +9,7 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
+import { anEmployee, assignTo } from '#shared/testing/roles.ts'
 import { logger } from '#shared/logging/logger.ts'
 import * as plaidFake from '#providers/plaid/fake.ts'
 import type { PlaidVerificationKey } from '#providers/plaid/types.ts'
@@ -36,7 +37,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const PHONE = '+15125550117'
 const FORBIDDEN = /routing|account_number|access_token|access-sandbox|processor/i
 
@@ -349,5 +350,50 @@ test('the fake provider completes a link for end-to-end runs, outside production
     const listed = await list(customer.id)
     assert.equal(listed.body[0].status, 'verified')
     assert.ok(listed.body[0].last_four)
+  })
+})
+
+test("an employee reaches a customer's bank links only when the customer is assigned to them (ruling 155)", async () => {
+  await inLinks(async (c) => {
+    const employee = await anEmployee(c)
+    const mine = await aUser(c, { phone_number: PHONE })
+    const theirs = await aUser(c, { phone_number: '+15125550118' })
+    await assignTo(c, 'auth.users', mine.id, employee.id)
+    const theirsLink = await send(theirs.id, 'sms')
+    assert.equal(theirsLink.status, 201, theirsLink.text)
+
+    await as(
+      employee,
+      async () => {
+        const url = (id: string) => `/api/accounts/${id}/bank-links`
+        assert.equal((await request(app).get(url(mine.id))).status, 200)
+        assert.equal((await request(app).get(url(theirs.id))).status, 403)
+        const sent = await request(app).post(url(mine.id)).send({ channel: 'sms' })
+        assert.equal(sent.status, 201, sent.text)
+        const refused = await request(app).post(url(theirs.id)).send({ channel: 'sms' })
+        assert.equal(refused.status, 403, refused.text)
+        const resend = await request(app)
+          .post(`${url(theirs.id)}/${theirsLink.body.id}/resend`)
+          .send({})
+        assert.equal(resend.status, 403, resend.text)
+      },
+      'employee'
+    )
+  })
+})
+
+test("the fake completion names a link, not its customer, so it is the owner's", async () => {
+  await inLinks(async (c) => {
+    const employee = await anEmployee(c)
+    const customer = await aUser(c, { phone_number: PHONE })
+    await assignTo(c, 'auth.users', customer.id, employee.id)
+    const sent = await send(customer.id, 'sms')
+    const res = await as(
+      employee,
+      () => request(app).post('/api/webhooks/plaid/fake').send({ link_id: sent.body.id }),
+      'employee'
+    )
+    assert.equal(res.status, 403, res.text)
+    assert.equal((await list(customer.id)).body[0].status, 'pending')
   })
 })

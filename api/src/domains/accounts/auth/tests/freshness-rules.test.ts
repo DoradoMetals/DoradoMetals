@@ -24,7 +24,10 @@ test('a ban with no expiry is a ban', () => {
 })
 
 test('a ban that has not yet expired is a ban; one that has is not', () => {
-  assert.equal(sessionVerdict({ banned: true, ban_expires: inHours(1), role: 'user' }, NOW), 'banned')
+  assert.equal(
+    sessionVerdict({ banned: true, ban_expires: inHours(1), role: 'user' }, NOW),
+    'banned'
+  )
   assert.equal(
     sessionVerdict({ banned: true, ban_expires: inHours(-1), role: 'user' }, NOW),
     'live',
@@ -34,7 +37,10 @@ test('a ban that has not yet expired is a ban; one that has is not', () => {
 })
 
 test('a ban expiring exactly now has elapsed', () => {
-  assert.equal(sessionVerdict({ banned: true, ban_expires: new Date(NOW), role: 'user' }, NOW), 'live')
+  assert.equal(
+    sessionVerdict({ banned: true, ban_expires: new Date(NOW), role: 'user' }, NOW),
+    'live'
+  )
 })
 
 test('the ban expiry is read from a string as well as a Date', () => {
@@ -45,11 +51,11 @@ test('the ban expiry is read from a string as well as a Date', () => {
 })
 
 test('the role is the database row, and absent means no role at all', () => {
-  assert.equal(sessionRole({ banned: false, ban_expires: null, role: 'admin' }), 'admin')
+  assert.equal(sessionRole({ banned: false, ban_expires: null, role: 'owner' }), 'owner')
   assert.equal(sessionRole({ banned: false, ban_expires: null, role: null }), null)
   assert.equal(
     sessionRole(undefined),
     null,
-    'no row is no role - a revoked session must not keep the cookie\'s admin'
+    "no row is no role - a revoked session must not keep the cookie's admin"
   )
 })

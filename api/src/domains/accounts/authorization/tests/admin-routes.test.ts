@@ -143,7 +143,7 @@ test('the set of admin-guarded routes is the one that was reviewed', () => {
   assert.deepEqual(
     lost,
     [],
-    `${lost.length} route(s) no longer carry requireAdmin - if that is deliberate, update admin-routes.json in the same change`
+    `${lost.length} route(s) no longer carry a staff guard - if that is deliberate, update admin-routes.json in the same change`
   )
   assert.deepEqual(
     added,
@@ -152,13 +152,33 @@ test('the set of admin-guarded routes is the one that was reviewed', () => {
   )
 })
 
+// Decision D1 (roles-2 round): the two totals reads are staff reads scoped by
+// the viewer, not owner-only. The census must show requireEmployee on both and
+// requireOwner on neither, or an employee is shut out of a screen they are
+// allowed to see.
+test('the leads and orders summaries are guarded by requireEmployee, not requireOwner', () => {
+  for (const key of ['GET /api/leads/summary', 'GET /api/orders/summary']) {
+    const route = allRoutes.find((r) => `${r.verb} ${r.url}` === key)
+    assert.ok(route, `${key} is not in the route census`)
+    assert.ok(
+      route.guards.some((g) => /requireEmployee/.test(g)),
+      `${key} is not guarded by requireEmployee (saw: ${route.guards.join(', ') || 'none'})`
+    )
+    assert.ok(
+      !route.guards.some((g) => /requireOwner/.test(g)),
+      `${key} is still owner-only (saw: ${route.guards.join(', ')})`
+    )
+  }
+})
+
 test('no requireUser handler takes a user_id from the request without an admin check', () => {
   const offenders = []
   const unresolved = []
 
   for (const r of allRoutes) {
     const isUserOnly =
-      r.guards.some((g) => /requireUser/.test(g)) && !r.guards.some((g) => /requireAdmin/.test(g))
+      r.guards.some((g) => /requireUser/.test(g)) &&
+      !r.guards.some((g) => /requireEmployee|requireOwner/.test(g))
     if (!isUserOnly) continue
 
     const src = controllerFor(r)
@@ -178,7 +198,7 @@ test('no requireUser handler takes a user_id from the request without an admin c
     const readsFromRequest =
       /req\.(body|query)(\?)?\.user_id/.test(body) ||
       /\{[^}]*\buser_id\b[^}]*\}\s*=\s*req\.(body|query)/.test(body)
-    const checksAdmin = /req\.user(\?)?\.role/.test(body)
+    const checksAdmin = /req\.user(\?)?\.role|isStaff\(req\)/.test(body)
 
     if (readsFromRequest && !checksAdmin) offenders.push(`${r.verb} ${r.url}`)
   }

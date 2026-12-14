@@ -5,7 +5,9 @@ import request from 'supertest'
 import { mockSessions, restoreSessions, as, asAdmin, anonymous } from '#shared/testing/session.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
+import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
+import { anEmployee, anOwner } from '#shared/testing/roles.ts'
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -61,5 +63,49 @@ test('both lists are admin-only', async () => {
       })
     },
     { actor: TEST_ACTOR.id }
+  )
+})
+
+// Round 5, rule 2: the list stays open to all staff, because the headers and
+// the Driver and Assigned-to selects need the names, and it carries nothing
+// else: no email, no phone number, no image.
+test('the employee list gives staff an id, a user id, a role, an enabled flag and a name, and nothing more', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const employee = await anEmployee(c)
+      const owner = await anOwner(c)
+      for (const person of [employee, owner]) {
+        await c.query(`INSERT INTO auth.employees (user_id, role, enabled) VALUES ($1, $2, true)`, [
+          person.id,
+          person.role,
+        ])
+      }
+      for (const [viewer, role] of [
+        [employee, 'employee'],
+        [owner, 'owner'],
+      ] as const) {
+        await as(
+          viewer,
+          async () => {
+            const res = await request(app).get('/api/employees')
+            assert.equal(res.status, 200, `${role} answered ${res.status}: ${res.text}`)
+            const rows = res.body as Record<string, unknown>[]
+            assert.ok(
+              rows.some((row) => row.user_id === employee.id),
+              `${role} does not see the employee in the list`
+            )
+            for (const row of rows) {
+              assert.deepEqual(
+                Object.keys(row).sort(),
+                ['enabled', 'id', 'name', 'role', 'user_id'],
+                `${role} read a row with other keys`
+              )
+            }
+          },
+          role
+        )
+      }
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.USERS] }
   )
 })

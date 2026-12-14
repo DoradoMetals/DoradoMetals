@@ -124,8 +124,8 @@ export function assertSession<T>(row: T | null | undefined): asserts row is T {
   if (!row) throw new Error('the checkout session could not be created')
 }
 
-export function assertMaySubjectAnother(is_admin: boolean): void {
-  if (!is_admin) throw new Forbidden('user_id is admin-only')
+export function assertMaySubjectAnother(is_staff: boolean): void {
+  if (!is_staff) throw new Forbidden('user_id is admin-only')
 }
 
 export function assertSubject(found: boolean, named_user_id: string): void {

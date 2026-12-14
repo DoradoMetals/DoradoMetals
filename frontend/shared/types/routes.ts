@@ -1,3 +1,5 @@
+import { SIGNED_IN_ROLES, STAFF_ROLES } from '@/shared/utils/roles'
+
 type RouteConfig = {
   path: string
   roles: string[]
@@ -9,27 +11,27 @@ export const protectedRoutes: Record<string, RouteConfig> = {
   signInEmail: { path: '/auth/sign-in/email', roles: [], seoIndex: false },
   signUp: { path: '/auth/sign-up', roles: [], seoIndex: false },
   verify: { path: '/auth/verify', roles: [], seoIndex: false },
-  verifyStepUp: { path: '/auth/verify/step-up', roles: ['user', 'admin'], seoIndex: false },
+  verifyStepUp: { path: '/auth/verify/step-up', roles: SIGNED_IN_ROLES, seoIndex: false },
   locked: { path: '/auth/locked', roles: [], seoIndex: false },
   sessionExpired: { path: '/auth/session-expired', roles: [], seoIndex: false },
-  settingsEmail: { path: '/settings/email', roles: ['user', 'admin'], seoIndex: false },
+  settingsEmail: { path: '/settings/email', roles: SIGNED_IN_ROLES, seoIndex: false },
   settingsEmailConfirmed: {
     path: '/settings/email/confirmed',
-    roles: ['user', 'admin'],
+    roles: SIGNED_IN_ROLES,
     seoIndex: false,
   },
-  settingsPhone: { path: '/settings/phone', roles: ['user', 'admin'], seoIndex: false },
+  settingsPhone: { path: '/settings/phone', roles: SIGNED_IN_ROLES, seoIndex: false },
   settingsPhoneConfirmed: {
     path: '/settings/phone/confirmed',
-    roles: ['user', 'admin'],
+    roles: SIGNED_IN_ROLES,
     seoIndex: false,
   },
-  admin: { path: '/admin', roles: ['admin'], seoIndex: false },
-  adminOrders: { path: '/admin/orders', roles: ['admin'], seoIndex: false },
-  adminLeads: { path: '/admin/leads', roles: ['admin'], seoIndex: false },
-  adminPricing: { path: '/admin/pricing', roles: ['admin'], seoIndex: false },
-  adminPricingSpots: { path: '/admin/pricing/spots', roles: ['admin'], seoIndex: false },
-  adminPricingRates: { path: '/admin/pricing/rates', roles: ['admin'], seoIndex: false },
+  admin: { path: '/admin', roles: STAFF_ROLES, seoIndex: false },
+  adminOrders: { path: '/admin/orders', roles: STAFF_ROLES, seoIndex: false },
+  adminLeads: { path: '/admin/leads', roles: STAFF_ROLES, seoIndex: false },
+  adminPricing: { path: '/admin/pricing', roles: STAFF_ROLES, seoIndex: false },
+  adminPricingSpots: { path: '/admin/pricing/spots', roles: STAFF_ROLES, seoIndex: false },
+  adminPricingRates: { path: '/admin/pricing/rates', roles: STAFF_ROLES, seoIndex: false },
 }
 
 type R = (typeof protectedRoutes)[keyof typeof protectedRoutes]

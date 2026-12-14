@@ -28,7 +28,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const LOCK = [LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS, LOCKS.FULFILLMENTS]
 const inOrders = <T>(fn: (c: PoolClient) => Promise<T>) =>
   inPinnedTransaction(fn, { actor: TEST_ACTOR.id, lock: LOCK })

@@ -49,7 +49,7 @@ describe('the pricing header', () => {
   })
 
   test('the routes are admin only', () => {
-    expect(protectedRoutes.adminPricingSpots.roles).toEqual(['admin'])
-    expect(protectedRoutes.adminPricingRates.roles).toEqual(['admin'])
+    expect(protectedRoutes.adminPricingSpots.roles).toEqual(['employee', 'owner'])
+    expect(protectedRoutes.adminPricingRates.roles).toEqual(['employee', 'owner'])
   })
 })

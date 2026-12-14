@@ -29,8 +29,8 @@ afterAll(async () => {
   await pool.end()
 })
 
-const admin = { id: TEST_ACTOR.id, name: 'Admin', email: 'admin@dorado.test', role: 'admin' }
-const asAdmin = <T>(fn: () => Promise<T>) => as(admin, fn, 'admin')
+const admin = { id: TEST_ACTOR.id, name: 'Admin', email: 'admin@dorado.test', role: 'owner' }
+const asAdmin = <T>(fn: () => Promise<T>) => as(admin, fn, 'owner')
 
 async function anOrderOf(
   c: PoolClient,
@@ -116,9 +116,7 @@ test('an admin marks a wire Sent and fails a payout with a reason', async () => 
         request(app).post('/api/payments/payouts').send({ order_id: wireOrder, rail: 'WIRE' })
       )
       const marked = await asAdmin(() =>
-        request(app)
-          .patch(`/api/payments/payouts/${wire.body.id}`)
-          .send({ reference: 'FEDWIRE-1' })
+        request(app).patch(`/api/payments/payouts/${wire.body.id}`).send({ reference: 'FEDWIRE-1' })
       )
       assert.equal(marked.status, 200, marked.text)
       assert.equal(marked.body.state, 'Sent')
@@ -206,13 +204,15 @@ test('the matching surface lists, pre-selects, confirms and releases over HTTP',
       )
 
       const recorded = await asAdmin(() =>
-        request(app).post('/api/payments/inbound/wire').send({
-          amount: 1000,
-          occurred_at: '2026-09-06T10:00:00.000Z',
-          counterparty_name: 'ACME REFINING LLC',
-          memo: `WIRE SO-${number}`,
-          account_ref: null,
-        })
+        request(app)
+          .post('/api/payments/inbound/wire')
+          .send({
+            amount: 1000,
+            occurred_at: '2026-09-06T10:00:00.000Z',
+            counterparty_name: 'ACME REFINING LLC',
+            memo: `WIRE SO-${number}`,
+            account_ref: null,
+          })
       )
       assert.equal(recorded.status, 201, recorded.text)
 
@@ -227,7 +227,9 @@ test('the matching surface lists, pre-selects, confirms and releases over HTTP',
       assert.equal(candidates.body[0].rung, 'reference')
 
       const matched = await asAdmin(() =>
-        request(app).post(`/api/payments/inbound/${recorded.body.id}/match`).send({ order_id: order })
+        request(app)
+          .post(`/api/payments/inbound/${recorded.body.id}/match`)
+          .send({ order_id: order })
       )
       assert.equal(matched.status, 200, matched.text)
       assert.equal(matched.body.state, 'Matched')
@@ -303,7 +305,9 @@ test('a customer links a bank, lists it, and verifies micro deposits over HTTP',
       assert.equal(pending.body.status, 'pending')
 
       const verified = await as(caller, () =>
-        request(app).post(`/api/payments/banks/${pending.body.id}/verify`).send({ amounts: [12, 34] })
+        request(app)
+          .post(`/api/payments/banks/${pending.body.id}/verify`)
+          .send({ amounts: [12, 34] })
       )
       assert.equal(verified.status, 200, verified.text)
       assert.equal(verified.body.status, 'verified')

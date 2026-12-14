@@ -221,7 +221,7 @@ test("an admin may still read another user's addresses", async () => {
       await anAddress(c, customer)
       await anAddress(c, customer, { default_shipping: false })
 
-      await as(sessionOf(admin, 'admin'), async () => {
+      await as(sessionOf(admin, 'owner'), async () => {
         const res = await request(app).get('/api/addresses').query({ user_id: customer.id })
         assert.equal(res.status, 200)
         assert.equal(res.body.length, 2, "an admin was refused a customer's addresses")

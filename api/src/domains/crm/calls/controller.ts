@@ -1,7 +1,8 @@
 import type { Request } from 'express'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { refuseWith } from '#shared/http/refuse.ts'
-import { requiredParam, callerId } from '#shared/http/caller.ts'
+import { callerId } from '#shared/http/caller.ts'
+import { uuidParam } from '#shared/http/validate.ts'
 import * as voice from '#providers/twilio/voice.ts'
 import * as service from '#crm/calls/service.ts'
 import type { WebhookForm } from '#shared/http/webhook-form.ts'
@@ -41,7 +42,7 @@ export const status = asyncHandler(async (req, res) => {
 })
 
 export const getOne = asyncHandler(async (req, res) => {
-  const id = requiredParam(req.params.id, 'id')
+  const id = uuidParam(req, 'id')
   const row = await service.getOne(id)
   return res.status(200).json(row)
 })

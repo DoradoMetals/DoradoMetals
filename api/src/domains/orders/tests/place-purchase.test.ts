@@ -412,7 +412,7 @@ test('the placement links ids and writes NO exchange rows at all', async () => {
 
       const ach = await paymentMethodId(c, 'ACH', 'purchase')
 
-      const wire = await as({ id: customer.id, role: 'admin' }, () =>
+      const wire = await as({ id: customer.id, role: 'owner' }, () =>
         request(app).get(`/api/orders/${order_id}/payment-details`)
       )
       assert.equal(wire.status, 200, wire.text)
@@ -422,7 +422,7 @@ test('the placement links ids and writes NO exchange rows at all', async () => {
       assert.equal(wire.body[0].last_four, '6789')
       assert.equal(wire.body[0].routing_number, undefined, 'the wire carried a full number')
 
-      const details = await as({ id: customer.id, role: 'admin' }, () =>
+      const details = await as({ id: customer.id, role: 'owner' }, () =>
         request(app).get(`/api/payments/details/${payment_details_id}/bank`)
       )
       assert.equal(details.status, 200, details.text)

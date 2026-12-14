@@ -34,17 +34,17 @@ async function methodFor(
 export async function createForCheckout(
   body: FulfillmentCreateBody,
   caller_id: string,
-  is_admin: boolean,
+  is_staff: boolean,
   tx: Executor
 ): Promise<FulfillmentView> {
   rules.assertCheckoutSubject(body.checkout_id)
   const checkout_id = body.checkout_id
   const row = await checkoutService.getRowById(checkout_id, tx)
   rules.assertFulfillment(row, checkout_id)
-  rules.assertOwnedDraft(row.user_id, is_admin ? row.user_id : caller_id, checkout_id)
+  rules.assertOwnedDraft(row.user_id, is_staff ? row.user_id : caller_id, checkout_id)
 
   const direction = row.direction
-  const method_id = await methodFor(body, direction, tx, is_admin)
+  const method_id = await methodFor(body, direction, tx, is_staff)
 
   if (row.fulfillment_id) {
     return await withDefaultAddress(
@@ -53,7 +53,7 @@ export async function createForCheckout(
       tx
     )
   }
-  const draft = await fulfillmentService.createDraft(method_id, direction, tx, is_admin)
+  const draft = await fulfillmentService.createDraft(method_id, direction, tx, is_staff)
   await checkoutService.attachFulfillment(row.id, draft.fulfillment.id, tx)
   return await withDefaultAddress(draft, row.user_id, tx)
 }

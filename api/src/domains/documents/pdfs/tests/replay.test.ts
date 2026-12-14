@@ -248,7 +248,7 @@ test("an admin may download any order's documents", async () => {
     async (c: PoolClient) => {
       const { order } = await anOrderToRender(c, 'purchase')
 
-      await as({ ...customer, role: 'admin' }, async () => {
+      await as({ ...customer, role: 'owner' }, async () => {
         const res = await request(app)
           .post('/api/pdf/generate_invoice')
           .send({ order_id: order.id })

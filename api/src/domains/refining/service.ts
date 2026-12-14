@@ -1,3 +1,4 @@
+import * as assignments from '#crm/assignments/service.ts'
 import * as refiningOrders from '#db/refining/orders/repo.ts'
 import * as refiningLots from '#db/refining/lots/repo.ts'
 import * as pool from '#db/inventory/pool/repo.ts'
@@ -14,6 +15,7 @@ import * as notesService from '#crm/notes/service.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
 import { withDecisions } from '#shared/views.ts'
 import type { Executor } from '#shared/db/executor.ts'
+import type { PoolClient } from 'pg'
 import { RefiningLotPatch, RefiningOrderPatch } from '@dorado/contracts'
 import type {
   Lot,
@@ -28,6 +30,7 @@ import type {
   RefiningBatchResult,
   RefiningLot,
   RefiningLotPatchBody,
+  RefiningOrder,
   RefiningOrderCreate,
   RefiningOrderFilter,
   RefiningOrderList,
@@ -38,9 +41,12 @@ import type {
   SettlementLine,
 } from '@dorado/contracts'
 
-export async function list(filter: RefiningOrderFilter): Promise<RefiningOrderList> {
+export async function list(
+  filter: RefiningOrderFilter,
+  viewer_id: string | null
+): Promise<RefiningOrderList> {
   rules.assertKnownSort(filter.sort ?? null, await ordersRepo.sorts())
-  const facts = await refiningOrders.list(filter)
+  const facts = await refiningOrders.list(filter, viewer_id)
   return withDecisions(facts, {
     items: facts.items.map((item) => withDecisions(item, { actions: rules.actionsFor(item) })),
   })
@@ -52,13 +58,30 @@ export async function view(id: string, executor?: Executor): Promise<RefiningOrd
   return withDecisions(found, { actions: rules.actionsFor(found) })
 }
 
-export async function create(body: RefiningOrderCreate): Promise<RefiningOrderRead> {
+// A refiner order is made already assigned: to the one its row names, else to
+// the employee who made it, with its crm.assignments row (ruling 156).
+async function createAssigned(
+  row: RefiningOrderCreate,
+  creator_id: string | null,
+  tx: PoolClient
+): Promise<RefiningOrder> {
+  const created = await refiningOrders.create(row, tx)
+  await assignments.assignRefiningOrder(created.id, row.assigned_to_id ?? null, creator_id, tx)
+  return created
+}
+
+// creator_id is the employee making a refiner order, NULL for an owner. No
+// rule assigns a refiner order, so one an employee makes is theirs unless the
+// body names an assignee (decision D2); the same holds for the batch and the
+// two sales below that open one.
+export async function create(
+  body: RefiningOrderCreate,
+  creator_id: string | null = null
+): Promise<RefiningOrderRead> {
+  await assignments.assertAssignable(body.assigned_to_id, 'refining_order', null)
   const refiner = await refiners.viewOne(body.refiner_id)
   rules.assertRefiner(refiner, body.refiner_id)
   rules.assertBuyTakesNoLots(body.direction, body.lot_ids)
-  if (body.direction === 'sell') {
-    rules.assertNoOpenSellOrder(await refiningOrders.findOpenSell(body.refiner_id))
-  }
   const lot_ids = body.lot_ids ?? []
   if (lot_ids.length > 0) {
     rules.assertLotsExist(await lots.getByIds(lot_ids), lot_ids)
@@ -68,7 +91,10 @@ export async function create(body: RefiningOrderCreate): Promise<RefiningOrderRe
 
   const fulfillment = body.fulfillment
   const created = await withTransaction(async (tx) => {
-    const row = await refiningOrders.create(body, tx)
+    if (body.direction === 'sell') {
+      rules.assertNoOpenSellOrder(await refiningOrders.findOpenSell(body.refiner_id, tx))
+    }
+    const row = await createAssigned(body, creator_id, tx)
     if (lot_ids.length > 0) await refiningLots.assign(row.id, lot_ids, tx)
     if (fulfillment) {
       const made = await fulfillmentService.createForRefiningOrder(
@@ -84,7 +110,10 @@ export async function create(body: RefiningOrderCreate): Promise<RefiningOrderRe
   return await view(created.id)
 }
 
-export async function batch(body: RefiningBatch): Promise<RefiningBatchResult> {
+export async function batch(
+  body: RefiningBatch,
+  creator_id: string | null = null
+): Promise<RefiningBatchResult> {
   rules.assertBatchGrain(body)
   const refiner = await refiners.viewOne(body.refiner_id)
   rules.assertRefiner(refiner, body.refiner_id)
@@ -110,12 +139,14 @@ export async function batch(body: RefiningBatch): Promise<RefiningBatchResult> {
     rules.assertOnHandNamed(skipped.filter((row) => !takenIds.has(row.id)))
   }
 
-  const open = await refiningOrders.findOpenSell(body.refiner_id)
   const target = await withTransaction(async (tx) => {
+    const open = await refiningOrders.findOpenSell(body.refiner_id, tx)
+    rules.assertOpenSellIsTheirs(open, creator_id)
     const order =
       open ??
-      (await refiningOrders.create(
+      (await createAssigned(
         { refiner_id: body.refiner_id, direction: 'sell', location_id: body.location_id },
+        creator_id,
         tx
       ))
     if (eligible.length > 0) {
@@ -179,7 +210,10 @@ export async function patch(id: string, body: RefiningOrderPatchBody): Promise<R
   rules.assertRefiningOrder(order, id)
   rules.assertFresh(order.updated_at, body.expected_updated_at, `refiner order ${order.number}`)
   rules.assertPatchable(order, changes)
-  const written = await withTransaction((tx) => refiningOrders.update(id, changes, tx))
+  const written = await withTransaction(async (tx) => {
+    await assignments.recordMove('refining_order', id, order.assigned_to_id, changes, tx)
+    return await refiningOrders.update(id, changes, tx)
+  })
   rules.assertRefiningOrder(written, id)
   return await view(id)
 }
@@ -304,7 +338,8 @@ export async function lockFromPool(body: PoolLockCreate): Promise<PoolEntry> {
 
 export async function supplyOrder(
   order_id: string,
-  refiner_id: string
+  refiner_id: string,
+  creator_id: string | null = null
 ): Promise<RefiningOrderRead> {
   rules.assertSaleOrder(await ordersRepo.directionOf(order_id), order_id)
   const refiner = await refiners.viewOne(refiner_id)
@@ -315,7 +350,7 @@ export async function supplyOrder(
   rules.assertUnassigned(await refiningLots.alreadyBatched(lot_ids), lot_ids)
 
   const id = await withTransaction(async (tx) => {
-    const created = await refiningOrders.create({ refiner_id, direction: 'buy' }, tx)
+    const created = await createAssigned({ refiner_id, direction: 'buy' }, creator_id, tx)
     await refiningLots.assign(created.id, lot_ids, tx)
     return created.id
   })
@@ -325,7 +360,8 @@ export async function supplyOrder(
 
 export async function sellToRefiner(
   order_id: string,
-  refiner_id: string
+  refiner_id: string,
+  creator_id: string | null = null
 ): Promise<RefiningOrderRead> {
   rules.assertPurchaseOrder(await ordersRepo.directionOf(order_id), order_id)
   rules.assertOrderExists(await ordersRepo.getOne(order_id), order_id)
@@ -336,9 +372,10 @@ export async function sellToRefiner(
   rules.assertSuppliable(lot_ids, order_id)
   rules.assertUnassigned(await refiningLots.alreadyBatched(lot_ids), lot_ids)
 
-  const open = await refiningOrders.findOpenSell(refiner_id)
   const id = await withTransaction(async (tx) => {
-    const target = open ?? (await refiningOrders.create({ refiner_id, direction: 'sell' }, tx))
+    const open = await refiningOrders.findOpenSell(refiner_id, tx)
+    rules.assertOpenSellIsTheirs(open, creator_id)
+    const target = open ?? (await createAssigned({ refiner_id, direction: 'sell' }, creator_id, tx))
     await refiningLots.assign(target.id, lot_ids, tx)
     return target.id
   })

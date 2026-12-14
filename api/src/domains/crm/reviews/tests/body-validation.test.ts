@@ -10,7 +10,7 @@ afterAll(() => restoreSessions())
 
 const admin = {
   id: '11111111-1111-1111-1111-111111111111',
-  role: 'admin',
+  role: 'owner',
   name: 'Admin',
   email: 'admin@x.test',
 }

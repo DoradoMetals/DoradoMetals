@@ -6,12 +6,12 @@ import {
   getRefinerMethods,
 } from '#logistics/fulfillments/methods/controller.ts'
 
-import { requireAdmin, requireUser } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee, requireUser } from '#shared/middleware/authMiddleware.ts'
 
 const router = express.Router()
 
 router.get('/', requireUser, getMethods)
-router.get('/all', requireAdmin, getAllMethods)
-router.get('/refiner', requireAdmin, getRefinerMethods)
+router.get('/all', requireEmployee, getAllMethods)
+router.get('/refiner', requireEmployee, getRefinerMethods)
 
 export default router

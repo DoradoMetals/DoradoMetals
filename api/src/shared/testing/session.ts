@@ -74,6 +74,6 @@ export async function as<T>(
 export const anonymous = <T>(fn: () => Promise<T> | T): Promise<T> => as(null, fn)
 
 export const asAdmin = <T>(user: TestUser, fn: () => Promise<T> | T): Promise<T> =>
-  as(user, fn, 'admin')
+  as(user, fn, 'owner')
 export const asUser = <T>(user: TestUser, fn: () => Promise<T> | T): Promise<T> =>
   as(user, fn, 'user')

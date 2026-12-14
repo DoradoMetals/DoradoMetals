@@ -12,7 +12,7 @@ let order_id: string
 beforeAll(async () => {
   const lockClient = await pool.connect()
   await lockClient.query('SELECT pg_advisory_lock($1)', [LOCKS.ORDERS])
-  const ids = (await orderRead.list({ direction: 'purchase' })).items.map((o) => o.id)
+  const ids = (await orderRead.list({ direction: 'purchase' }, null)).items.map((o) => o.id)
   order_id = ids[0]!
   await lockClient.query('SELECT pg_advisory_unlock($1)', [LOCKS.ORDERS])
   lockClient.release()

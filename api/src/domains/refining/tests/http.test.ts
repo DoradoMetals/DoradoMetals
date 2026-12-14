@@ -8,6 +8,7 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser, anOrder, anUnknownId } from '#shared/testing/builders/index.ts'
+import { anOwner } from '#shared/testing/roles.ts'
 import { RefiningOrderList } from '@dorado/contracts'
 
 await mockSessions()
@@ -62,6 +63,7 @@ test('every refiner route is admin-only, and a customer is refused outright', as
 test('the list filters by counterparty, direction and state, and refuses a stranger', async () => {
   await inRefining(async (c) => {
     const refiner_id = await refinerId(c)
+    const staff = await anOwner(c)
     await asAdmin(admin, async () => {
       const created = await opened(c, 'buy')
 
@@ -104,16 +106,16 @@ test('the list filters by counterparty, direction and state, and refuses a stran
 
       const owned = await request(app)
         .post('/api/refining/orders')
-        .send({ refiner_id, direction: 'buy', assigned_to_id: admin.id })
+        .send({ refiner_id, direction: 'buy', assigned_to_id: staff.id })
       assert.equal(owned.status, 201, owned.text)
-      assert.equal(owned.body.assigned_to_id, admin.id, 'create takes assigned_to_id')
+      assert.equal(owned.body.assigned_to_id, staff.id, 'create takes assigned_to_id')
       const assigned = await request(app)
         .get('/api/refining/orders')
-        .query({ assigned_to_id: admin.id })
+        .query({ assigned_to_id: staff.id })
       assert.equal(assigned.status, 200, assigned.text)
       const mineOnly = RefiningOrderList.parse(assigned.body).items
       assert.ok(mineOnly.some((row) => row.id === owned.body.id))
-      assert.ok(mineOnly.every((row) => row.assigned_to_id === admin.id))
+      assert.ok(mineOnly.every((row) => row.assigned_to_id === staff.id))
 
       const badSort = await request(app).get('/api/refining/orders').query({ sort: 'sideways' })
       assert.equal(badSort.status, 422, `answered ${badSort.status}`)

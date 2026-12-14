@@ -32,6 +32,12 @@ export async function names(ids: string[], executor?: Executor): Promise<UserNam
   return rows
 }
 
+// The owners who can sign in, with every owner row locked (see the statement).
+export async function ownersWhoCanSignIn(executor?: Executor): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(sql('owners_who_can_sign_in'), [], executor)
+  return rows.map((row) => row.id)
+}
+
 export async function byEmail(email: string, executor?: Executor): Promise<User | undefined> {
   const { rows } = await query<User>(sql('by_email'), [email], executor)
   return rows[0]

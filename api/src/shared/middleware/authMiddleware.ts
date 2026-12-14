@@ -36,7 +36,8 @@ export const requireAuth = async (
 const roleLevels = {
   user: 1,
   verified_user: 2,
-  admin: 3,
+  employee: 3,
+  owner: 4,
 } as const
 
 type Role = keyof typeof roleLevels
@@ -59,16 +60,26 @@ const requireRole = (minimumRole: Role): RequestHandler => {
         })
       }
 
+      // Ruling 155: a disabled employee is read as a plain user by the session
+      // read itself (db/auth/sessions/sql/freshness.sql), so the level check
+      // above is the whole answer.
       next()
     })
   }
 }
 
-export const isStaff = (req: Pick<Request, 'user'>): boolean => {
-  const role = req.user?.role
-  return !!role && role in roleLevels && roleLevels[role as Role] >= roleLevels.admin
-}
-
 export const requireUser = requireRole('user')
 export const requireVerifiedUser = requireRole('verified_user')
-export const requireAdmin = requireRole('admin')
+export const requireEmployee = requireRole('employee')
+export const requireOwner = requireRole('owner')
+
+type Caller = { user?: { role?: string | null } | null }
+
+// Staff is an employee or an owner: who sees the staff view of a row. It
+// follows the ladder, so a renamed staff role is one edit in one place.
+export const isStaffRole = (role: string | null | undefined): boolean =>
+  !!role && Object.hasOwn(roleLevels, role) && roleLevels[role as Role] >= roleLevels.employee
+
+export const isStaff = (req: Caller): boolean => isStaffRole(req.user?.role)
+
+export const isOwner = (req: Caller): boolean => req.user?.role === 'owner'

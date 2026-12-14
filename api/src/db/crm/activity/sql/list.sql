@@ -26,7 +26,9 @@
 -- $1 filters by employee. It accepts EITHER identity, because the two are not
 -- yet reconciled (Q12): the audit columns hold an auth.users id, while
 -- GET /api/employees answers auth.employees ids. $2 caps the page. $3 is the
--- window in days back from now; the feed defaults to the last 7.
+-- window in days back from now; the feed defaults to the last 7. $4 is the
+-- viewer: an employee's id keeps only facts about the customers and leads
+-- assigned to them (ruling 155); NULL for an owner.
 WITH calls AS (
   SELECT id, started_at, direction, created_by_id, user_id,
          CASE WHEN direction = 'inbound' THEN from_number ELSE to_number END AS phone,
@@ -145,5 +147,8 @@ SELECT to_char(f.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at,
    AND ($1::uuid IS NULL
         OR f.actor_id = $1::uuid
         OR f.actor_id = (SELECT e.user_id FROM auth.employees e WHERE e.id = $1::uuid))
+   AND ($4::uuid IS NULL
+        OR (CASE WHEN f.user_id IS NOT NULL THEN subject.assigned_to_id
+                 ELSE lead.assigned_to_id END) = $4::uuid)
  ORDER BY f.at DESC, f.kind ASC
  LIMIT coalesce($2::integer, 100)

@@ -16,7 +16,7 @@ let admin: Caller
 let customer: Caller
 
 beforeAll(async () => {
-  admin = { ...TEST_ACTOR, role: 'admin' }
+  admin = { ...TEST_ACTOR, role: 'owner' }
 
   customer = { ...TEST_CUSTOMER, role: 'user' }
 })

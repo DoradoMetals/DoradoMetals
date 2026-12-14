@@ -88,7 +88,7 @@ test('a signed-in customer cannot top up their own balance', async () => {
 
 test('an admin reads the user list with balances', async () => {
   await inPinned(async () => {
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       const res = await request(app).get('/api/users')
       assert.equal(res.status, 200)
       assert.ok(res.body.length > 0, 'dev has users and none came back')
@@ -99,7 +99,7 @@ test('an admin reads the user list with balances', async () => {
 
 test('the single-user read carries the balance, like the list', async () => {
   await inPinned(async () => {
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       const res = await request(app).get(`/api/users/${customer.id}`)
       assert.equal(res.status, 200)
       assert.equal(res.body.id, customer.id)
@@ -118,12 +118,14 @@ test('the single-user read carries the balance, like the list', async () => {
 
 test('the admin list is only admins, and the full list is more than that', async () => {
   await inPinned(async () => {
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       const admins = await request(app).get('/api/users/admins')
       assert.equal(admins.status, 200)
       assert.ok(admins.body.length > 0, 'no admin came back from GET /api/users/admins')
       assert.deepEqual(
-        admins.body.filter((u: { id: string; role: string }) => u.role !== 'admin'),
+        admins.body.filter(
+          (u: { id: string; role: string }) => !['employee', 'owner'].includes(u.role)
+        ),
         [],
         'GET /api/users/admins returned a non-admin'
       )
@@ -140,7 +142,7 @@ test('the admin list is only admins, and the full list is more than that', async
 test('the three operations each move the balance the way they say', async () => {
   await inPinned(async (client) => {
     await fund(client)
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       const read = async () => {
         const res = await request(app).get('/api/users')
         const row = res.body.find(
@@ -176,7 +178,7 @@ test('the three operations each move the balance the way they say', async () => 
 test('an unrecognised operation is refused and the balance is untouched', async () => {
   await inPinned(async (client) => {
     await fund(client)
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       const read = async () => {
         const res = await request(app).get('/api/users')
         const row = res.body.find(
@@ -210,7 +212,7 @@ test('an unrecognised operation is refused and the balance is untouched', async 
 
 test('an amount that is not a number is refused rather than treated as zero', async () => {
   await inPinned(async () => {
-    await as({ ...admin, role: 'admin' }, async () => {
+    await as({ ...admin, role: 'owner' }, async () => {
       for (const amount of ['', null, undefined, 'abc', {}, [], NaN, '  ']) {
         const res = await request(app)
           .post(`/api/users/${customer.id}/credit`)

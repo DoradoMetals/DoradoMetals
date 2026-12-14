@@ -13,6 +13,7 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
+import { anOwner } from '#shared/testing/roles.ts'
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -63,18 +64,19 @@ test('assigned_to is a patchable fact, and the move is kept as a row', async () 
   await inPinnedTransaction(
     async (client) => {
       const customer = await aUser(client)
+      const staff = await anOwner(client)
       const res = await asAdmin(TEST_ACTOR, () =>
-        request(app).patch(`/api/users/${customer.id}`).send({ assigned_to_id: TEST_ACTOR.id })
+        request(app).patch(`/api/users/${customer.id}`).send({ assigned_to_id: staff.id })
       )
       assert.equal(res.status, 200, JSON.stringify(res.body))
-      assert.equal(res.body.assigned_to_id, TEST_ACTOR.id)
+      assert.equal(res.body.assigned_to_id, staff.id)
 
       const { rows } = await client.query(
         `SELECT assigned_to_id, created_by_id FROM crm.assignments WHERE user_id = $1`,
         [customer.id]
       )
       assert.equal(rows.length, 1, 'the assignment left no row behind')
-      assert.equal(rows[0].assigned_to_id, TEST_ACTOR.id)
+      assert.equal(rows[0].assigned_to_id, staff.id)
       assert.equal(rows[0].created_by_id, TEST_ACTOR.id, 'the trigger did not stamp the actor')
     },
     { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
@@ -85,9 +87,10 @@ test('a patch that resends the same assignee writes no second assignment row', a
   await inPinnedTransaction(
     async (client) => {
       const customer = await aUser(client)
+      const staff = await anOwner(client)
       const patch = () =>
         asAdmin(TEST_ACTOR, () =>
-          request(app).patch(`/api/users/${customer.id}`).send({ assigned_to_id: TEST_ACTOR.id })
+          request(app).patch(`/api/users/${customer.id}`).send({ assigned_to_id: staff.id })
         )
       await patch()
       await patch()
@@ -120,7 +123,7 @@ test('an unknown key in the patch is refused', async () => {
     async (client) => {
       const customer = await aUser(client)
       const res = await asAdmin(TEST_ACTOR, () =>
-        request(app).patch(`/api/users/${customer.id}`).send({ role: 'admin' })
+        request(app).patch(`/api/users/${customer.id}`).send({ dorado_funds: 1000 })
       )
       assert.equal(res.status, 400, JSON.stringify(res.body))
     },

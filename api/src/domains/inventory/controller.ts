@@ -1,3 +1,4 @@
+import { viewerScope } from '#shared/http/caller.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { refuseWith } from '#shared/http/refuse.ts'
 import { strictBody, uuidParam } from '#shared/http/validate.ts'
@@ -28,15 +29,18 @@ const kindIn = (req: Request): LotKind | null => {
 
 export const listLots = asyncHandler(async (req, res) => {
   return res.json(
-    await inventory.list({
-      positions: positionsIn(req),
-      metal_id: oneString(req.query.metal_id) ?? null,
-      kind: kindIn(req),
-      order_id: oneString(req.query.order_id) ?? null,
-      refiner_id: oneString(req.query.refiner_id) ?? null,
-      q: oneString(req.query.q) ?? null,
-      unassigned: oneString(req.query.unassigned) === 'true' ? true : null,
-    })
+    await inventory.list(
+      {
+        positions: positionsIn(req),
+        metal_id: oneString(req.query.metal_id) ?? null,
+        kind: kindIn(req),
+        order_id: oneString(req.query.order_id) ?? null,
+        refiner_id: oneString(req.query.refiner_id) ?? null,
+        q: oneString(req.query.q) ?? null,
+        unassigned: oneString(req.query.unassigned) === 'true' ? true : null,
+      },
+      viewerScope(req)
+    )
   )
 })
 

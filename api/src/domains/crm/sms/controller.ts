@@ -1,8 +1,7 @@
 import type { Request } from 'express'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { refuseWith } from '#shared/http/refuse.ts'
-import { requiredParam } from '#shared/http/caller.ts'
-import { uuidLike } from '#shared/http/validate.ts'
+import { uuidLike, uuidParam } from '#shared/http/validate.ts'
 import { oneString } from '#shared/http/query.ts'
 import type { WebhookForm } from '#shared/http/webhook-form.ts'
 import * as sms from '#providers/twilio/index.ts'
@@ -54,7 +53,7 @@ export const requestConsent = asyncHandler(async (req, res) => {
 })
 
 export const getOne = asyncHandler(async (req, res) => {
-  const id = requiredParam(req.params.id, 'id')
+  const id = uuidParam(req, 'id')
   const row = await service.getOne(id)
   return res.status(200).json(row)
 })

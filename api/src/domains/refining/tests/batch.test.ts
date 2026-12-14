@@ -190,6 +190,7 @@ test('a lot removed from a refiner order is counted once in inventory, not twice
           q: null,
           unassigned: null,
         },
+        null,
         c
       )
       const ids = listed.map((row) => row.id)

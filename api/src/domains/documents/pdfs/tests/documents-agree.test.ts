@@ -24,7 +24,7 @@ beforeAll(async () => {
   await lockClient.query('SELECT pg_advisory_lock($1)', [LOCKS.ORDERS])
 
   const blocked = await ordersHoldingAnUnlockedMetal()
-  const ids = (await orderRead.list({ direction: 'purchase' })).items
+  const ids = (await orderRead.list({ direction: 'purchase' }, null)).items
     .map((o) => o.id)
     .filter((id) => !blocked.has(id))
   orders = []
@@ -141,7 +141,7 @@ test("the purchase invoice's own lines add up to the Total it prints", async () 
 
 test('the sales invoice prints the tax that is part of its own total', async () => {
   const sales: OrderView[] = []
-  for (const row of (await orderRead.list({ direction: 'sale' })).items) {
+  for (const row of (await orderRead.list({ direction: 'sale' }, null)).items) {
     const view = await orderRead.view(row.id)
     if (view) sales.push(view)
   }

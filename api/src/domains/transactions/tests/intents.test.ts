@@ -59,7 +59,7 @@ test("an intent is recorded against the session's user, in dollars", async () =>
 
 test('an admin intent is recorded against the customer, not the admin', async () => {
   await inRollback(async (c: PoolClient) => {
-    const admin = await aUser(c, { role: 'admin' })
+    const admin = await aUser(c, { role: 'owner' })
     const customer = await aUser(c)
     const paymentIntent = anIntent()
 
@@ -123,7 +123,13 @@ test('attaching an order lands on the intent behind that reference alone', async
   await inRollback(async (c: PoolClient) => {
     const user = await aUser(c)
     const paymentIntent = anIntent()
-    await service.recordIntent(paymentIntent, aCaller(user.id), 'sales_order_checkout', undefined, c)
+    await service.recordIntent(
+      paymentIntent,
+      aCaller(user.id),
+      'sales_order_checkout',
+      undefined,
+      c
+    )
 
     const order = await anOrder(c, user, { direction: 'sale' })
 
@@ -152,7 +158,13 @@ test("recordIntent joins the caller's transaction rather than opening its own", 
 
   await inRollback(async (c: PoolClient) => {
     const user = await aUser(c)
-    await service.recordIntent(paymentIntent, aCaller(user.id), 'sales_order_checkout', undefined, c)
+    await service.recordIntent(
+      paymentIntent,
+      aCaller(user.id),
+      'sales_order_checkout',
+      undefined,
+      c
+    )
 
     const { rows: seen } = await findBoth(c)
     assert.equal(seen.length, 1, "recordIntent did not write on the caller's own connection")

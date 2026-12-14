@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import { strictBody, uuidParam } from '#shared/http/validate.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import * as shipmentPatch from '#logistics/shipping/shipments/patch.service.ts'
@@ -12,13 +13,11 @@ import {
 } from '@dorado/contracts'
 import type { Request } from 'express'
 
-const isAdmin = (req: Request): boolean => req.user?.role === 'admin'
-
 export const patchShipment = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   const body = strictBody(ShipmentPatch, req.body)
   await shipmentPatch.patchShipment(id, body)
-  return res.status(200).json(await shipmentView.getById(id, isAdmin(req)))
+  return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })
 
 export const chargeShipment = asyncHandler(async (req, res) => {
@@ -30,26 +29,26 @@ export const chargeShipment = asyncHandler(async (req, res) => {
     body.override_reason ?? null,
     req.sessionId ?? null
   )
-  return res.status(200).json(await shipmentView.getById(id, isAdmin(req)))
+  return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })
 
 export const recordShipmentActualCost = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   const body = strictBody(ShipmentActualCostBody, req.body)
   await shipmentActions.recordActualCost(id, body.shipping_actual)
-  return res.status(200).json(await shipmentView.getById(id, isAdmin(req)))
+  return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })
 
 export const recordShipmentTracking = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   const body = strictBody(ShipmentTrackingBody, req.body)
   await shipmentActions.recordTracking(id, body.tracking_number)
-  return res.status(200).json(await shipmentView.getById(id, isAdmin(req)))
+  return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })
 
 export const getShipment = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
-  const view = await shipmentView.getById(id, isAdmin(req))
+  const view = await shipmentView.getById(id, isStaff(req))
   if (!view) {
     return res.status(404).json({ error: 'Not Found', message: `no shipment ${id}` })
   }
@@ -57,11 +56,11 @@ export const getShipment = asyncHandler(async (req, res) => {
 })
 
 export const getShipmentsByOrder = asyncHandler(async (req, res) => {
-  return res.json(await shipmentView.forOrder(uuidParam(req, 'orderId'), isAdmin(req)))
+  return res.json(await shipmentView.forOrder(uuidParam(req, 'orderId'), isStaff(req)))
 })
 
 export const buyShipmentLabel = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   await labels.buyLabel(id)
-  return res.status(200).json(await shipmentView.getById(id, isAdmin(req)))
+  return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })

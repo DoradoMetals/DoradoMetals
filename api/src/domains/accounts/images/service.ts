@@ -104,9 +104,9 @@ export async function record(image: NewImage, tx: Executor): Promise<Image> {
 export async function getUrlFor(
   image_id: string,
   user_id?: string,
-  is_admin = false
+  is_staff = false
 ): Promise<string | null> {
-  const img = is_admin
+  const img = is_staff
     ? ((await images.getOne(image_id)) ?? null)
     : await ownedBy(image_id, user_id)
   if (!img) return null

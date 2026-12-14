@@ -39,7 +39,7 @@ test('a selection sums the list estimate, counts lots, and weighs fine ounces pe
       .withSpots({ bid: 30 })
 
     const summary = await pricing.selection([first.id, second.id], c)
-    const listed = await orders.list({ user_id: owner.id }, c)
+    const listed = await orders.list({ user_id: owner.id }, null, c)
     const listedTotal = listed.items.reduce((sum, item) => sum + item.estimated_value, 0)
 
     assert.equal(summary.order_count, 2)

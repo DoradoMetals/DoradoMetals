@@ -99,7 +99,7 @@ test('the database refuses a row with two subjects', async () => {
         customer.id,
         lead.id,
       ]),
-      /assignments_one_subject/
+      /assignments_exactly_one_subject/
     )
   })
 })
@@ -108,7 +108,7 @@ test('the database refuses a row with no subject at all', async () => {
   await inRollback(async (c: PoolClient) => {
     await assert.rejects(
       c.query(`INSERT INTO crm.assignments (user_id, lead_id) VALUES (NULL, NULL)`),
-      /assignments_one_subject/
+      /assignments_exactly_one_subject/
     )
   })
 })

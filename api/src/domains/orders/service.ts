@@ -1,3 +1,4 @@
+import * as assignments from '#crm/assignments/service.ts'
 import { AdoptAssayBody, AdoptAssayProposal } from '@dorado/contracts'
 import * as ordersRepo from '#db/orders/repo.ts'
 import * as orderLots from '#db/orders/lots/repo.ts'
@@ -67,6 +68,7 @@ export async function patch(
     const current = await ordersRepo.getOne(order_id, tx)
     rules.assertOrder(current, order_id)
     rules.assertFresh(current.updated_at, expected_updated_at, `order ${current.number}`)
+    await assignments.recordMove('order', order_id, current.assigned_to_id, changes, tx)
     return await ordersRepo.update(order_id, changes, {}, tx)
   })
   rules.assertOrder(written || null, order_id)

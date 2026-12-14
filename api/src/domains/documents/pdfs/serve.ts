@@ -1,3 +1,4 @@
+import * as assignments from '#crm/assignments/service.ts'
 import { createHash } from 'node:crypto'
 import type { PoolClient } from 'pg'
 
@@ -53,10 +54,20 @@ export async function serveOrderDocument(
 ): Promise<ServedDocument> {
   const orderId = typeof order_id === 'string' && UUID.test(order_id) ? order_id : null
 
+  // An employee asking for an order not assigned to them is told so (403).
+  if (orderId !== null && caller?.role === 'employee') {
+    await assignments.assertEmployeeHoldsSubject('order', orderId, caller.id)
+  }
+
   const entitled =
     orderId !== null &&
     !!caller?.id &&
-    (caller.role === 'admin' || (await orderOwnedBy(orderId, caller.id, executor)))
+    // Ruling 155: an owner reads any order's documents; an employee, an
+    // order assigned to them; a customer, their own.
+    (caller.role === 'owner' ||
+      (caller.role === 'employee' &&
+        (await assignments.holdsSubject('order', orderId, caller.id))) ||
+      (await orderOwnedBy(orderId, caller.id, executor)))
 
   rules.assertEntitled(entitled, orderId)
 

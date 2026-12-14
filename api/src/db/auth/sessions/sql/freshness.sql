@@ -1,6 +1,11 @@
+-- The session's user as the database holds them now, not as the cookie cached
+-- them. A disabled employee (ruling 155) is read as a plain user: they keep
+-- their customer reach and lose the staff one on every route, whatever the
+-- guard, because the role is demoted here, at the source.
 SELECT u.banned,
        u."banExpires" AS ban_expires,
-       u.role
+       CASE WHEN u.role = 'employee' AND e.enabled IS FALSE THEN 'user' ELSE u.role END AS role
   FROM auth.sessions s
   JOIN auth.users u ON u.id = s."userId"
+  LEFT JOIN auth.employees e ON e.user_id = u.id
  WHERE s.id = $1

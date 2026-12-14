@@ -10,7 +10,7 @@ const { default: app } = await import('#app')
 
 afterAll(() => restoreSessions())
 
-const admin = { ...TEST_ACTOR, role: 'admin' }
+const admin = { ...TEST_ACTOR, role: 'owner' }
 const customer = { ...TEST_CUSTOMER, role: 'user' }
 
 const read = async (who: { id: string; role: string }, direction: string) => {

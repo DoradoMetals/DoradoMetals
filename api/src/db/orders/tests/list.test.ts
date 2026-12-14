@@ -71,7 +71,7 @@ test('the list is one read, parsed through OrderListFacts, with the counts besid
     await placedAt(c, first.id, '2026-09-01T00:00:00Z')
     await placedAt(c, second.id, '2026-09-02T00:00:00Z')
 
-    const raw = await orders.list({ user_id: owner.id }, c)
+    const raw = await orders.list({ user_id: owner.id }, null, c)
     const list = OrderListFacts.parse(raw)
 
     assert.equal(list.counts.orders, 2, 'the count is over the filter, not the page')
@@ -95,7 +95,7 @@ test('a card carries its lot count, up to three lot rows and the rest as more_co
       .withLots(5, { metal_id: 'Gold', pre_melt: 12, purity: 0.5, unit: 'g' })
       .withSpots({ bid: BID })
 
-    const list = await orders.list({ user_id: owner.id }, c)
+    const list = await orders.list({ user_id: owner.id }, null, c)
     const card = list.items[0]!
 
     assert.equal(card.lot_count, 5, 'the card does not count every lot on the order')
@@ -124,7 +124,7 @@ test('a batched lot names its refiner order as the destination it is on', async 
     const engagement = await aRefiningOrder(c, order)
     await sent(c, engagement.id)
 
-    const list = await orders.list({ user_id: owner.id }, c)
+    const list = await orders.list({ user_id: owner.id }, null, c)
     const card = list.items[0]!
 
     assert.equal(card.lots[0]!.destination, `RS-${engagement.number}`)
@@ -151,7 +151,7 @@ test('estimated_value is the pricing expression over the lots, never a stored nu
       .withSpots({ bid: BID })
     await lockSpots(c, order.id)
 
-    const list = await orders.list({ user_id: owner.id }, c)
+    const list = await orders.list({ user_id: owner.id }, null, c)
     const expected = 2 * 1 * BID + 0.5 * 0.9 * BID + 1 * 0.8 * BID * 3
 
     assert.ok(
@@ -180,7 +180,7 @@ test('each lot row carries its fine troy oz and its value, priced the way the ca
       .withSpots({ bid: BID })
     await lockSpots(c, order.id)
 
-    const card = (await orders.list({ user_id: owner.id }, c)).items[0]!
+    const card = (await orders.list({ user_id: owner.id }, null, c)).items[0]!
     const coins = card.lots.find((lot) => lot.product_name != null)
     const scrap = card.lots.find((lot) => lot.product_name == null && lot.fine_oz === 2)
     const unpriced = card.lots.find((lot) => lot.product_name == null && lot.fine_oz !== 2)
@@ -209,7 +209,7 @@ test('a lot with no spot to price it has no value, not $0, and adds nothing to t
       quantity: 1,
     })
 
-    const card = (await orders.list({ user_id: owner.id }, c)).items[0]!
+    const card = (await orders.list({ user_id: owner.id }, null, c)).items[0]!
     assert.equal(card.lots[0]!.fine_oz, 1)
     assert.equal(card.lots[0]!.value, null, 'an unpriced lot read as a number')
     assert.equal(card.estimated_value, 0)
@@ -227,14 +227,14 @@ test('the state filter matches the badge the same read projects', async () => {
       cancelled_at: new Date().toISOString(),
     }).withLines({ metal_id: 'Gold', content: 1, premium: 1 })
 
-    const open = await orders.list({ user_id: owner.id, states: ['Awaiting Receipt'] }, c)
+    const open = await orders.list({ user_id: owner.id, states: ['Awaiting Receipt'] }, null, c)
     assert.deepEqual(
       open.items.map((o) => o.id),
       [waiting.id]
     )
     assert.equal(open.counts.orders, 1, 'the count ignored the state filter')
 
-    const gone = await orders.list({ user_id: owner.id, states: ['Cancelled'] }, c)
+    const gone = await orders.list({ user_id: owner.id, states: ['Cancelled'] }, null, c)
     assert.deepEqual(
       gone.items.map((o) => o.id),
       [cancelled.id]
@@ -242,6 +242,7 @@ test('the state filter matches the badge the same read projects', async () => {
 
     const both = await orders.list(
       { user_id: owner.id, states: ['Awaiting Receipt', 'Cancelled'] },
+      null,
       c
     )
     assert.equal(both.counts.orders, 2, 'a repeated state did not widen the filter')
@@ -259,13 +260,13 @@ test('assigned_to_id filters, and unassigned is the orders nobody owns', async (
       mine.id,
     ])
 
-    const theirs = await orders.list({ user_id: owner.id, assigned_to_id: employee.id }, c)
+    const theirs = await orders.list({ user_id: owner.id, assigned_to_id: employee.id }, null, c)
     assert.deepEqual(
       theirs.items.map((o) => o.id),
       [mine.id]
     )
 
-    const loose = await orders.list({ user_id: owner.id, unassigned: true }, c)
+    const loose = await orders.list({ user_id: owner.id, unassigned: true }, null, c)
     assert.deepEqual(
       loose.items.map((o) => o.id),
       [nobodys.id]
@@ -286,7 +287,7 @@ test('has_unassigned_lots keeps only the orders with a lot still on hand', async
     await arrived(c, batched)
     await sent(c, (await aRefiningOrder(c, batched)).id)
 
-    const list = await orders.list({ user_id: owner.id, has_unassigned_lots: true }, c)
+    const list = await orders.list({ user_id: owner.id, has_unassigned_lots: true }, null, c)
     assert.deepEqual(
       list.items.map((o) => o.id),
       [loose.id]
@@ -317,19 +318,19 @@ test('a sort key is a row, and it orders the page without touching the counts', 
     )
     assert.equal(offered[0]!.key, 'newest', 'the lowest sort_order is not the default')
 
-    const oldest = await orders.list({ user_id: owner.id, sort: 'oldest' }, c)
+    const oldest = await orders.list({ user_id: owner.id, sort: 'oldest' }, null, c)
     assert.deepEqual(
       oldest.items.map((o) => o.id),
       [small.id, big.id]
     )
 
-    const highest = await orders.list({ user_id: owner.id, sort: 'value_high' }, c)
+    const highest = await orders.list({ user_id: owner.id, sort: 'value_high' }, null, c)
     assert.deepEqual(
       highest.items.map((o) => o.id),
       [big.id, small.id]
     )
 
-    const lowest = await orders.list({ user_id: owner.id, sort: 'value_low' }, c)
+    const lowest = await orders.list({ user_id: owner.id, sort: 'value_low' }, null, c)
     assert.deepEqual(
       lowest.items.map((o) => o.id),
       [small.id, big.id]
@@ -348,14 +349,14 @@ test('limit and offset page the items and leave the counts whole', async () => {
     await placedAt(c, second.id, '2026-09-02T00:00:00Z')
     await placedAt(c, third.id, '2026-09-03T00:00:00Z')
 
-    const page = await orders.list({ user_id: owner.id, limit: 2 }, c)
+    const page = await orders.list({ user_id: owner.id, limit: 2 }, null, c)
     assert.deepEqual(
       page.items.map((o) => o.id),
       [third.id, second.id]
     )
     assert.equal(page.counts.orders, 3, 'a page shrank the count')
 
-    const next = await orders.list({ user_id: owner.id, limit: 2, offset: 2 }, c)
+    const next = await orders.list({ user_id: owner.id, limit: 2, offset: 2 }, null, c)
     assert.deepEqual(
       next.items.map((o) => o.id),
       [first.id]
@@ -370,7 +371,7 @@ test('placed_at is the order, arrived_at is the handover, and neither is invente
     const order = await anOrder(c, owner, { direction: 'purchase' }).withLots(1)
     const parcel = await aShipment(c, order)
 
-    const before = await orders.list({ user_id: owner.id }, c)
+    const before = await orders.list({ user_id: owner.id }, null, c)
     assert.equal(before.items[0]!.arrived_at, null, 'an undelivered parcel reported an arrival')
     assert.equal(
       before.items[0]!.placed_at,
@@ -383,7 +384,7 @@ test('placed_at is the order, arrived_at is the handover, and neither is invente
       parcel.id,
     ])
 
-    const after = await orders.list({ user_id: owner.id }, c)
+    const after = await orders.list({ user_id: owner.id }, null, c)
     assert.equal(after.items[0]!.arrived_at, '2026-09-02T10:00:00.000Z')
     assert.equal(after.items[0]!.state, 'Awaiting Finalize', 'the arrival did not move the state')
   })
@@ -401,7 +402,7 @@ test('q filters the list by customer name, order number (prefix and zeros option
       .withLines({ metal_id: 'Gold', content: 1, premium: 1 })
       .withSpots({ bid: BID })
 
-    const byName = await orders.list({ q: `earle ${tag.toLowerCase()}` }, c)
+    const byName = await orders.list({ q: `earle ${tag.toLowerCase()}` }, null, c)
     assert.deepEqual(
       byName.items.map((o) => o.id),
       [mine.id]
@@ -409,14 +410,14 @@ test('q filters the list by customer name, order number (prefix and zeros option
     assert.equal(byName.counts.orders, 1, 'the count does not follow q')
 
     for (const typed of [`PO-${String(mine.number).padStart(6, '0')}`, `po-${mine.number}`]) {
-      const byNumber = await orders.list({ q: typed, user_id: earle.id }, c)
+      const byNumber = await orders.list({ q: typed, user_id: earle.id }, null, c)
       assert.deepEqual(
         byNumber.items.map((o) => o.id),
         [mine.id],
         typed
       )
     }
-    const none = await orders.list({ q: `nobody-${tag}` }, c)
+    const none = await orders.list({ q: `nobody-${tag}` }, null, c)
     assert.equal(none.items.length, 0)
   })
 })
@@ -428,7 +429,7 @@ test('q finds the order holding a lot by its reference, with or without the Lot 
       .withLots(2, { metal_id: 'Gold', pre_melt: 12, purity: 0.5, unit: 'g' })
       .withSpots({ bid: BID })
     for (const typed of [`${order.number}-B`, `lot ${order.number}-b`, `Lot ${order.number}-A`]) {
-      const found = await orders.list({ q: typed, user_id: owner.id }, c)
+      const found = await orders.list({ q: typed, user_id: owner.id }, null, c)
       assert.deepEqual(
         found.items.map((o) => o.id),
         [order.id],

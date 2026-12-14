@@ -160,7 +160,7 @@ test('the customer list carries the same two fields the read does', async () => 
     const user = await buildUser(c, { funds: 0 })
     await aReview(c, null, { rating: 2 }, { user: { id: user.id } })
 
-    const listed = (await repo.list(c)).find((row) => row.id === user.id)
+    const listed = (await repo.list(null, c)).find((row) => row.id === user.id)
     assert.equal(listed?.review_count, 1)
     assert.equal(listed?.review_rating_avg, 2)
   })
@@ -179,7 +179,7 @@ test('customer_state is derived, and a deletion request outranks a ban', async (
     assert.equal(asked?.customer_state, 'Deletion requested')
     assert.ok(asked?.deletion_requested_at, 'the read does not carry the request itself')
 
-    const listed = (await repo.list(c)).find((row) => row.id === user.id)
+    const listed = (await repo.list(null, c)).find((row) => row.id === user.id)
     assert.equal(listed?.customer_state, 'Deletion requested', 'the list and the read disagree')
   })
 })

@@ -19,7 +19,9 @@ import { Download, RotateCcw, Search, Trash2, UserCheck, UserPlus, Users } from 
 import type { LeadSummaryWindow, LeadView } from '@dorado/contracts'
 import type { LeadListFilters } from '@dorado/client'
 
+import { useGetSession } from '@/shared/hooks/auth/queries'
 import { protectedRoutes } from '@/shared/types/routes'
+import { isOwner } from '@/shared/utils/roles'
 
 import { AdminTabs } from '../../_components'
 import {
@@ -70,6 +72,10 @@ function nextDay(date: Date): Date {
 
 export function LeadsScreen() {
   const router = useRouter()
+  // Assigning is the owner's (ruling 155): the API refuses an employee the bulk
+  // assign, the assignee list and an assignee on a new lead.
+  const viewer = useGetSession().user
+  const owner = isOwner(viewer?.role)
   const mobile = !useMediaUp('lg')
   const layout = mobile ? 'mobile' : 'desktop'
 
@@ -95,7 +101,7 @@ export function LeadsScreen() {
     stage: stageOf(status),
     archived: status === 'Archived',
     source_id: source === ANY_SOURCE ? null : source,
-    assigned_to: assignee === ANYONE ? null : assignee,
+    assigned_to: owner && assignee !== ANYONE ? assignee : null,
     q: q === '' ? null : q,
     ...window,
     sort: sort.key,
@@ -169,15 +175,17 @@ export function LeadsScreen() {
       >
         <Download aria-hidden />
       </Button>
-      <Button
-        variant="secondary"
-        size="iconSm"
-        aria-label="Assign"
-        disabled={picked.length === 0}
-        onClick={() => setAssigning(picked)}
-      >
-        <UserPlus aria-hidden />
-      </Button>
+      {owner && (
+        <Button
+          variant="secondary"
+          size="iconSm"
+          aria-label="Assign"
+          disabled={picked.length === 0}
+          onClick={() => setAssigning(picked)}
+        >
+          <UserPlus aria-hidden />
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="iconSm"
@@ -265,11 +273,12 @@ export function LeadsScreen() {
           <LeadFilterBar
             layout={layout}
             sources={sourceItems}
-            assignees={staffItems}
+            assignees={owner ? staffItems : staffItems.filter((item) => item.value === viewer?.id)}
             source={source}
             onSourceChange={refilter(setSource)}
-            assignee={assignee}
+            assignee={owner ? assignee : (viewer?.id ?? ANYONE)}
             onAssigneeChange={refilter(setAssignee)}
+            assigneeLocked={!owner}
             status={status}
             onStatusChange={refilter(setStatus)}
             counts={summary?.counts_by_status}
@@ -368,7 +377,7 @@ export function LeadsScreen() {
         layout={layout}
         sources={sourceItems}
         preferences={preferences.map((row) => ({ value: row.id, label: row.label }))}
-        assignees={staffItems}
+        assignees={owner ? staffItems : undefined}
         pending={create.isPending}
         error={create.error}
         onCreate={(lead) =>

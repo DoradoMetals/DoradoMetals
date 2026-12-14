@@ -56,7 +56,11 @@ export async function search(
   return rows.map((row) => LotView.parse(row))
 }
 
-export async function list(filter: LotFilter, executor?: Executor): Promise<InventoryLotView[]> {
+export async function list(
+  filter: LotFilter,
+  viewer_id: string | null,
+  executor?: Executor
+): Promise<InventoryLotView[]> {
   const { rows } = await query(
     LIST_SQL,
     [
@@ -67,6 +71,7 @@ export async function list(filter: LotFilter, executor?: Executor): Promise<Inve
       filter.refiner_id,
       filter.q,
       filter.unassigned,
+      viewer_id,
     ],
     executor
   )

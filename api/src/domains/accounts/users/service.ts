@@ -1,18 +1,19 @@
 import * as users from '#db/users/repo.ts'
 import * as authUsers from '#db/auth/users/repo.ts'
 import * as assignmentsService from '#crm/assignments/service.ts'
+import * as employeesService from '#accounts/employees/service.ts'
 import * as rules from '#accounts/users/rules.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
 import type { AdminUser, UserCreateFacts, UserName, UserPatch } from '@dorado/contracts'
 import type { Executor } from '#shared/db/executor.ts'
 import type { PoolClient } from 'pg'
 
-export async function getUser(id: string): Promise<AdminUser | undefined> {
-  return await users.getOne(id)
+export async function getUser(id: string, executor?: Executor): Promise<AdminUser | undefined> {
+  return await users.getOne(id, executor)
 }
 
-export async function getAllUsers(): Promise<AdminUser[]> {
-  return await users.list()
+export async function getAllUsers(viewer_id: string | null): Promise<AdminUser[]> {
+  return await users.list(viewer_id)
 }
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
@@ -32,8 +33,18 @@ export async function patch(id: string, body: UserPatch): Promise<AdminUser> {
   return withTransaction(async (tx) => {
     const before = await users.getOne(id, tx)
     rules.assertUser(before, id)
+    await employeesService.assertAnOwnerRemains(
+      id,
+      body.role,
+      rules.bannedAfter(before, body, Date.now()),
+      tx
+    )
+    if (rules.assignmentMoved(before, body)) {
+      await assignmentsService.assertAssignable(body.assigned_to_id, 'customer', id, tx)
+    }
     const written = await users.updateFacts(id, body, tx)
     rules.assertWritten(written, id)
+    if (body.role !== undefined) await employeesService.followRole(id, body.role, tx)
     if (rules.assignmentMoved(before, body)) {
       await assignmentsService.record(
         { user_id: id, lead_id: null, assigned_to_id: body.assigned_to_id ?? null },

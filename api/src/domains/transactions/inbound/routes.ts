@@ -1,4 +1,5 @@
 import express from 'express'
+import { requireParentAssigned, requireAssigned } from '#crm/assignments/guard.ts'
 import {
   confirmMatch,
   listCandidates,
@@ -7,15 +8,18 @@ import {
   syncFeed,
   unmatch,
 } from '#transactions/inbound/controller.ts'
-import { requireAdmin } from '#shared/middleware/authMiddleware.ts'
+import { requireEmployee } from '#shared/middleware/authMiddleware.ts'
 
+const inboundAssigned = requireParentAssigned('inbound')
+const bodyOrderAssigned = requireAssigned('order', 'order_id', 'query-and-body')
+const candidateOrder = requireAssigned('order', 'order_id', 'query-and-body')
 const router = express.Router()
 
-router.get('/unmatched', requireAdmin, listUnmatched)
-router.get('/candidates', requireAdmin, listCandidates)
-router.post('/wire', requireAdmin, recordWire)
-router.post('/sync', requireAdmin, syncFeed)
-router.post('/:id/match', requireAdmin, confirmMatch)
-router.post('/:id/unmatch', requireAdmin, unmatch)
+router.get('/unmatched', requireEmployee, listUnmatched)
+router.get('/candidates', requireEmployee, candidateOrder, listCandidates)
+router.post('/wire', requireEmployee, bodyOrderAssigned, recordWire)
+router.post('/sync', requireEmployee, syncFeed)
+router.post('/:id/match', requireEmployee, inboundAssigned, bodyOrderAssigned, confirmMatch)
+router.post('/:id/unmatch', requireEmployee, inboundAssigned, unmatch)
 
 export default router

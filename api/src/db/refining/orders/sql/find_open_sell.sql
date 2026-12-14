@@ -1,6 +1,8 @@
 -- The pooling mechanic: lots accumulate onto the one open sell order per
 -- refiner until it is sent. `one_open_sell_order_per_refiner` is what makes
--- this read single-valued.
+-- this read single-valued. The row is locked until the caller's transaction
+-- ends, so the rule that decides who may pool into it runs on the row the
+-- lots are then written against.
 SELECT id, number, direction, refiner_id, assigned_to_id,
        to_char(sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS sent_at,
        to_char(settled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS settled_at,
@@ -16,3 +18,4 @@ SELECT id, number, direction, refiner_id, assigned_to_id,
   FROM refining.orders
  WHERE refiner_id = $1 AND direction = 'sell'
    AND sent_at IS NULL AND cancelled_at IS NULL
+ FOR UPDATE

@@ -450,7 +450,7 @@ test("an admin may read and replace a named customer's basket", async () => {
       const admin = await anAdmin(c)
       const { live } = await products(c)
 
-      await as({ id: admin.id, name: admin.name, email: admin.email, role: 'admin' }, async () => {
+      await as({ id: admin.id, name: admin.name, email: admin.email, role: 'owner' }, async () => {
         const res = await put('sale', [{ bullion_id: live.id, quantity: 4 }], customer.id)
         assert.equal(res.status, 200, `answered ${res.status}: ${JSON.stringify(res.body)}`)
 

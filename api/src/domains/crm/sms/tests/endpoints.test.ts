@@ -17,7 +17,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const asAdmin = <T>(id: string, fn: () => Promise<T> | T) => as({ id, role: 'admin' }, fn)
+const asAdmin = <T>(id: string, fn: () => Promise<T> | T) => as({ id, role: 'owner' }, fn)
 
 test('the conversation read is one query, oldest first', async () => {
   await inPinnedTransaction(

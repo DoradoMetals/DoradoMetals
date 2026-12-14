@@ -325,24 +325,24 @@ export function awaitingHandoff(shipping_status: string | null): boolean {
   return shipping_status === 'Label Created'
 }
 
-export function shipmentActions(view: ShipmentViewFacts, isAdmin: boolean): ShipmentActions {
+export function shipmentActions(view: ShipmentViewFacts, isStaff: boolean): ShipmentActions {
   const status = view.shipment.shipping_status
   const settled = status === 'Cancelled' || status === 'Delivered'
   return {
     track: Boolean(view.shipment.tracking_number) && view.carrier_id !== null,
-    cancel_label: isAdmin && Boolean(view.shipment.tracking_number) && !settled,
-    edit_charge: isAdmin,
-    edit_tracking: isAdmin && !view.shipment.label_type,
+    cancel_label: isStaff && Boolean(view.shipment.tracking_number) && !settled,
+    edit_charge: isStaff,
+    edit_tracking: isStaff && !view.shipment.label_type,
     show_instructions: awaitingHandoff(status),
   }
 }
 
-export function shipmentDecisions(view: ShipmentViewFacts, isAdmin: boolean): ShipmentDecisions {
+export function shipmentDecisions(view: ShipmentViewFacts, isStaff: boolean): ShipmentDecisions {
   const timeline = trackingTimeline(view.tracking, view.shipment)
   return {
     tracking_status: trackingStatus(view.shipment.shipping_status, timeline),
     timeline,
-    actions: shipmentActions(view, isAdmin),
+    actions: shipmentActions(view, isStaff),
   }
 }
 

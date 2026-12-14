@@ -1,4 +1,4 @@
-import { Conflict, Invalid, NotFound } from '#shared/errors.ts'
+import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
 import type {
   BankLink,
   Direction,
@@ -168,9 +168,26 @@ export function assertLink(id: string, link: BankLink | undefined): BankLink {
   return link
 }
 
-export function assertOwned(link: BankLink, user_id: string): BankLink {
-  if (link.user_id !== user_id) throw new NotFound(`no bank link ${link.id}`)
+// A bank link belongs to one customer. `user_id` is the customer the request
+// is about: a payout or a charge names a link of the order's customer, never
+// another's, whoever asks. An order with no customer (a refiner order) has
+// none to judge it by.
+export function assertOwned(link: BankLink, user_id: string | null): BankLink {
+  if (user_id !== null && link.user_id !== user_id) throw new NotFound(`no bank link ${link.id}`)
   return link
+}
+
+// A refiner order has no customer for `assertOwned` to judge a link by, and no
+// table ties a refiner to a bank link. Until one does, naming a link on a
+// refiner order, and sending or requesting money through one, is the owner's.
+// An employee's refiner-order payout that holds no link is not affected.
+export function assertOwnerUsesRefinerLink(
+  is_owner: boolean,
+  refining_order_id: string | null | undefined,
+  bank_link_id: string | null | undefined
+): void {
+  if (is_owner || !refining_order_id || !bank_link_id) return
+  throw new Forbidden('only an owner names or uses a bank link on a refiner order')
 }
 
 export function assertInbound(id: string, row: InboundTransaction | undefined): InboundTransaction {

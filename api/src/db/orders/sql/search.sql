@@ -1,4 +1,7 @@
--- THE HEADER SEARCH, one read. $1 = what the operator typed.
+-- THE HEADER SEARCH, one read. $1 = what the operator typed. $2 = the viewer:
+-- an employee's id keeps only the orders, refiner orders, customers, leads
+-- and lots (through their order) assigned to them (ruling 155); NULL for an
+-- owner.
 --
 -- Five kinds, one flat row each (ruling: `kind`, `id`, `reference`, `title`),
 -- unioned - three per-tab searches would be three places to keep indexed.
@@ -21,6 +24,7 @@ SELECT 'order' AS kind,
   FROM typed, orders.orders o
   LEFT JOIN auth.users u ON u.id = o.user_id
  WHERE (o.number)::text LIKE typed.n || '%'
+   AND ($2::uuid IS NULL OR o.assigned_to_id = $2::uuid)
  UNION ALL
 SELECT 'refining_order' AS kind,
        ro.id,
@@ -31,6 +35,7 @@ SELECT 'refining_order' AS kind,
   LEFT JOIN organizations.organizations og ON og.id = rf.organization_id
  WHERE (ro.number)::text LIKE typed.n || '%'
    AND typed.q !~ '^(po|so)[- ]*[0-9]'
+   AND ($2::uuid IS NULL OR ro.assigned_to_id = $2::uuid)
  UNION ALL
 SELECT 'customer' AS kind,
        u.id,
@@ -39,13 +44,15 @@ SELECT 'customer' AS kind,
   FROM typed, auth.users u
  WHERE u."isAnonymous" IS NOT TRUE
    AND (lower(u.name) LIKE typed.q || '%' OR lower(u.email) LIKE typed.q || '%')
+   AND ($2::uuid IS NULL OR u.assigned_to_id = $2::uuid)
  UNION ALL
 SELECT 'lead' AS kind,
        l.id,
        l.number AS reference,
        l.name AS title
   FROM typed, leads.leads l
- WHERE lower(l.name) LIKE typed.q || '%' OR lower(l.number) LIKE typed.q || '%'
+ WHERE (lower(l.name) LIKE typed.q || '%' OR lower(l.number) LIKE typed.q || '%')
+   AND ($2::uuid IS NULL OR l.assigned_to_id = $2::uuid)
  UNION ALL
 SELECT 'lot' AS kind,
        li.id,
@@ -61,7 +68,7 @@ SELECT 'lot' AS kind,
           WHERE peer.order_id = ol.order_id
             AND (peer.created_at, peer.id) <= (ol.created_at, ol.id)
        ) seat
- WHERE lower(b.name) LIKE typed.q || '%'
-    OR (od.number)::text LIKE typed.n || '%'
+ WHERE (lower(b.name) LIKE typed.q || '%' OR (od.number)::text LIKE typed.n || '%')
+   AND ($2::uuid IS NULL OR od.assigned_to_id = $2::uuid)
  ORDER BY kind ASC, reference ASC
  LIMIT 50

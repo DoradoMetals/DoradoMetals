@@ -50,14 +50,14 @@ export const employees: EmployeeSummary[] = [
   {
     id: '00000000-0000-4000-8000-0000000000f1',
     user_id: USER_JACOB,
-    role: 'admin',
+    role: 'owner',
     enabled: true,
     name: 'Jacob',
   },
   {
     id: '00000000-0000-4000-8000-0000000000f2',
     user_id: USER_RENEE,
-    role: 'admin',
+    role: 'employee',
     enabled: true,
     name: 'Renee',
   },

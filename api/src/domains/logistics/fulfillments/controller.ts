@@ -1,3 +1,4 @@
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   FulfillmentCancelScheduleBody,
   FulfillmentCreateBody,
@@ -59,11 +60,7 @@ export const setStatus = asyncHandler(async (req, res) => {
 
 export const getFulfillmentByOrder = asyncHandler(async (req, res) => {
   const order_id = uuidParam(req, 'orderId')
-  const view = await fulfillmentService.getForOrder(
-    order_id,
-    req.user?.id ?? null,
-    req.user?.role === 'admin'
-  )
+  const view = await fulfillmentService.getForOrder(order_id, req.user?.id ?? null, isStaff(req))
   if (!view) {
     return res.status(404).json({
       error: 'Not Found',
@@ -89,9 +86,9 @@ export const createFulfillment = asyncHandler(async (req, res) => {
   const body = parseStrict(FulfillmentCreateBody, req.body, 'fulfillments body')
   rules.assertOneSubject(body)
   const caller = callerId(req)
-  const is_admin = req.user?.role === 'admin'
+  const is_staff = isStaff(req)
   if (body.order_id) {
-    rules.assertAdminCreate(is_admin)
+    rules.assertStaffCreate(is_staff)
     const order_id = body.order_id
     return res
       .status(200)
@@ -102,7 +99,7 @@ export const createFulfillment = asyncHandler(async (req, res) => {
       )
   }
   if (body.refining_order_id) {
-    rules.assertAdminCreate(is_admin)
+    rules.assertStaffCreate(is_staff)
     const refining_order_id = body.refining_order_id
     return res
       .status(200)
@@ -115,7 +112,7 @@ export const createFulfillment = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      await withTransaction((tx) => fulfillmentDrafts.createForCheckout(body, caller, is_admin, tx))
+      await withTransaction((tx) => fulfillmentDrafts.createForCheckout(body, caller, is_staff, tx))
     )
 })
 

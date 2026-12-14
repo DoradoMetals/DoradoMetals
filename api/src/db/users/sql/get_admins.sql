@@ -27,5 +27,5 @@ SELECT u.id,
        (SELECT round(avg(rv.rating), 2) FROM reviews.reviews rv
          WHERE rv.user_id = u.id AND rv.rating IS NOT NULL) AS review_rating_avg
   FROM auth.users u
- WHERE u.role = 'admin'
+ WHERE u.role IN ('employee', 'owner')
  ORDER BY u.name DESC, u.id DESC

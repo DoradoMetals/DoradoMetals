@@ -1,7 +1,8 @@
 -- The Orders list, one read: the page of cards, and the two counts under the
 -- filter bar. $1 direction, $2 user_id, $3 state[], $4 assigned_to_id,
 -- $5 sort key, $6 unassigned, $7 has_unassigned_lots, $8 limit, $9 offset,
--- $10 q (what the operator typed, or NULL).
+-- $10 q (what the operator typed, or NULL), $11 viewer_id: an employee's id
+-- scopes the list to their orders (ruling 155), NULL for an owner or a customer.
 --
 -- The counts are measured over EVERY matching order and the items over one
 -- page of them, because `6 orders - 18 unassigned lots` is a statement about
@@ -52,6 +53,7 @@ matched AS (
      AND ($2::uuid IS NULL OR o.user_id = $2::uuid)
      AND ($3::text[] IS NULL OR (/*__order_state__*/) = ANY($3::text[]))
      AND ($4::uuid IS NULL OR o.assigned_to_id = $4::uuid)
+     AND ($11::uuid IS NULL OR o.assigned_to_id = $11::uuid)
      AND ($6::boolean IS NOT TRUE OR o.assigned_to_id IS NULL)
      AND ($7::boolean IS NOT TRUE OR tally.unassigned_lots > 0)
      AND ($10::text IS NULL OR btrim($10::text) = '' OR EXISTS (

@@ -81,11 +81,11 @@ export async function ownerOfFulfillment(
 
 export async function resolveSubject(
   caller_id: string,
-  is_admin: boolean,
+  is_staff: boolean,
   named_user_id?: string
 ): Promise<string> {
   if (!named_user_id || named_user_id === caller_id) return caller_id
-  rules.assertMaySubjectAnother(is_admin)
+  rules.assertMaySubjectAnother(is_staff)
   rules.assertSubject(await usersService.exists(named_user_id), named_user_id)
   return named_user_id
 }

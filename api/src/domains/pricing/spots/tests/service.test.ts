@@ -286,7 +286,7 @@ test('listLocks pages the locks and unlock releases one through the orders actio
         [order.id]
       )
 
-      const page = await service.listLocks({ q: `PO-${order.number}`, page: 1 })
+      const page = await service.listLocks({ q: `PO-${order.number}`, page: 1 }, null)
       const found = page.items.find((l) => l.order_id === order.id && l.metal_id === 'Gold')
       assert.ok(found, 'a locked order with spots did not show up in listLocks')
       assert.equal(found.status, 'active')

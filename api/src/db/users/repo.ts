@@ -22,15 +22,15 @@ const GET_ADMINS_SQL = read('get_admins')
 
 const BAN_REASON = '"banReason"'
 const BAN_EXPIRES = '"banExpires"'
-const PATCHABLE = ['assigned_to_id', 'banned', BAN_REASON, BAN_EXPIRES] as const
+const PATCHABLE = ['assigned_to_id', 'banned', BAN_REASON, BAN_EXPIRES, 'role'] as const
 
 export async function getOne(id: string, executor?: Executor): Promise<AdminUser | undefined> {
   const { rows } = await query<AdminUser>(GET_ONE_SQL, [id], executor)
   return rows[0]
 }
 
-export async function list(executor?: Executor): Promise<AdminUser[]> {
-  const { rows } = await query<AdminUser>(GET_ALL_SQL, [], executor)
+export async function list(viewer_id: string | null, executor?: Executor): Promise<AdminUser[]> {
+  const { rows } = await query<AdminUser>(GET_ALL_SQL, [viewer_id], executor)
   return rows
 }
 
@@ -58,6 +58,7 @@ export async function updateFacts(
   if ('banned' in patch) mapped.banned = patch.banned
   if ('ban_reason' in patch) mapped[BAN_REASON] = patch.ban_reason
   if ('ban_expires' in patch) mapped[BAN_EXPIRES] = patch.ban_expires
+  if ('role' in patch) mapped.role = patch.role
 
   const built = buildUpdate({
     table: 'auth.users',

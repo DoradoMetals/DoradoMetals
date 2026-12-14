@@ -38,7 +38,7 @@ const asCustomer = () => {
   session.user = { name: 'Dana Doe', email: 'dana@example.invalid', role: 'user' }
 }
 const asAdmin = () => {
-  session.user = { name: 'Jacob Johnson', email: 'jacob@example.invalid', role: 'admin' }
+  session.user = { name: 'Jacob Johnson', email: 'jacob@example.invalid', role: 'owner' }
 }
 
 const shell = () => render(<AppShell>a page</AppShell>)

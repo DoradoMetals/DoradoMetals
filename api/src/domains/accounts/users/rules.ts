@@ -18,6 +18,16 @@ export function assertBanReasonGiven(patch: UserPatch): void {
   }
 }
 
+// Whether the user is banned once the patch is written: the ban flag and the
+// expiry are each the patch's value when it names one, else the stored one, and
+// a ban with no expiry, or an expiry still ahead, is in force.
+export function bannedAfter(before: AdminUser, patch: UserPatch, now: number): boolean {
+  const banned = 'banned' in patch ? patch.banned : before.banned
+  const expires = 'ban_expires' in patch ? patch.ban_expires : before.ban_expires
+  if (!banned) return false
+  return !expires || new Date(expires).getTime() > now
+}
+
 export function assignmentMoved(user: AdminUser, patch: UserPatch): boolean {
   if (!('assigned_to_id' in patch)) return false
   return (patch.assigned_to_id ?? null) !== user.assigned_to_id

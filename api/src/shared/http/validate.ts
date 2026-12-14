@@ -2,8 +2,8 @@ import type { Request } from 'express'
 import { z, type ZodType } from 'zod/v4'
 import { refuseWith } from '#shared/http/refuse.ts'
 import { param } from '#shared/http/caller.ts'
+import { UUID_RE, canonicalUuid } from '#shared/utils/uuid.ts'
 
-const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 export const uuidLike = z.string().regex(UUID_RE, 'must be a uuid')
 
 function strictParse<T>(schema: ZodType<T>, value: unknown, subject?: string): T {
@@ -24,14 +24,21 @@ export function strictBody<T>(schema: ZodType<T>, body: unknown): T {
   return strictParse(schema, body ?? {})
 }
 
+// An id read from a request: the hyphenated uuid in either case, as its
+// lower-case form; anything else is a 400, never passed on.
+export function uuidValue(raw: unknown, name: string): string {
+  return canonicalUuid(raw) ?? refuseWith(400, `"${name}" must be a uuid`)
+}
+
+// A key that is not an id (a phone number, a provider's reference): text, or a 400.
+export function textValue(raw: unknown, name: string): string {
+  return typeof raw === 'string' ? raw : refuseWith(400, `"${name}" must be text`)
+}
+
 export function uuidParam(req: { params: Record<string, unknown> }, name: string): string {
-  const raw = param(req as Request, name)
-  if (!UUID_RE.test(raw)) refuseWith(400, `"${name}" must be a uuid`)
-  return raw
+  return uuidValue(param(req as Request, name), name)
 }
 
 export function uuidField(body: Record<string, unknown> | undefined, name: string): string {
-  const raw = body?.[name]
-  if (typeof raw !== 'string' || !UUID_RE.test(raw)) refuseWith(400, `"${name}" must be a uuid`)
-  return raw
+  return uuidValue(body?.[name], name)
 }

@@ -1,0 +1,5 @@
+-- One assignment rule.
+SELECT r.id, r.subject_kind, r.strategy, r.enabled,
+       r.created_at, r.updated_at, r.created_by_id, r.updated_by_id
+  FROM crm.assignment_rules r
+ WHERE r.id = $1

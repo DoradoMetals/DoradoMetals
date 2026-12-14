@@ -204,6 +204,8 @@ const ENTITY = {
   'checkout.lots': 'CheckoutLot',
 
   'crm.assignments': 'Assignment',
+  'crm.assignment_rules': 'AssignmentRule',
+  'crm.assignment_rule_members': 'AssignmentRuleMember',
   'crm.calls': 'Call',
   'crm.notes': 'Note',
   'crm.sms_consent_events': 'SmsConsentEvent',

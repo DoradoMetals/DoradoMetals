@@ -26,7 +26,7 @@ await mockSessions()
 const { default: app } = await import('#app')
 
 const asAdmin = <T>(fn: () => Promise<T> | T) =>
-  as({ id: TEST_ACTOR.id, name: TEST_ACTOR.name, email: TEST_ACTOR.email, role: 'admin' }, fn)
+  as({ id: TEST_ACTOR.id, name: TEST_ACTOR.name, email: TEST_ACTOR.email, role: 'owner' }, fn)
 
 const BOUNDARY = 'DORADO-LEAD-DOC-SEND'
 
