@@ -8,6 +8,7 @@ import {
   DonutChart,
   LineChart,
   Sparkline,
+  xTickValues,
   type ChartDomain,
 } from './Chart'
 import { setup } from '../test/render'
@@ -56,20 +57,25 @@ describe('Chart state matrix', () => {
 describe('axisScales', () => {
   it('formats domain x ticks and y ticks through the given callbacks', () => {
     const scales = axisScales(true, (v) => `$${v.toFixed(2)}`, domain)
-    expect(scales.x.min).toBe(0)
-    expect(scales.x.max).toBe(10)
-    const xTick = (scales.x.ticks as { callback?: (v: string | number) => string }).callback
-    const yTick = (scales.y.ticks as { callback?: (v: string | number) => string }).callback
-    expect(xTick?.('5')).toBe('5h')
+    expect((scales.x.scale as unknown as { domain: () => number[] }).domain()).toEqual([0, 10])
+    const xTick = scales.x.axis.ticks.format
+    const yAxis = scales.y.axis
+    expect(yAxis).not.toBe(false)
+    const yTick = yAxis ? yAxis.ticks.format : undefined
+    expect(xTick?.(5)).toBe('5h')
     expect(yTick?.(-1.5)).toBe('$-1.50')
     expect(yTick?.(0)).toBe('$0.00')
   })
 
   it('leaves ticks unformatted without callbacks', () => {
     const scales = axisScales(false)
-    expect('callback' in scales.x.ticks).toBe(false)
-    expect('callback' in scales.y.ticks).toBe(false)
-    expect(scales.y.ticks.display).toBe(false)
+    expect(scales.y.axis).toBe(false)
+    const shown = axisScales(true).y.axis
+    expect(shown && 'format' in shown.ticks).toBe(false)
+    // A category x is the label index; its ticks read the label.
+    const labelled = axisScales(false, undefined, undefined, ['Mon', 'Tue'])
+    expect(labelled.x.axis.ticks.format?.(1)).toBe('Tue')
+    expect(labelled.x.axis.ticks.format?.(5)).toBe('')
   })
 })
 
@@ -114,5 +120,30 @@ describe('Chart range control', () => {
     const { user, getByRole } = setup(<Harness />)
     await user.click(getByRole('radio', { name: 'B' }))
     expect(getByRole('radio', { name: 'B' }).getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('xTickValues', () => {
+  const day = { min: 0, max: 1200 }
+  it('three labels at phone width, eight at desktop, evenly spaced and off the edges', () => {
+    const phone = xTickValues(day, 390)
+    expect(phone).toEqual([200, 600, 1000])
+    const desktop = xTickValues(day, 1440)
+    expect(desktop).toHaveLength(8)
+    const gaps = desktop.slice(1).map((v, i) => v - desktop[i])
+    for (const g of gaps) expect(g).toBeCloseTo(150)
+    expect(desktop[0]).toBeGreaterThan(day.min)
+    expect(desktop[7]).toBeLessThan(day.max)
+  })
+  it('never fewer than three, never more than eight, one value for an empty span', () => {
+    expect(xTickValues(day, 100)).toHaveLength(3)
+    expect(xTickValues(day, 4000)).toHaveLength(8)
+    expect(xTickValues({ min: 5, max: 5 }, 1440)).toEqual([5])
+  })
+  it('axisScales puts them on a domain x and not on a category x', () => {
+    expect(axisScales(true, undefined, { x: [], ...day }, [], 390).x.axis.ticks).toMatchObject({
+      values: [200, 600, 1000],
+    })
+    expect('values' in axisScales(true, undefined, undefined, ['a'], 390).x.axis.ticks).toBe(false)
   })
 })
