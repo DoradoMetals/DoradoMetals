@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-import { OrderChat, OrderDocuments, OrderHeader, OrderPhotos } from '../_components'
+import { OrderChat, OrderDocuments, OrderHeader } from '../_components'
 import { ID_A, ID_B, ID_C, desktop, stubApi } from './fixtures'
 
 vi.mock('next/navigation', () => ({
@@ -229,21 +229,5 @@ describe('OrderChat', () => {
     stubApi({})
     wrap(<OrderChat userId={ID_C} />)
     expect(await screen.findByText("Couldn't load messages")).toBeTruthy()
-  })
-})
-
-describe('OrderPhotos', () => {
-  const images = [
-    { image_id: ID_A, sort_order: 0, url: 'https://img.example.invalid/a.jpg' },
-    { image_id: ID_B, sort_order: 1, url: 'https://img.example.invalid/b.jpg' },
-  ]
-
-  test('feeds the viewer from the lot images and steps through them', async () => {
-    stubApi({ [`GET /lots/${ID_C}/images`]: images })
-    wrap(<OrderPhotos lotId={ID_C} title="14K Gold · 2481-A" />)
-    expect(await screen.findByText('1 of 2')).toBeTruthy()
-    expect(screen.getByText('14K Gold · 2481-A')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
-    expect(await screen.findByText('2 of 2')).toBeTruthy()
   })
 })

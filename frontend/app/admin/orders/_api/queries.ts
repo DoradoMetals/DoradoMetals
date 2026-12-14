@@ -4,7 +4,6 @@ import {
   useConversation,
   useCustomerTimeline,
   useEmployees,
-  useLotImages,
   useLocations,
   useOrder,
   useOrderDocuments,
@@ -41,5 +40,3 @@ export const useDocuments = (id: string) => useOrderDocuments(id)
 export const useThread = (userId: string | null) => useConversation(userId)
 
 export const useCalls = (userId: string | null) => useCustomerTimeline(userId)
-
-export const useLotPhotos = (lotId: string) => useLotImages(lotId)

@@ -81,7 +81,6 @@ import {
 import { DecimalField, DecimalResetContext } from './DecimalField'
 import { DropoffCard } from './DropoffCard'
 import { Fulfillment } from './Fulfillment'
-import { LotPhotosCard } from './LotPhotosCard'
 import { Lots } from './Lots'
 import { Notes } from './Notes'
 import { OrderSection, SectionError } from './OrderSection'
@@ -838,12 +837,6 @@ export function OrderScreen({ orderId }: { orderId: string }) {
     </Card>
   ))
 
-  const photos = (
-    <Card name="lot-photos">
-      <LotPhotosCard lots={view.lots} layout={layout} defaultOpen={false} />
-    </Card>
-  )
-
   const refundsCard = (
     <Card name="refunds">
       <Refunds
@@ -899,7 +892,7 @@ export function OrderScreen({ orderId }: { orderId: string }) {
         claim,
         activityCard,
       ]
-    : [fulfillmentSlot, spots, lots, ...disputeCards, photos, charges, paymentCard, activityCard]
+    : [fulfillmentSlot, spots, lots, ...disputeCards, charges, paymentCard, activityCard]
   const aside = sale
     ? [totals, documents, chat, notesCard]
     : [totals, profitCard, documents, chat, notesCard]
