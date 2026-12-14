@@ -33,6 +33,8 @@ export function namesBan(patch: UserPatch): boolean {
   return 'banned' in patch || 'ban_expires' in patch
 }
 
+export const setsBan = (patch: UserPatch): boolean => patch.banned === true
+
 export function assignmentMoved(user: AdminUser, patch: UserPatch): boolean {
   if (!('assigned_to_id' in patch)) return false
   return (patch.assigned_to_id ?? null) !== user.assigned_to_id

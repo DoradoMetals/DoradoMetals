@@ -30,6 +30,15 @@ export async function getOne(id: string, executor?: Executor): Promise<Session |
   return rows[0]
 }
 
+export async function removeOfUser(
+  user_id: string,
+  keep_id: string | null,
+  tx: PoolClient
+): Promise<boolean> {
+  const result = await query(sql('delete_of_user'), [user_id, keep_id], tx)
+  return (result.rowCount ?? 0) > 0
+}
+
 export async function update(
   id: string,
   patch: Partial<Pick<Session, 'factor_changed' | 'stepped_up_at'>>,

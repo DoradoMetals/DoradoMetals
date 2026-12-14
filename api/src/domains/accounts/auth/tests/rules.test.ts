@@ -177,6 +177,52 @@ test('the attempt ladder locks at MAX_ATTEMPTS and the lock carries a cooldown',
   assert.equal(rules.clearedAttempts().locked_until, null)
 })
 
+const lockedByMisses = (): AuthOtpThrottle => {
+  let row = aThrottle()
+  for (let n = 1; n <= rules.MAX_ATTEMPTS; n++) row = aThrottle(rules.nextAttempt(row, NOW))
+  return row
+}
+
+test('after a lock has run out the next miss is the first miss', () => {
+  const locked = lockedByMisses()
+  assert.equal(rules.isLocked(locked, NOW), true, 'the fifth miss locks')
+
+  const later = NOW + rules.LOCKOUT_SECONDS * 1000 + 1000
+  assert.equal(rules.isLocked(locked, later), false, 'the cooldown has ended')
+  const missed = aThrottle(rules.nextAttempt(locked, later))
+
+  assert.equal(missed.attempts, 1)
+  assert.equal(rules.isLocked(missed, later), false)
+  assert.equal(rules.lockedUntil(missed, later), null)
+  assert.equal(rules.attemptsRemaining(missed, later), rules.MAX_ATTEMPTS - 1)
+})
+
+test('five misses after a lock has run out lock again, with a cooldown of their own', () => {
+  const later = NOW + rules.LOCKOUT_SECONDS * 1000 + 1000
+  let row = lockedByMisses()
+  for (let n = 1; n < rules.MAX_ATTEMPTS; n++) {
+    row = aThrottle(rules.nextAttempt(row, later))
+    assert.equal(rules.isLocked(row, later), false, `locked early, at miss ${n}`)
+    assert.equal(rules.attemptsRemaining(row, later), rules.MAX_ATTEMPTS - n)
+  }
+  row = aThrottle(rules.nextAttempt(row, later))
+  assert.equal(rules.isLocked(row, later), true, 'the fifth miss locks again')
+  assert.equal(
+    rules.lockedUntil(row, later),
+    new Date(later + rules.LOCKOUT_SECONDS * 1000).toISOString()
+  )
+})
+
+test('a miss at the moment the lock ends is the first miss', () => {
+  const locked = lockedByMisses()
+  const at = Date.parse(locked.locked_until as string)
+
+  const missed = aThrottle(rules.nextAttempt(locked, at))
+
+  assert.equal(missed.attempts, 1)
+  assert.equal(missed.locked_until, null)
+})
+
 test('a send window counts up to its limit and then starts again when it runs out', () => {
   const w = rules.NUMBER_WINDOW_SECONDS
   let row = aThrottle()

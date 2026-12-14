@@ -74,6 +74,8 @@ if (process.argv.includes('--self-test')) {
 const FAIL_ON_FINDINGS = process.env.AUDIT_SILENT_ROOT != null
 
 const ACCEPTED: Record<string, string> = {
+  'domains/accounts/auth/service.ts::authSessions.removeOfUser':
+    'a user whose only session is the confirming one has no other session to end, and zero rows is the correct outcome; the confirmed change in the same transaction is the observation.',
   'domains/accounts/employees/service.ts::employees.disable':
     'an owner moving a customer who never was staff to user or verified_user has no auth.employees row to disable, and that is the correct outcome (ruling 155: a customer gets no employee row); the role write beside it in the same transaction is the observation.',
   'domains/checkout/service.ts::checkouts.clearFor':
