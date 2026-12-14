@@ -61,6 +61,7 @@ import activityRoutes from '#crm/activity/routes.ts'
 
 import { toNodeHandler } from 'better-auth/node'
 import { auth } from '#accounts/auth/client.ts'
+import { authHttpSurface } from '#accounts/auth/surface.ts'
 import { handleStripeWebhook } from '#transactions/controller.ts'
 import { handleMoovWebhook, handlePlaidWebhook } from '#transactions/rails/controller.ts'
 import { handleResendWebhook } from '#documents/emails/controller.ts'
@@ -93,7 +94,7 @@ app.post('/api/sms/status', express.urlencoded({ extended: false }), smsControll
 app.post('/api/calls/twiml', express.urlencoded({ extended: false }), callsController.twiml)
 app.post('/api/calls/status', express.urlencoded({ extended: false }), callsController.status)
 
-app.all('/api/auth/*splat', toNodeHandler(auth))
+app.all('/api/auth/*splat', authHttpSurface, toNodeHandler(auth))
 
 app.use(express.json())
 app.use((req, _res, next) => {

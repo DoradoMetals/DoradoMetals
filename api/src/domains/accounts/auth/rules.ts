@@ -1,3 +1,5 @@
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+
 import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
 import { maskEmail, maskPhone } from '#shared/text/mask.ts'
 import { formatDateAtClockZone } from '#shared/text/time.ts'
@@ -39,6 +41,73 @@ export const CHANGE_OTP_TYPE = 'change-email'
 
 export const LAST_CODE_COOKIE = 'dorado.last_code_to'
 export const LAST_CODE_COOKIE_MAX_AGE_MS = 10 * 60 * 1000
+
+// The read-back gate. A fake provider keeps the last code it "sent" so a person
+// can sign in on a machine that sends nothing. Off loopback, a browser reads one
+// back only after it has shown READBACK_KEY and holds the marker cookie below.
+export const READBACK_COOKIE = 'dorado.readback'
+export const READBACK_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+const READBACK_MARKER_LABEL = 'dorado.readback.marker.v1'
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1'])
+
+const parsedOrigin = (origin: string | undefined): URL | null =>
+  origin && URL.canParse(origin) ? new URL(origin) : null
+
+// The exact host, so `localhost.example.test` is not loopback. The URL parser
+// keeps the brackets of an IPv6 host.
+export function isLoopbackOrigin(origin: string | undefined): boolean {
+  const url = parsedOrigin(origin)
+  return url !== null && LOOPBACK_HOSTS.has(url.hostname.replace(/^\[|\]$/g, ''))
+}
+
+export const isHttpsOrigin = (origin: string | undefined): boolean =>
+  parsedOrigin(origin)?.protocol === 'https:'
+
+// closed: nothing reads back, and the routes are not mounted. open: loopback
+// development with no key; every read-back route works as it always did. keyed:
+// READBACK_KEY is set; every read-back route needs the marker. The decision
+// reads the configuration, never a request header.
+export function readbackGate(env: NodeJS.ProcessEnv = process.env): 'closed' | 'open' | 'keyed' {
+  if (env.NODE_ENV === 'production') return 'closed'
+  if (env.READBACK_KEY) return 'keyed'
+  return isLoopbackOrigin(env.FRONTEND_URL) ? 'open' : 'closed'
+}
+
+const digestOf = (value: string): Buffer => createHash('sha256').update(value).digest()
+
+// Compared as equal-length digests, so a value of any length is safe to offer.
+const sameValue = (offered: string, expected: string): boolean =>
+  timingSafeEqual(digestOf(offered), digestOf(expected))
+
+// The cookie value: the hex HMAC-SHA256 of a fixed label, keyed by the key. The
+// key is never in a cookie, and a new key makes every old marker worthless.
+const markerFor = (key: string): string =>
+  createHmac('sha256', key).update(READBACK_MARKER_LABEL).digest('hex')
+
+// The marker a request earns by showing the key, or null. The offer must be one
+// non-empty string: a repeated or nested `key` parses to an array or an object.
+export function markerForKey(
+  offered: unknown,
+  env: NodeJS.ProcessEnv = process.env
+): string | null {
+  if (readbackGate(env) !== 'keyed') return null
+  const key = env.READBACK_KEY ?? ''
+  if (typeof offered !== 'string' || offered === '') return null
+  return sameValue(offered, key) ? markerFor(key) : null
+}
+
+// Whether a request may read a code back: the gate is open, or it is keyed and
+// the request holds the marker made with the current key.
+export function mayReadBack(
+  cookieValue: string | null,
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  const gate = readbackGate(env)
+  if (gate === 'open') return true
+  if (gate !== 'keyed' || !cookieValue) return false
+  return sameValue(cookieValue, markerFor(env.READBACK_KEY ?? ''))
+}
 
 const US_E164 = /^\+1[2-9]\d{2}[2-9]\d{6}$/
 

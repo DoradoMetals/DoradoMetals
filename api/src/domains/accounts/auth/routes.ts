@@ -10,6 +10,8 @@ import {
   getAccount,
   lastCode,
   patchAccount,
+  readbackKey,
+  requireReadbackMarker,
   sendCode,
   session,
   signUp,
@@ -17,8 +19,8 @@ import {
   verifyCode,
 } from '#accounts/auth/controller.ts'
 import { requireAdmin, requireUser } from '#shared/middleware/authMiddleware.ts'
-import { isFake as smsIsFake } from '#providers/twilio/index.ts'
-import { isFake as emailIsFake } from '#providers/resend/index.ts'
+import { readsBackCodes as serviceReadsBackCodes } from '#accounts/auth/service.ts'
+import * as rules from '#accounts/auth/rules.ts'
 
 const router = express.Router()
 
@@ -37,9 +39,10 @@ router.get('/me', requireUser, getAccount)
 router.patch('/me', requireUser, patchAccount)
 router.delete('/', requireUser, deleteAccount)
 
-export const readsBackCodes =
-  (smsIsFake() || emailIsFake()) && process.env.NODE_ENV !== 'production'
-if (readsBackCodes) router.get('/last_code', adminWhenQueried, lastCode)
+export const readsBackCodes = serviceReadsBackCodes()
+if (readsBackCodes) router.get('/last_code', requireReadbackMarker, adminWhenQueried, lastCode)
+
+if (rules.readbackGate() === 'keyed') router.get('/readback_key', readbackKey)
 
 if (process.env.NODE_ENV !== 'production') router.get('/auth_fakes', authFakes)
 

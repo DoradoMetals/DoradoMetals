@@ -25,7 +25,15 @@ export function isFake(): boolean {
 }
 
 function provider(): SmsProvider {
-  return isFake() ? fake : twilio
+  if (!isFake()) return twilio
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'refusing to use the sms fake in production. Set SMS_PROVIDER=twilio (with the ' +
+        'TWILIO_* settings) so real texts can be sent - a production process must ' +
+        'never fake a send.'
+    )
+  }
+  return fake
 }
 
 export function send(to: string, body: string, media?: SmsMedia[]): Promise<SmsSendResult> {
