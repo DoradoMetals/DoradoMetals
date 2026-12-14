@@ -1,12 +1,40 @@
-import { inflate } from 'node:zlib'
+import { createInflate } from 'node:zlib'
 
 const STREAM = /(?<!end)stream\r?\n/g
+const MAX_STREAM_BYTES = 32 * 1024 * 1024
+const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024
+const MAX_STREAMS = 4096
+const MAX_BLOCK_BYTES = 4 * 1024 * 1024
+const INFLATE_CHUNK_BYTES = 256 * 1024
 const TEXT_SHOWN = new Set(['Tj', 'TJ', "'", '"'])
 const NEW_LINE = new Set(['Td', 'TD', 'T*', 'Tm', "'", '"'])
 const WORD_GAP = -200
 
-const inflated = (data: Buffer): Promise<Buffer | null> =>
-  new Promise((resolve) => inflate(data, (err, out) => resolve(err ? null : out)))
+// Inflates one stream, counting the bytes as zlib gives them. The decode ends
+// when the count passes `limit` or zlib refuses the stream. The result is the
+// bytes only when the stream ended inside the limit, and the count of
+// what was decoded, whichever way it ended.
+const inflated = (data: Buffer, limit: number): Promise<[Buffer | null, number]> =>
+  new Promise((resolve) => {
+    const inflater = createInflate({ chunkSize: INFLATE_CHUNK_BYTES })
+    const chunks: Buffer[] = []
+    let count = 0
+    let settled = false
+    const settle = (complete: boolean): void => {
+      if (settled) return
+      settled = true
+      inflater.destroy()
+      resolve([complete ? Buffer.concat(chunks, count) : null, count])
+    }
+    inflater.on('data', (chunk: Buffer) => {
+      count += chunk.length
+      if (count > limit) settle(false)
+      else chunks.push(chunk)
+    })
+    inflater.on('end', () => settle(true))
+    inflater.on('error', () => settle(false))
+    inflater.end(data)
+  })
 
 const isDelimiter = (c: string): boolean => /[\s()<>[\]{}/%]/.test(c)
 
@@ -102,30 +130,123 @@ function shownText(content: string): string {
   return out
 }
 
-function textBlocks(content: string): string {
-  const blocks = content.match(/\bBT\b[\s\S]*?\bET\b/g) ?? []
-  return blocks.map(shownText).join('\n')
+// A letter, a digit or an underscore, tested by character code.
+const isWordChar = (c: string | undefined): boolean => {
+  if (c === undefined) return false
+  const code = c.charCodeAt(0)
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 95
+  )
 }
 
+// Gives the event loop one turn: the other work waiting on it runs before the
+// reader goes on.
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+
+// The first `word` at or after `from` that stands alone: no letter, digit or
+// underscore touches it on either side.
+function keywordAt(src: string, word: string, from: number): number {
+  for (let at = src.indexOf(word, from); at !== -1; at = src.indexOf(word, at + 1)) {
+    if (!isWordChar(src[at - 1]) && !isWordChar(src[at + word.length])) return at
+  }
+  return -1
+}
+
+// Each BT .. ET pair, found left to right in one pass. A BT with no ET after
+// it ends the scan. The bytes of a pair run from the B of its BT to the T of
+// its ET; at most `left` of them are scanned, and a pair that does not fit is
+// cut there, which ends the scan. Returns the text and the bytes scanned.
+function textBlocks(content: string, left: number): [string, number] {
+  const blocks: string[] = []
+  let used = 0
+  let from = 0
+  while (used < left) {
+    const begin = keywordAt(content, 'BT', from)
+    if (begin === -1) break
+    const end = keywordAt(content, 'ET', begin + 2)
+    if (end === -1) break
+    const take = Math.min(end + 2 - begin, left - used)
+    blocks.push(shownText(content.slice(begin, begin + take)))
+    used += take
+    from = end + 2
+  }
+  return [blocks.join('\n'), used]
+}
+
+// The /Filter value of a dictionary: a name, or an array from [ to the first
+// ]. One pass: when no ] follows a [, none follows a later one, so a later [
+// is not searched for.
+function filterOf(dict: string): string {
+  let closes = true
+  for (let at = dict.indexOf('/Filter'); at !== -1; at = dict.indexOf('/Filter', at + 7)) {
+    let i = at + '/Filter'.length
+    while (i < dict.length && /\s/.test(dict[i]!)) i += 1
+    if (dict[i] === '[' && closes) {
+      const close = dict.indexOf(']', i)
+      if (close !== -1) return dict.slice(i, close + 1)
+      closes = false
+    } else if (dict[i] === '/' && isWordChar(dict[i + 1])) {
+      let j = i + 1
+      while (isWordChar(dict[j])) j += 1
+      return dict.slice(i, j)
+    }
+  }
+  return ''
+}
+
+// Streams are read in file order. The dictionary of a stream is looked for only
+// after the end of the stream before it. A stream with no endstream ends the
+// read. Three totals bound one document, and the text read up to the point one
+// is used up is returned:
+//   - MAX_STREAMS streams, every stream found counting as one;
+//   - MAX_DOCUMENT_BYTES of decoded bytes, a stream counting what it decoded
+//     whether it is read or not; a decode stops at the smaller of
+//     MAX_STREAM_BYTES and what is left of that total, and a stream with no
+//     filter is read only when it fits in what is left;
+//   - MAX_BLOCK_BYTES of text blocks, taken in file order across streams.
+// After each stream scanned for text the event loop gets one turn.
 export async function pdfText(bytes: Uint8Array): Promise<string> {
   const buffer = Buffer.from(bytes)
   const raw = buffer.toString('latin1')
+  const streams = new RegExp(STREAM)
   const parts: string[] = []
-  for (const match of raw.matchAll(STREAM)) {
-    const head = raw.slice(Math.max(0, raw.lastIndexOf('obj', match.index)), match.index)
+  let previousEnd = 0
+  let decodedBytes = 0
+  let blockBytes = 0
+  let streamCount = 0
+  for (let match = streams.exec(raw); match; match = streams.exec(raw)) {
+    if (streamCount >= MAX_STREAMS) break
+    streamCount += 1
     const start = match.index + match[0].length
     const end = raw.indexOf('endstream', start)
-    if (end === -1) continue
+    if (end === -1) break
+    streams.lastIndex = end + 'endstream'.length
+    const before = raw.slice(previousEnd, match.index)
+    previousEnd = streams.lastIndex
+    const head = before.slice(Math.max(0, before.lastIndexOf('obj')))
     if (/\/Subtype\s*\/Image|\/Type\s*\/XRef/.test(head)) continue
     const data = buffer.subarray(start, end)
-    const filters = head.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/)?.[1] ?? ''
-    const decoded =
-      filters === ''
-        ? data
-        : filters.replace(/[[\]\s]/g, '') === '/FlateDecode'
-          ? await inflated(data)
-          : null
-    if (decoded) parts.push(textBlocks(decoded.toString('latin1')))
+    const filters = filterOf(head)
+    const left = MAX_DOCUMENT_BYTES - decodedBytes
+    let decoded: Buffer | null = null
+    if (filters === '') {
+      decodedBytes += data.length
+      if (data.length <= left) decoded = data
+    } else if (filters.replace(/[[\]\s]/g, '') === '/FlateDecode') {
+      const [bytesOut, count] = await inflated(data, Math.min(MAX_STREAM_BYTES, left))
+      decodedBytes += count
+      decoded = bytesOut
+    }
+    if (decoded) {
+      const [text, used] = textBlocks(decoded.toString('latin1'), MAX_BLOCK_BYTES - blockBytes)
+      parts.push(text)
+      blockBytes += used
+      await turn()
+    }
+    if (decodedBytes >= MAX_DOCUMENT_BYTES || blockBytes >= MAX_BLOCK_BYTES) break
   }
   return parts.join('\n')
 }

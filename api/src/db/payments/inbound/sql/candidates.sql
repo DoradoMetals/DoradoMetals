@@ -25,8 +25,8 @@ rungs AS (
                     || s.number::text || '%' THEN 'reference'
            WHEN s.due IS NOT NULL
                 AND abs(i.amount - s.due) <= 0.50
-                AND s.customer IS NOT NULL
-                AND i.counterparty_name ILIKE '%' || s.customer || '%' THEN 'heuristic'
+                AND length(btrim(s.customer)) >= 3
+                AND position(lower(btrim(s.customer)) IN lower(i.counterparty_name)) > 0 THEN 'heuristic'
            ELSE 'manual'
          END AS rung,
          COALESCE(i.amount - s.due, i.amount) AS amount_delta
