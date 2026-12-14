@@ -256,6 +256,21 @@ Twelve questions, each with a recommendation already written into the doc:
   grid filling the Adjustment card; check the Library Calendar main's sizing
   and make the code component match it (pricing-frontend lane, 2026-10-14).
 
+### State catalogue gaps (ruling 175, 2026-12-13)
+
+`docs/design/state-catalogue.md` is the first census: 35 elements, 276 states,
+27 gaps, each with `file:line`. Checked by hand and real:
+
+- Gap 1: `OrderDocuments.tsx` filters out any document whose name is not in
+  the Library's `DOCUMENT_NAMES`. The API names "Sales Invoice" and "Quote
+  Estimate"; neither is in the list, so neither shows on an order. Gap 3 is
+  the same hole for the four refiner documents.
+- Gap 11: customer state `Deletion requested` has no badge and no Figma
+  variant.
+
+The rest wait for Jacob's order of work. The Figma column is mostly "not
+recorded" or "unverified": that is the backfill queue for the Figma worker.
+
 ## D218 - the mailers are the Figma design, and the PDFs wear its system (ruling 95)
 
 Jacob, 2026-09-07: *"add a lane for updating our pdfs/mailers too."* Thirteen
