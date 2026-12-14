@@ -1229,6 +1229,29 @@ he can veto; none is a ruling until he reads it.
      `with: { a: b }` and `branches: [dev]` stay allowed); the job that
      makes the dump saves no cache; each of the eight sentences gets a case.
      Tests first, then the build, then a fourth review.
+165. **`roles-2` is merged; `ci-hardening` round four is built** (07:25).
+     `roles-2`: the seventh review tried 34 changes to the round's code (30
+     failed a test; one of the other four changes nothing) and approved:
+     every rule of the round holds and no answer is wider than dev. The lane
+     is committed and merged into `dev`. Migrations 311 to 314 ran on dev
+     only (admin becomes owner and the role set gets a check; the assignment
+     rule tables; an assignment names one of four subjects; an index on a
+     lot's image); the genesis baseline is 002-314; the contracts generate
+     with no change; the e2e users are seeded. Before the merge the two
+     checks that judge rows were counted read-only on staging: every user
+     role is in the set (2 admin, 73 user) and `crm.assignments` is empty,
+     so the deploy's migrate has nothing to refuse. Gate 49 runs on the
+     merge. `ci-hardening`: the round's cases were written first (38
+     workflow fixtures, 7 refresh cases; no older line changed) and the
+     build makes them pass: refresh self-test 78 of 78, workflow lint
+     self-test 266 lines, the real files 0 findings, typecheck 0. In
+     `refresh-staging.yml` the job that makes the dump sets no cache. Two
+     decisions for Jacob's veto: the cache finding uses the rule that
+     exists, `no-dump-artifact`; a checkout with a one-line `with:` mapping
+     stays a finding, because the reader does not look inside one. A fourth
+     review is in work; it also formats a copy of the files the way the
+     commit hook does and runs every check on the copy.
+
 
 ## Parked
 
