@@ -839,6 +839,52 @@ he can veto; none is a ruling until he reads it.
      an enabled assignment rule assigns it. This is the same answer as
      item 110 gives for orders.
 
+## Later the same night: gate 47, the second roles review, more audits
+
+127. **`disabled-cursor` is on staging.** Merged as `aa847e99`, gate 47 green
+     (all 45 members, frontend typecheck and tests), pushed at 01:43. Every
+     disabled control shows the not-allowed cursor, does nothing on click or
+     key and has no hover; a disabled link leaves the tab order.
+128. **`roles-2`: the second review says fix first; a third round runs,
+     tests first.** The rule the round enforces: an employee reaches a
+     subject only when it is assigned to them, on every route that reads or
+     writes it, and a disabled employee has a customer's reach and no more.
+     The round covers the lead funnel (owner only), placing a checkout,
+     moving lots onto a refiner order, the open sell order of a refiner, the
+     quote and selection reads, stored images, fulfilments and the inbox
+     read flag. Refiner-order creates write their assignment row; an owner
+     can name only staff as an assignee. Item 126 already answers the
+     employee-created lead. Nothing of this lane is merged.
+129. **`roles-2`: three questions the review left for Jacob**, each with a
+     default that the lane does NOT build until he answers: (a) business-wide
+     reads (inventory summary, refining pool, fulfilment schedule, unmatched
+     inbound wires): schedule and unmatched wires stay shared, summary and
+     pool become owner only; (b) product premiums, spot freeze and refresh
+     become owner only (ruling 155); (c) an employee may put a stock lot on
+     their own order.
+130. **Four read-only Figma audits are done** (structure and tokens, text and
+     sample data, states against the catalogue, code against design), read
+     from a local snapshot with no call to Figma and no change to any file.
+     The reports are on the work machine under
+     `dorado-lanes/tools/audits-2026-12-14/`. What they queue: a states pass
+     (bank link `errored`, the Content axis on four order cards, Pricing
+     activity `rate`, the third Customer Header state), a sample-data pass
+     (the five lead source labels of item 124, employee roles owner and
+     employee, sums that add up, one spelling per person), "toz" in Orders
+     and Media (ruling 173), People text styles, and a clean-up list that is
+     a deletion list and waits for Jacob.
+131. **`shell-chrome` (code, small).** Two things the frames show and the
+     code does not do: an admin screen has no site Footer, and `/settings`
+     uses the bare shell of the sign-in pages. Frontend only, tests first.
+132. **Two questions from the code-against-design audit**: the order screen's
+     confirm dialogs against the drawn ones (default: build the frames), and
+     the "Showing: Customers | Refiners" control drawn on every Orders list
+     frame and never mounted (default: build it).
+133. **The code on `master` was read for the first time**, by two readers and
+     two second readers, from a copy, with no request to production and no
+     database. The reports stay on the work machine (item 116). Nothing is
+     pushed to `master`; a change there is Jacob's to read, push and deploy.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
