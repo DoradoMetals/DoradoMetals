@@ -482,8 +482,15 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
 73. **The spot History chart never repeats a y label.** `formatAxisMoney`
     rounds to whole dollars, so a range under a few dollars (silver 1D,
     31.02 to 31.35) reads "$31" on every gridline; dev has it today. The
-    labels show cents when whole dollars would repeat and whole dollars
-    otherwise. In lane `chart-axis`.
+    route's `axisMoney(closes)` picks the fraction digits from the span of
+    the closes, so that no label repeats at TanStack's maximum of 7 y
+    ticks: 0 digits for a span of 5 dollars or more, 2 from 5 cents, 3 from
+    half a cent, 4 under that, and 2 for a span of 0 (a flat line or no
+    closes, where the chart widens the axis itself). The second review
+    computed 0 repeats over 1.8 million cases. A range that moves less
+    than 5 cents therefore shows a third decimal ("$31.025"); the other
+    choice is that the chart widens a very small range. In lane
+    `chart-axis`.
 74. **A value that is not finite does not break a chart.** The explicit y
     domain threw on `NaN` or `Infinity`; the extent now reads finite
     values only, as TanStack's own inference does. In lane `chart-axis`.
@@ -496,6 +503,45 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
     `text-foreground` (no caller today); the dash for a missing price has
     no accessible name; the Spot card keeps its own `Side` beside the new
     Quote until item 48 is settled.
+
+77. **The History chart with no closes draws a 0 to 1 dollar axis.** The
+    chart is always mounted and gets an empty list while a range loads or
+    has no rows, so it draws gridlines "$0.00" to "$1.00" over no line. No
+    loading or empty state is drawn in Figma for it. State gap 29; not
+    changed in lane `chart-axis` beyond the labels being distinct.
+
+## Inventory restore pass (item 36), 2026-12-13: done, and left
+
+Add-only from version `2408194016944016515`: 26 items restored (7 sets, 8
+Lots screens, 7 Pool screens, 4 On hand screens), nothing deleted, moved or
+restyled. The loss audit after the pass is clean. The record is in
+`docs/design/inventory-comments-log.md`.
+
+78. **Restored screens draw today's Library.** The instances link to
+    today's components, so a restored screen has the spot ticker in the
+    Header, the Admin Header without a Pool tab or a Record entry action,
+    the Entity Header with its breadcrumb and second action row, and "toz".
+    The old description line and Pagination on page 1 are overrides.
+79. **Two frames are named "Admin / Inventory — Pool".** [194:393](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=194-393) is
+    the restored Pool screen; [109:2614](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=109-2614) has the name and draws On
+    hand. Default: 194:393 is the Pool screen and 109:2614 stays untouched
+    until Jacob says (a screen frame is never deleted by a worker).
+80. **Two old sets were not rebuilt, because a living set does the same
+    job.** Old "Lot Row" 1:4469 against [1:4034](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=1-4034) and [20:10607](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=20-10607);
+    old "Pool Metal Card" 1:705 against [111:2979](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=111-2979). No restored
+    screen uses either old set. Default: the living sets stay and the old
+    two are not restored.
+81. **The Entity Header breadcrumb on the Inventory entity screens reads
+    "Admin › Orders › PO-2481".** It is the Library default, on the 10
+    restored and the 20 earlier lot screens (for example [190:9225](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=190-9225)).
+    Hiding it removed slot nodes and was rolled back. It gets the right
+    path (Admin › Inventory › Lot 2481-A) in the next Inventory pass.
+82. **The restored sets keep their old names and sit on the Cards and Table
+    pages** ([183:66](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=183-66) Lock Row, [187:1989](https://www.figma.com/design/ZgJF9JWNY6BwxmWABRZ6I7/Inventory?node-id=187-1989) Unassigned Card). The
+    names carry the group ("Pool Ledger Row"), which ruling 171 retired,
+    and the pages are named for part types, which ruling 172 does not
+    allow. Left as restored; they move and rename when the Inventory file
+    gets its ruling 172 pass ("We'll work on inventory later").
 
 ## Parked
 

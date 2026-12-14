@@ -56,3 +56,4 @@ Checked by hand: 1, 3, 11. The others are the census agent's reading.
 | # | Area | Kind | Gap | Status | Decision |
 |---|---|---|---|---|---|
 | 28 | Pricing | not held | The spot banners draw two states (stale, adjustments active). The data holds more: market closed, source degraded and down, frozen, adjustment expiry. | open | States drawn in Figma first (`docs/waves/spot-banners.md`). |
+| 29 | Pricing | no node | The spot History chart has no loading or empty state. With no closes (a range that loads, or one with no rows) it draws a 0 to 1 dollar axis over no line (`frontend/app/admin/pricing/spots/_api/queries.ts:55`, `[metal]/_components/MetalScreen.tsx:140`). | open | |
