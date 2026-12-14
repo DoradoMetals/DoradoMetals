@@ -287,6 +287,12 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 59 (`stripe-reconcile`, 2026-12-14)
+
+- **`stripe-reconcile` is merged.** A new reader of an order's payment
+  state calls `reconcileIntentFor` outside a transaction and takes the
+  object it returns.
+
 ### Left by gate 58 (`reader-says-stop`, 2026-12-14)
 
 - **`reader-says-stop` is merged.** A new caller of `pdfText` takes

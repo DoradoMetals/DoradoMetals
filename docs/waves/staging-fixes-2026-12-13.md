@@ -1485,6 +1485,18 @@ he can veto; none is a ruling until he reads it.
      veto: a part of a statement is refused, not parsed (the other
      choice shows a suggestion that lists the lots after the bound as
      not on the invoice). API only; no migration.
+177. **`stripe-reconcile`.** One door stores the state Stripe holds
+     (spec `docs/waves/stripe-reconcile.md`). `reconcileIntentFor`
+     reads the order's intent at Stripe and stores it the way a
+     webhook event does; a sale cancel reads through it, so the row
+     holds the live status before the cancel is allowed or refused. A
+     live `succeeded` payment of a sale is settled when it covers what
+     the order owes. The webhook looks up its row before it reads
+     Stripe, sends the order placed email of a sale once (it looks for
+     `sales_order_created`), and an object with no amount leaves the
+     stored amounts as they are. Decision I made, Jacob can veto: the
+     door sends no email; the order placed email stays with the
+     webhook event. API only; no migration.
 
 ## Parked
 
