@@ -24,14 +24,18 @@ export function Chip({
   className,
   disabled,
   role,
+  onPointerDown,
   ...props
 }: ChipProps) {
   const isRadio = role === 'radio'
   const chrome = cn(
     'inline-flex min-h-(--control-sm) items-center gap-2xs rounded-full px-sm text-small font-medium transition-colors',
     selected
-      ? 'bg-primary text-primary-foreground hover:opacity-85'
-      : 'border border-border bg-card text-muted-foreground hover:border-border-strong hover:bg-accent hover:text-foreground'
+      ? cn('bg-primary text-primary-foreground', !disabled && 'hover:opacity-85')
+      : cn(
+          'border border-border bg-card text-muted-foreground',
+          !disabled && 'hover:border-border-strong hover:bg-accent hover:text-foreground'
+        )
   )
   const content = (
     <>
@@ -54,19 +58,23 @@ export function Chip({
       aria-checked={isRadio ? selected : undefined}
       disabled={disabled}
       className={cn(
-        'cursor-pointer focus-ring disabled:pointer-events-none',
+        'cursor-pointer focus-ring disabled:cursor-not-allowed',
         onDismiss
           ? 'inline-flex items-center gap-2xs rounded-full'
           : cn(chrome, 'disabled:opacity-50', className)
       )}
       {...props}
+      onPointerDown={disabled ? undefined : onPointerDown}
     >
       {content}
     </button>
   )
   if (!onDismiss) return toggle
   return (
-    <span className={cn(chrome, disabled && 'pointer-events-none opacity-50', className)}>
+    <span
+      onClick={disabled ? (event) => event.stopPropagation() : undefined}
+      className={cn(chrome, disabled && 'cursor-not-allowed opacity-50', className)}
+    >
       {toggle}
       <Button
         variant="tertiary"

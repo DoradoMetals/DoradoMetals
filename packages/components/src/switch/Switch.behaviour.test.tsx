@@ -24,14 +24,14 @@ describe('Switch', () => {
         "border-transparent",
         "cursor-pointer",
         "data-[state=checked]:bg-primary",
-        "data-[state=checked]:hover:opacity-85",
         "data-[state=unchecked]:bg-muted",
         "data-[state=unchecked]:border-border",
-        "data-[state=unchecked]:hover:bg-accent",
-        "data-[state=unchecked]:hover:border-border-strong",
         "disabled:cursor-not-allowed",
         "disabled:data-[state=checked]:bg-border-strong",
         "disabled:opacity-50",
+        "enabled:data-[state=checked]:hover:opacity-85",
+        "enabled:data-[state=unchecked]:hover:bg-accent",
+        "enabled:data-[state=unchecked]:hover:border-border-strong",
         "focus-ring",
         "group",
         "h-5",
@@ -46,6 +46,23 @@ describe('Switch', () => {
         "w-9",
       ]
     `)
+  })
+
+  // The exact tokens: a guard turned inside out (`disabled:data-[state=unchecked]:hover:bg-accent`)
+  // also ends in the same hover.
+  it('the default control still lights its track on hover, unchecked and checked', () => {
+    const unchecked = setup(<Switch aria-label="Receipts" />)
+    for (const look of [
+      'enabled:data-[state=unchecked]:hover:bg-accent',
+      'enabled:data-[state=unchecked]:hover:border-border-strong',
+    ]) {
+      expect(classList(unchecked.getByRole('switch')), look).toContain(look)
+    }
+    unchecked.unmount()
+    const checked = setup(<Switch aria-label="Receipts" defaultChecked />)
+    expect(classList(checked.getByRole('switch'))).toContain(
+      'enabled:data-[state=checked]:hover:opacity-85'
+    )
   })
 
   it('uncontrolled: click, Space and the label toggle it', async () => {

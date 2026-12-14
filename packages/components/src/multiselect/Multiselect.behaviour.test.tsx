@@ -4,6 +4,11 @@ import * as React from 'react'
 import { Multiselect, type MultiselectItem, type MultiselectProps } from './Multiselect'
 import { classList, setup } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLook,
+  expectNotAllowedCursor,
+  expectNotAllowedEverywhere,
+} from '../test/disabledClasses'
 
 const items: MultiselectItem[] = [
   { value: 'open', label: 'Open' },
@@ -72,13 +77,12 @@ describe('Multiselect state matrix', () => {
         "border",
         "border-border",
         "cursor-pointer",
+        "data-[disabled]:cursor-not-allowed",
         "data-[disabled]:opacity-50",
-        "data-[disabled]:pointer-events-none",
         "data-[disabled]:text-foreground-disabled",
         "data-[invalid]:border-destructive",
-        "data-[readonly]:cursor-default",
+        "disabled:cursor-not-allowed",
         "disabled:opacity-50",
-        "disabled:pointer-events-none",
         "disabled:text-foreground-disabled",
         "flex",
         "focus-visible:border-primary",
@@ -87,6 +91,7 @@ describe('Multiselect state matrix', () => {
         "gap-xs",
         "items-center",
         "min-h-(--control-lg)",
+        "not-data-[disabled]:data-[readonly]:cursor-default",
         "px-sm",
         "rounded-lg",
         "text-field",
@@ -193,5 +198,84 @@ describe('Multiselect behaviour', () => {
     expect(getByRole('checkbox', { name: 'Select all' }).getAttribute('data-state')).toBe(
       'unchecked'
     )
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. The trigger is a
+// native button with the `disabled` attribute and the Field chassis; it carried `cursor-pointer`
+// and `disabled:pointer-events-none`, so a disabled trigger showed whatever lay beneath it. A
+// disabled ITEM in the open panel is a disabled checkbox inside a label that kept `cursor-pointer`:
+// the checkbox said not-allowed and the words beside it said pointer.
+describe('a disabled Multiselect shows the not-allowed cursor', () => {
+  const trigger = (getByRole: (role: string, options: { name: RegExp }) => HTMLElement) =>
+    getByRole('button', { name: /Status/ })
+
+  it('the disabled trigger carries the cursor for disabled and for data-disabled', () => {
+    const { getByRole } = setup(<Harness disabled />)
+    expectNotAllowedCursor(classList(trigger(getByRole)), 'disabled:cursor-not-allowed', 'trigger')
+    expectNotAllowedCursor(
+      classList(trigger(getByRole)),
+      'data-[disabled]:cursor-not-allowed',
+      'trigger'
+    )
+  })
+
+  it('the enabled trigger still shows the pointer', () => {
+    const { getByRole } = setup(<Harness />)
+    expect(classList(trigger(getByRole))).toContain('cursor-pointer')
+  })
+
+  it('the disabled trigger does not change on hover', () => {
+    const { getByRole } = setup(<Harness disabled />)
+    expectNoHoverLook(classList(trigger(getByRole)), 'trigger')
+  })
+
+  it('every part of a disabled item shows not-allowed, the label as well as the checkbox', async () => {
+    const { user, getByRole } = setup(<Harness />)
+    await user.click(trigger(getByRole))
+    const label = getByRole('checkbox', { name: 'Void' }).closest('label')!
+    expectNotAllowedEverywhere(label, 'disabled item')
+  })
+
+  it('an enabled item keeps the pointer', async () => {
+    const { user, getByRole } = setup(<Harness />)
+    await user.click(trigger(getByRole))
+    expect(classList(getByRole('checkbox', { name: 'Paid' }).closest('label'))).toContain(
+      'cursor-pointer'
+    )
+  })
+})
+
+// A disabled trigger and a disabled item take the pointer now, and each still does nothing.
+describe('a disabled Multiselect does nothing', () => {
+  it('a pointer press, a click and the open keys leave the panel closed', async () => {
+    const { user, getByRole, queryByRole } = setup(<Harness disabled />)
+    const button = getByRole('button', { name: /Status/ })
+    await user.pointer({ keys: '[MouseLeft>]', target: button })
+    await user.pointer({ keys: '[/MouseLeft]', target: button })
+    await user.click(button)
+    await user.tab()
+    await user.keyboard('{Enter}{ }{ArrowDown}')
+    expect(queryByRole('group')).toBeNull()
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).not.toBe(button)
+  })
+
+  it('a click on a disabled item, on its label or on its box, changes nothing', async () => {
+    const onValueChange = vi.fn()
+    const { user, getByRole, getByText } = setup(
+      <Multiselect
+        label="Status"
+        placeholder="All statuses"
+        items={items}
+        value={[]}
+        onValueChange={onValueChange}
+      />
+    )
+    await user.click(getByRole('button', { name: /Status/ }))
+    await user.click(getByText('Void'))
+    await user.click(getByRole('checkbox', { name: 'Void' }))
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(getByRole('checkbox', { name: 'Void' }).getAttribute('data-state')).toBe('unchecked')
   })
 })

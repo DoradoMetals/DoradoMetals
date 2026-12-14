@@ -7,9 +7,9 @@ export const fieldTrigger = cva(
     'flex min-h-(--control-lg) w-full items-center gap-xs rounded-lg border bg-card px-sm text-field text-foreground transition-colors',
     'border-border focus-within:border-primary focus-visible:outline-none focus-visible:border-primary',
     'aria-[invalid=true]:border-destructive data-[invalid]:border-destructive',
-    'disabled:pointer-events-none disabled:opacity-50 disabled:text-foreground-disabled',
-    'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[disabled]:text-foreground-disabled',
-    'data-[readonly]:cursor-default'
+    'disabled:cursor-not-allowed disabled:opacity-50 disabled:text-foreground-disabled',
+    'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[disabled]:text-foreground-disabled',
+    'not-data-[disabled]:data-[readonly]:cursor-default'
   )
 )
 
@@ -20,9 +20,9 @@ export const fieldPanel = cva(
 export const fieldOption = cva(
   cn(
     'flex min-h-(--control-sm-plus) cursor-pointer items-center gap-xs rounded-sm px-sm text-field text-muted-foreground outline-none',
-    'data-[highlighted]:bg-accent data-[highlighted]:text-foreground hover:bg-accent hover:text-foreground',
+    'data-[highlighted]:bg-accent data-[highlighted]:text-foreground not-data-[disabled]:hover:bg-accent not-data-[disabled]:hover:text-foreground',
     'data-[state=checked]:text-foreground aria-[selected=true]:text-foreground',
-    'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
+    'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50'
   )
 )
 

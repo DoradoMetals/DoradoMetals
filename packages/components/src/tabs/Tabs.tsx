@@ -76,9 +76,9 @@ export function TabsTrigger({
     <TabsPrimitive.Trigger
       className={cn(
         'cursor-pointer text-small font-medium text-muted-foreground transition-colors',
-        'hover:text-foreground',
+        'enabled:hover:text-foreground',
         'focus-ring',
-        'disabled:pointer-events-none disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'underline'
           ? 'px-sm pt-xs pb-xs-plus data-[state=active]:text-foreground'
           : 'rounded-md px-sm py-xs data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:border data-[state=active]:border-border',
@@ -135,7 +135,7 @@ export function TabsNav({
 
   const look = cn(
     'inline-flex cursor-pointer px-sm pt-xs pb-xs-plus text-small font-medium text-muted-foreground transition-colors',
-    'hover:text-foreground focus-ring'
+    'focus-ring'
   )
 
   return (
@@ -144,12 +144,17 @@ export function TabsNav({
         {items.map((item) => (
           <li key={item.value} data-part="tab" className="flex">
             {item.disabled || !item.href ? (
-              <span className={cn(look, 'pointer-events-none opacity-50')}>{item.label}</span>
+              <span
+                onClick={(event) => event.stopPropagation()}
+                className={cn(look, 'cursor-not-allowed opacity-50')}
+              >
+                {item.label}
+              </span>
             ) : (
               <LinkComponent
                 href={item.href}
                 aria-current={item.value === current ? 'page' : undefined}
-                className={cn(look, 'aria-[current=page]:text-foreground')}
+                className={cn(look, 'hover:text-foreground aria-[current=page]:text-foreground')}
               >
                 {item.label}
               </LinkComponent>

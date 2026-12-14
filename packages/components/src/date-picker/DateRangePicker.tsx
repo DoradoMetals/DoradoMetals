@@ -112,7 +112,7 @@ export function DateRangePicker({
         onClick={toggle}
         className={cn(
           'flex min-h-(--control-lg) w-full cursor-pointer items-stretch overflow-hidden rounded-lg border border-border text-left',
-          'focus-visible:outline-none focus-visible:border-primary disabled:pointer-events-none'
+          'focus-visible:outline-none focus-visible:border-primary disabled:cursor-not-allowed'
         )}
       >
         <span
@@ -153,9 +153,9 @@ export function DateRangePicker({
             classNames={{
               selected: '',
               range_start:
-                '[&>button]:bg-primary [&>button]:font-medium [&>button]:text-primary-foreground [&>button:hover]:bg-primary',
+                '[&>button]:bg-primary [&>button]:font-medium [&>button]:text-primary-foreground [&>button:enabled:hover]:bg-primary',
               range_end:
-                '[&>button]:bg-primary [&>button]:font-medium [&>button]:text-primary-foreground [&>button:hover]:bg-primary',
+                '[&>button]:bg-primary [&>button]:font-medium [&>button]:text-primary-foreground [&>button:enabled:hover]:bg-primary',
               range_middle: 'rounded-sm bg-highest',
             }}
           />

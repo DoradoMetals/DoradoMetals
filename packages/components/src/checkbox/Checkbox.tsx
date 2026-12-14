@@ -12,8 +12,8 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
     <CheckboxPrimitive.Root
       className={cn(
         'peer relative size-4 shrink-0 cursor-pointer rounded-sm border border-border bg-card outline-none transition-colors',
-        'data-[state=unchecked]:hover:border-border-strong data-[state=unchecked]:hover:bg-accent',
-        'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:hover:opacity-85',
+        'enabled:data-[state=unchecked]:hover:border-border-strong enabled:data-[state=unchecked]:hover:bg-accent',
+        'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground enabled:data-[state=checked]:hover:opacity-85',
         'hit-area focus-ring',
         'aria-invalid:border-destructive',
         'disabled:cursor-not-allowed disabled:opacity-50',

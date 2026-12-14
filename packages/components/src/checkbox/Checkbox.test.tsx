@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 import { Checkbox } from './Checkbox'
 import { expectNoAxeViolations } from '../test/axe'
+import { expectNoHoverLook, expectNotAllowedCursor } from '../test/disabledClasses'
 
 describe('Checkbox', () => {
   it('is a real checkbox that toggles, and axe finds nothing', async () => {
@@ -85,5 +87,64 @@ describe('Checkbox does not move what is around it when it is ticked', () => {
     expect(on.className).toBe(off.className)
     expect(off.getAttribute('aria-checked')).toBe('false')
     expect(on.getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. A disabled
+// Checkbox already carries `disabled:cursor-not-allowed`. It also carried hover classes that a
+// disabled box did not shed: unchecked, the border goes to border-strong and the ground to accent;
+// checked, the opacity goes from 0.5 to 0.85, because `data-[state=checked]:hover:` is more
+// specific than the bare `disabled:opacity-50`. A disabled control does not change on hover.
+describe('a disabled Checkbox shows the not-allowed cursor and keeps its look on hover', () => {
+  const states = [
+    ['unchecked', {}],
+    ['checked', { checked: true, onCheckedChange: () => {} }],
+  ] as const
+
+  it.each(states)(
+    '%s: carries disabled:cursor-not-allowed and no own pointer-events-none',
+    (_name, props) => {
+      const { getByRole } = render(<Checkbox aria-label="x" disabled {...props} />)
+      expectNotAllowedCursor(
+        Array.from(getByRole('checkbox').classList),
+        'disabled:cursor-not-allowed',
+        'checkbox'
+      )
+    }
+  )
+
+  it.each(states)('%s: does not change on hover', (_name, props) => {
+    const { getByRole } = render(<Checkbox aria-label="x" disabled {...props} />)
+    expectNoHoverLook(Array.from(getByRole('checkbox').classList), 'checkbox')
+  })
+
+  // The exact tokens: a guard turned inside out (`disabled:data-[state=unchecked]:hover:bg-accent`)
+  // also ends in `hover:bg-accent`.
+  it('an enabled checkbox still lights on hover, unchecked and checked', () => {
+    const unchecked = render(<Checkbox aria-label="x" />)
+    const box = Array.from(unchecked.getByRole('checkbox').classList)
+    expect(box).toContain('enabled:data-[state=unchecked]:hover:bg-accent')
+    expect(box).toContain('enabled:data-[state=unchecked]:hover:border-border-strong')
+    unchecked.unmount()
+    const checked = render(<Checkbox aria-label="x" checked onCheckedChange={() => {}} />)
+    expect(Array.from(checked.getByRole('checkbox').classList)).toContain(
+      'enabled:data-[state=checked]:hover:opacity-85'
+    )
+  })
+
+  it('a pointer press, a click and a key press change nothing and report nothing', async () => {
+    const onCheckedChange = vi.fn()
+    const user = userEvent.setup()
+    const { getByRole } = render(
+      <Checkbox aria-label="x" disabled onCheckedChange={onCheckedChange} />
+    )
+    const box = getByRole('checkbox')
+    await user.pointer({ keys: '[MouseLeft>]', target: box })
+    await user.pointer({ keys: '[/MouseLeft]', target: box })
+    await user.click(box)
+    await user.tab()
+    await user.keyboard('{ }{Enter}')
+    expect(onCheckedChange).not.toHaveBeenCalled()
+    expect(box.getAttribute('aria-checked')).toBe('false')
   })
 })

@@ -24,14 +24,19 @@ export function Slider({
 
   return (
     <span
-      className={cn('flex w-full items-center gap-xs', props.disabled && 'opacity-50', className)}
+      onClick={props.disabled ? (event) => event.stopPropagation() : undefined}
+      className={cn(
+        'flex w-full items-center gap-xs',
+        props.disabled && 'cursor-not-allowed opacity-50',
+        className
+      )}
     >
       <SliderPrimitive.Root
         value={value}
         defaultValue={defaultValue}
         min={min}
         max={max}
-        className="relative flex w-full grow touch-none select-none items-center data-[disabled]:pointer-events-none"
+        className="relative flex w-full grow touch-none select-none items-center data-[disabled]:cursor-not-allowed"
         {...props}
       >
         <SliderPrimitive.Track className="relative h-1 w-full grow overflow-hidden rounded-full bg-muted">
@@ -41,7 +46,7 @@ export function Slider({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
           className={cn(
-            'relative block size-4 cursor-grab rounded-full bg-primary data-[disabled]:bg-border-strong',
+            'relative block size-4 cursor-grab rounded-full bg-primary data-[disabled]:cursor-not-allowed data-[disabled]:bg-border-strong',
             'hit-area focus-ring'
           )}
         />
