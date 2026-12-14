@@ -24,7 +24,9 @@ export const sendPayout = asyncHandler(async (req, res) => {
 
 export const patchPayout = asyncHandler(async (req, res) => {
   const changes = strictBody(PayoutPatch, req.body)
-  return res.json(await payouts.patchPayout(uuidParam(req, 'id'), changes))
+  return res.json(
+    await payouts.patchPayout(uuidParam(req, 'id'), changes, req.sessionId ?? null, isOwner(req))
+  )
 })
 
 export const listPayTo = asyncHandler(async (req, res) => {

@@ -1,16 +1,18 @@
 import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
 import { LinkMethod } from '@dorado/contracts'
-import { MOOV_CREDIT_TYPE_BY_RAIL } from '#providers/moov/constants.ts'
+import { MOOV_CREDIT_TYPE_BY_RAIL, MOOV_DEBIT_TYPE } from '#providers/moov/constants.ts'
 import type { MoovPaymentMethod } from '#providers/moov/types.ts'
 import type {
   BankLink,
   Direction,
   InboundTransaction,
+  OrderViewFacts,
   PaymentView,
   Rail,
   RefiningDirection,
   Transfer,
   TransferKind,
+  TransferPatch,
   TransferState,
 } from '@dorado/contracts'
 
@@ -92,6 +94,33 @@ export function transferKeyFor(transfer_id: string): string {
   return `transfer:${transfer_id}`
 }
 
+// The note a row holds while Moov may already have its transfer: the request was
+// sent, and no answer is known. The row stays one row, and this row is sent again.
+export const UNKNOWN_OUTCOME = 'provider outcome unknown - resend this row, do not open a new one'
+
+// The note a row holds when Moov's answer arrives after the row left Processing:
+// the row keeps its state, and says that the transfer exists.
+export const LATE_ANSWER =
+  'provider answered after this row left Processing - the provider holds this transfer'
+
+// What a late answer writes on a row that is no longer Processing, or null when
+// the row already says it. A row with no reference takes the one of the transfer.
+// A row with a reference of its own keeps it, and the note names the transfer
+// after it. The note a row held before is kept at the end of the new one, and a
+// second answer for the same transfer changes nothing.
+export function lateAnswerPatch(transfer: Transfer, provider_ref: string): TransferPatch | null {
+  if (transfer.provider_ref === provider_ref) return null
+  const own = transfer.provider_ref !== null
+  const named = own ? ` as ${provider_ref}` : ''
+  if (own && transfer.failure_reason?.startsWith(`${LATE_ANSWER}${named}`)) return null
+  const before = transfer.failure_reason ? ` (before: ${transfer.failure_reason})` : ''
+  const failure_reason = `${LATE_ANSWER}${named}${before}`
+  return own ? { failure_reason } : { provider_ref, failure_reason }
+}
+
+export const PROVIDER_REFUSED_PAYOUT = 'the provider did not accept the transfer'
+export const PROVIDER_REFUSED_CHARGE = 'the provider did not accept the charge'
+
 export function assertTransfer(id: string, transfer: Transfer | undefined): Transfer {
   if (!transfer) throw new NotFound(`no payment ${id}`)
   return transfer
@@ -125,6 +154,26 @@ export function isOpening(transfer: Transfer): boolean {
   return transfer.state === openingState(transfer.kind)
 }
 
+// A request that was sent and never answered leaves a Processing row with no
+// provider reference.
+export function isUnanswered(transfer: Transfer): boolean {
+  return transfer.state === 'Processing' && transfer.provider_ref === null
+}
+
+// A charge is requested while it is Due, and again while its request has no
+// answer. Any other charge has been answered or closed, and is refused.
+export function assertRequestable(transfer: Transfer): Transfer {
+  return isUnanswered(transfer) ? transfer : assertSendable(transfer)
+}
+
+export function requestOverrideFor(transfer: Transfer): string | null {
+  if (isOpening(transfer)) return null
+  return (
+    `Payment ${transfer.id} was requested and no answer was recorded - requesting it again ` +
+    `asks Moov for the transfer it may already hold`
+  )
+}
+
 export function assertOverrideReason(
   override_reason: string | null | undefined,
   what: string
@@ -149,6 +198,58 @@ export function payoutOverrideFor(owed: number, amount: number | null | undefine
   return `${amount} is more than the ${owed} this order owes`
 }
 
+// A row with no answer from Moov may be a transfer Moov holds. Failing it by
+// hand closes the row and leaves that transfer without one.
+export function handFailureOverrideFor(transfer: Transfer): string | null {
+  if (!isUnanswered(transfer)) return null
+  return (
+    `Payment ${transfer.id} has no answer from Moov, which may hold its transfer, ` +
+    `so failing it by hand`
+  )
+}
+
+// A request that is made again names the link the row was first sent over.
+export function assertResendsOwnLink(transfer: Transfer, bank_link_id: string): void {
+  if (isUnanswered(transfer) && transfer.bank_link_id !== bank_link_id) {
+    throw new Conflict(
+      `payment ${transfer.id} was requested over bank account ${transfer.bank_link_id}, ` +
+        `so it is requested again over that account and no other`
+    )
+  }
+}
+
+const ACCOUNT_METHOD = 'DORADO_ACCOUNT'
+
+// An order with no split that is paid out into the customer's Dorado balance, or
+// is already credited to it, has its money paid once. A payout to a bank beside
+// that pays twice. A split order opens and sends its bank share as it is.
+export function accountOverrideFor(facts: OrderViewFacts, split: boolean): string | null {
+  if (split) return null
+  const { number } = facts.order
+  if (facts.credited) return `order ${number} has already been credited to the customer's balance`
+  if (facts.payout?.method === ACCOUNT_METHOD) {
+    return `order ${number} is paid out into the customer's Dorado balance, not to a bank`
+  }
+  return null
+}
+
+export function assertPayoutOrder(
+  order_id: string,
+  facts: OrderViewFacts | undefined
+): OrderViewFacts {
+  if (!facts) throw new NotFound(`no order ${order_id}`)
+  const { order } = facts
+  if (order.direction !== 'purchase') {
+    throw new Invalid(
+      `a payout is paid on a purchase order, and order ${order.number} is a ${order.direction ?? 'directionless'} order`
+    )
+  }
+  if (order.cancelled_at !== null) {
+    throw new Conflict(`order ${order.number} is cancelled, so no payout is opened for it`)
+  }
+  return facts
+}
+
 export function assertWritten(id: string, written: boolean): void {
   if (!written) {
     throw new Conflict(`payment ${id} changed under this request - nothing was written`)
@@ -168,6 +269,44 @@ export function methodFor(link: BankLink, offered: MoovPaymentMethod[]): MoovPay
   return own.length === 1 ? (own[0] as MoovPaymentMethod) : null
 }
 
+// The one payment method a charge to this link is drawn from: the debit method
+// of the link's own bank account. The method the link holds is the credit method
+// of a payout and is never the source. No method, or more than one, is null.
+export function debitMethodFor(
+  link: BankLink,
+  offered: MoovPaymentMethod[]
+): MoovPaymentMethod | null {
+  if (!link.moov_bank_account_id) return null
+  const own = offered.filter(
+    (method) =>
+      method.bankAccountID === link.moov_bank_account_id &&
+      method.paymentMethodType === MOOV_DEBIT_TYPE
+  )
+  return own.length === 1 ? (own[0] as MoovPaymentMethod) : null
+}
+
+export function assertDebitMethod(link: BankLink, method: MoovPaymentMethod | null): string {
+  if (!method) {
+    throw new Conflict(
+      `bank account ${link.id} has no single debit method at Moov, so nothing is drawn from it`
+    )
+  }
+  return method.paymentMethodID
+}
+
+// A payout is sent over the rail of the link it pays.
+export function assertRailOfLink(transfer: Transfer, link: BankLink): void {
+  if (transfer.rail !== link.rail) {
+    throw new Conflict(
+      `payment ${transfer.id} is on the ${transfer.rail} rail and bank account ${link.id} is on the ${link.rail ?? 'no'} rail`
+    )
+  }
+}
+
+// A link that staff recorded by hand has no bank account of ours to check it by.
+export const isRecordedByHand = (link: BankLink): boolean =>
+  link.linked_by === LinkMethod.enum.vendor_form
+
 export function assertPayable(transfer: Transfer, link: BankLink | undefined): BankLink {
   if (!link) throw new NotFound(`payment ${transfer.id} names no bank account to pay`)
   // A payment with no customer and no refiner order has no one a bank account could belong to.
@@ -179,8 +318,7 @@ export function assertPayable(transfer: Transfer, link: BankLink | undefined): B
   if (transfer.counterparty_user_id !== null && link.user_id !== transfer.counterparty_user_id) {
     throw new Conflict(`bank account ${link.id} does not belong to the customer of this payment`)
   }
-  // A link that staff recorded by hand has no bank account of ours to check it by.
-  if (link.linked_by === LinkMethod.enum.vendor_form && !transfer.refining_order_id) {
+  if (isRecordedByHand(link) && !transfer.refining_order_id) {
     throw new Conflict(
       `bank account ${link.id} was recorded by hand by staff, and is paid on a refiner order only`
     )

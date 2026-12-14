@@ -127,6 +127,7 @@ export async function patchDetails(
     }
 
     if (patch.method !== undefined) {
+      await orderTransactions.assertPayoutMethodChangeable(order_id, tx)
       await setMethod(details_id, patch.method, tx)
     }
 

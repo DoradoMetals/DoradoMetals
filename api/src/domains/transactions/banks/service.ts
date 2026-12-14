@@ -14,7 +14,9 @@ import {
   methodFor,
 } from '#transactions/rails/rules.ts'
 import * as rules from '#transactions/banks/rules.ts'
+import type { MoovPaymentMethod } from '#providers/moov/types.ts'
 import type { PlaidEvent } from '#providers/plaid/types.ts'
+import type { Executor } from '#shared/db/executor.ts'
 import type {
   BankLink,
   BankLinkChannel,
@@ -279,6 +281,21 @@ export async function linkByMicroDeposits(
   )
 }
 
+// The payment method a link may hold: the one of its own bank account, and one
+// that no link holds already, whoever's link that is. A method that another link
+// holds stays with that link, and this one stays unbound. Every place that binds
+// a method to a link asks here first.
+export async function bindableMethod(
+  link: BankLink,
+  offered: MoovPaymentMethod[],
+  executor?: Executor
+): Promise<string | null> {
+  const found = methodFor(link, offered)
+  if (!found) return null
+  const holder = await bankLinks.findByMethod(link.provider, found.paymentMethodID, executor)
+  return holder === undefined || holder.id === link.id ? found.paymentMethodID : null
+}
+
 export async function verifyMicroDeposits(
   user_id: string,
   link_id: string,
@@ -286,12 +303,13 @@ export async function verifyMicroDeposits(
 ): Promise<BankLink> {
   await checkoutService.assertRealAccount(user_id, LINK_ACTION)
   const link = assertOwned(assertLink(link_id, await bankLinks.getOne(link_id)), user_id)
+  if (rules.isVerifiedAndBound(link)) return link
   const account = assertMoovAccount(link.moov_account_id ?? undefined)
   const verified = await moov
     .rails()
     .confirmMicroDeposits(account, link.moov_bank_account_id ?? '', body.amounts)
 
-  const method = methodFor(link, await moov.rails().paymentMethods(account))
+  const payment_method_id = await bindableMethod(link, await moov.rails().paymentMethods(account))
 
   await withTransaction(async (tx) => {
     assertWritten(
@@ -301,7 +319,7 @@ export async function verifyMicroDeposits(
         {
           status: verified.status === 'verified' ? 'verified' : 'pending',
           bank_name: verified.bankName,
-          payment_method_id: method?.paymentMethodID ?? null,
+          payment_method_id,
         },
         tx
       )

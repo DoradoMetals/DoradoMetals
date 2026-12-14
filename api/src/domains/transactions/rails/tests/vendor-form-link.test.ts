@@ -67,13 +67,18 @@ const aVendorLink = (user_id: string) =>
 
 // A link with a method already held. Only `linked_by` is a parameter, so two
 // links made here differ in nothing else.
-const aLinkOf = (c: PoolClient, user_id: string, linked_by: BankLinkWrite['linked_by']) =>
+const aLinkOf = (
+  c: PoolClient,
+  user_id: string,
+  linked_by: BankLinkWrite['linked_by'],
+  moov_bank_account_id: string | null = null
+) =>
   bankLinks.create(
     {
       user_id,
       provider: 'moov',
       moov_account_id: 'acct_pair',
-      moov_bank_account_id: null,
+      moov_bank_account_id,
       payment_method_id: `pm_${aTag()}`,
       rail: 'ACH',
       holder_name: 'Test Holder',
@@ -192,7 +197,17 @@ test('the same charge request with a Plaid link, which differs only in how it wa
   await inWorld(async (c) => {
     const owner = await anOwner(c)
     const customer = await aUser(c)
-    const plaid = await aLinkOf(c, customer.id, 'plaid')
+    const plaid = await aLinkOf(c, customer.id, 'plaid', 'bank_pair_plaid')
+    // A charge draws from the debit method of the bank account of the link.
+    fake.offerPaymentMethods('acct_pair', [
+      {
+        paymentMethodID: 'pm_debit_collect',
+        paymentMethodType: 'ach-debit-collect',
+        bankAccountID: 'bank_pair_plaid',
+        bankName: 'Test Bank',
+        lastFourAccountNumber: '4321',
+      },
+    ])
     const order = await anOrderOwing(c, 'sale', customer.id, 200)
     const charge = await charges.openCharge({ order_id: order, rail: 'ACH' })
 

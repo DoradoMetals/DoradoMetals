@@ -636,6 +636,22 @@ test('remove_lots confirms on a purchase and is an override on a charged sale', 
   assert.match(charged?.override ?? '', /removing a line/)
 })
 
+test('a cancelled purchase offers neither send_payment nor add_funds, and the same purchase that is not cancelled offers both', () => {
+  const live = facts(paidBy('DORADO_ACCOUNT'))
+  const offered = rules.actionsFor(live)
+  assert.equal(hasAction(offered, 'send_payment'), true)
+  assert.equal(hasAction(offered, 'add_funds'), true)
+
+  const cancelled = facts({
+    ...paidBy('DORADO_ACCOUNT'),
+    ...order({ cancelled_at: new Date().toISOString() }),
+  })
+  const actions = rules.actionsFor(cancelled)
+  assert.equal(hasAction(actions, 'send_payment'), false)
+  assert.equal(hasAction(actions, 'add_funds'), false)
+  assert.equal(hasAction(actions, 'reopen'), true)
+})
+
 test('edit_payout_method is offered until the payout is credited or the order completes', () => {
   assert.equal(hasAction(rules.actionsFor(facts(paidBy('ACH'))), 'edit_payout_method'), true)
   assert.equal(hasAction(rules.actionsFor(facts()), 'edit_payout_method'), false)

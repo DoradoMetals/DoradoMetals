@@ -2,6 +2,7 @@ import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import errorHandler from '#shared/middleware/errorHandler.ts'
 import { NotFound, Forbidden, Conflict, Invalid } from '#shared/errors.ts'
+import { ProviderError } from '#shared/outbound.ts'
 import type { NextFunction, Request, Response } from 'express'
 
 type ErrorBody = {
@@ -294,4 +295,32 @@ test('an axios error is logged with the request path and never its query string'
   assert.ok(out.includes('/api/x'), 'the path is missing from the log')
   assert.ok(!out.includes('marker-value'), 'a query value reached the log')
   assert.ok(!out.includes('key='), 'the query string reached the log')
+})
+
+test('an error from a provider is answered 502 with "payment provider error", whatever status the provider gave', () => {
+  for (const provider_status of [400, 404, 422, 429, 503, null]) {
+    const err = new ProviderError(
+      `moov refused POST /accounts/acct_zz_marker_17/payment-methods: ${provider_status}`,
+      provider_status
+    )
+
+    const { status, body } = respond(err)
+
+    assert.equal(status, 502, `provider status ${provider_status}`)
+    assert.equal(body.success, false)
+    assert.equal(body.error.message, 'payment provider error', `provider status ${provider_status}`)
+  }
+})
+
+test('the answer for an error from a provider holds neither the provider path nor an account id', () => {
+  const err = new ProviderError(
+    'moov refused GET /accounts/acct_zz_marker_17/payment-methods: 404',
+    404
+  )
+
+  const text = JSON.stringify(respond(err).body)
+
+  assert.ok(!text.includes('acct_zz_marker_17'), 'an account id reached the client')
+  assert.ok(!text.includes('payment-methods'), 'the provider path reached the client')
+  assert.ok(!text.includes('moov'), 'the provider text reached the client')
 })

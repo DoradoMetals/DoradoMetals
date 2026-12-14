@@ -16,11 +16,19 @@ export const getCharge = asyncHandler(async (req, res) => {
 export const requestCharge = asyncHandler(async (req, res) => {
   const body = parseStrict(RequestChargeBody, req.body, 'payments/charges request body')
   return res.json(
-    await charges.requestCharge(uuidParam(req, 'id'), body.bank_link_id, isOwner(req))
+    await charges.requestCharge(
+      uuidParam(req, 'id'),
+      body.bank_link_id,
+      { override_reason: body.override_reason },
+      req.sessionId ?? null,
+      isOwner(req)
+    )
   )
 })
 
 export const patchCharge = asyncHandler(async (req, res) => {
   const changes = strictBody(ChargePatch, req.body)
-  return res.json(await charges.patchCharge(uuidParam(req, 'id'), changes))
+  return res.json(
+    await charges.patchCharge(uuidParam(req, 'id'), changes, req.sessionId ?? null, isOwner(req))
+  )
 })

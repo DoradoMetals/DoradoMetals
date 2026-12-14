@@ -1,14 +1,17 @@
 import withTransaction from '#shared/db/withTransaction.ts'
 import { paymentTransfers as transfers, paymentTransferEvents as events } from '#db'
 import {
+  UNKNOWN_OUTCOME,
   assertTransfer,
   assertViewable,
   assertWritten,
+  lateAnswerPatch,
   movesForward,
   settledState,
   stateFromMoov,
 } from '#transactions/rails/rules.ts'
-import type { MoovEvent } from '#providers/moov/types.ts'
+import type { MoovEvent, MoovTransfer } from '#providers/moov/types.ts'
+import type { Outbound } from '#shared/outbound.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import { reportError } from '#shared/observability/report.ts'
 import type { OrderPaymentView, PaymentView, Transfer, TransferState } from '@dorado/contracts'
@@ -52,22 +55,77 @@ export async function moveState(
   return written
 }
 
-export async function markProcessing(
+// Moov answered with the transfer: the row holds its reference, and the note
+// that its answer was lost, if it held one, goes.
+async function markProcessing(
   transfer: Transfer,
   provider_ref: string,
   tx: Executor
-): Promise<void> {
-  assertWritten(
+): Promise<boolean> {
+  return await transfers.update(
     transfer.id,
-    await transfers.update(transfer.id, { provider_ref }, { state: 'Processing' }, tx)
+    { provider_ref, failure_reason: null },
+    { state: 'Processing' },
+    tx
   )
 }
 
-export async function markFailed(transfer_id: string, reason: string): Promise<void> {
+// Moov answered for a row that is no longer Processing. The row keeps its state.
+// It takes the reference of the transfer when it holds none, keeps the one it
+// holds otherwise, and says that Moov holds the transfer. A second answer for
+// the same transfer writes nothing.
+async function markLateAnswer(transfer_id: string, provider_ref: string, tx: Executor) {
+  const current = assertTransfer(transfer_id, await transfers.getOne(transfer_id, tx))
+  const patch = lateAnswerPatch(current, provider_ref)
+  if (patch === null) return
+  assertWritten(transfer_id, await transfers.update(transfer_id, patch, {}, tx))
+}
+
+// `override_reason` is the reason of a failure by hand of a row with no answer,
+// and is written with the state.
+export async function markFailed(
+  transfer_id: string,
+  reason: string,
+  override_reason?: string
+): Promise<void> {
   await withTransaction(async (tx) => {
     const current = assertTransfer(transfer_id, await transfers.getOne(transfer_id, tx))
-    await moveState(current, 'Failed', reason, tx)
+    const moved = await moveState(current, 'Failed', reason, tx)
+    if (moved && override_reason !== undefined) {
+      assertWritten(transfer_id, await transfers.update(transfer_id, { override_reason }, {}, tx))
+    }
   })
+}
+
+// Ends a request to Moov for a row sent as Processing. An answer gives the row
+// its reference, a refusal fails it with `refusal`, and no answer leaves it
+// Processing with a note to send this row again. A row that left Processing
+// while the request was out keeps its state and its own reference: an answer
+// adds the note of `markLateAnswer`, and a refusal or no answer changes nothing.
+export async function settle(
+  transfer_id: string,
+  answer: Outbound<MoovTransfer>,
+  refusal: string
+): Promise<Transfer> {
+  await withTransaction(async (tx) => {
+    const current = assertTransfer(transfer_id, await transfers.getOne(transfer_id, tx))
+    if (answer.outcome === 'sent') {
+      const held =
+        current.state === 'Processing' &&
+        (await markProcessing(current, answer.value.transferID, tx))
+      if (!held) await markLateAnswer(transfer_id, answer.value.transferID, tx)
+    } else if (current.state === 'Processing' && answer.outcome === 'refused') {
+      await moveState(current, 'Failed', refusal, tx)
+    } else if (current.state === 'Processing') {
+      await transfers.update(
+        transfer_id,
+        { failure_reason: UNKNOWN_OUTCOME },
+        { state: 'Processing' },
+        tx
+      )
+    }
+  })
+  return await getTransfer(transfer_id)
 }
 
 export async function applyMoovEvent(event: MoovEvent): Promise<boolean> {

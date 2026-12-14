@@ -7,8 +7,11 @@ import { mockSessions, restoreSessions, as } from '#shared/testing/session.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction, outside } from '#shared/testing/pinned-pool.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
+import { aPayout, aUser, anOrder } from '#shared/testing/builders/index.ts'
+import * as transfers from '#db/payments/transfers/repo.ts'
 
 const ORDER_LOCK = LOCKS.ORDERS
+const METHOD_LOCKS = [LOCKS.ORDERS, LOCKS.USERS]
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -189,47 +192,109 @@ test('nothing this file did survived the transactions', async () => {
   assert.notEqual(row.waive_payout_fee, true, 'a real order was left with its fee waived')
 })
 
+// A purchase order of its own, made inside the test's transaction, that holds
+// payout details paid by ACH and no payout transfer.
+async function anUnpaidPurchase(client: PoolClient) {
+  const customer = await aUser(client)
+  const order = await anOrder(client, customer, { direction: 'purchase' })
+    .withLots(1)
+    .withSpots()
+    .withTotals({ total: 500 })
+  const account = await aPayout(client, customer, { method: 'ACH', order })
+  return { customer, order, account }
+}
+
+const methodOf = async (client: PoolClient, details_id: string) =>
+  (
+    await client.query<{ type: string; method_id: string }>(
+      `SELECT m.type, d.method_id FROM payments.details d
+         JOIN payments.methods m ON m.id = d.method_id
+        WHERE d.id = $1`,
+      [details_id]
+    )
+  ).rows[0]
+
 test('changing the method lands on the named payout account', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
+      const { account } = await anUnpaidPurchase(client)
       await as({ ...admin, role: 'owner' }, async () => {
         const res = await request(app)
-          .patch(`/api/payments/details/${payout.id}`)
+          .patch(`/api/payments/details/${account.id}`)
           .send({ method: 'WIRE' })
         assert.equal(res.status, 200, `answered ${res.status}: ${JSON.stringify(res.body)}`)
 
-        const { rows } = await client.query(
-          `SELECT m.type FROM payments.details d
-           JOIN payments.methods m ON m.id = d.method_id
-          WHERE d.id = $1`,
-          [payout.id]
+        assert.equal(
+          (await methodOf(client, account.id))?.type,
+          'WIRE',
+          'the method change did not reach the account'
         )
-        assert.equal(rows[0]?.type, 'WIRE', 'the method change did not reach the account')
       })
     },
-    { actor: TEST_ACTOR.id, lock: ORDER_LOCK }
+    { actor: TEST_ACTOR.id, lock: METHOD_LOCKS }
   )
 })
 
 test('a method that names no payment method is refused, and nothing changes', async () => {
   await inPinnedTransaction(
     async (client: PoolClient) => {
+      const { account } = await anUnpaidPurchase(client)
       await as({ ...admin, role: 'owner' }, async () => {
-        const before = await client.query(`SELECT method_id FROM payments.details WHERE id = $1`, [
-          payout.id,
-        ])
+        const before = await methodOf(client, account.id)
 
         const res = await request(app)
-          .patch(`/api/payments/details/${payout.id}`)
+          .patch(`/api/payments/details/${account.id}`)
           .send({ method: 'NOT A METHOD' })
         assert.equal(res.status, 422, `answered ${res.status}: ${JSON.stringify(res.body)}`)
 
-        const after = await client.query(`SELECT method_id FROM payments.details WHERE id = $1`, [
-          payout.id,
-        ])
-        assert.equal(after.rows[0].method_id, before.rows[0].method_id, 'a refused change wrote')
+        assert.equal(
+          (await methodOf(client, account.id))?.method_id,
+          before?.method_id,
+          'a refused change wrote'
+        )
       })
     },
-    { actor: TEST_ACTOR.id, lock: ORDER_LOCK }
+    { actor: TEST_ACTOR.id, lock: METHOD_LOCKS }
+  )
+})
+
+test('changing the method of an order whose payout stands past Not sent is refused with 409, and nothing changes', async () => {
+  await inPinnedTransaction(
+    async (client: PoolClient) => {
+      const { customer, order, account } = await anUnpaidPurchase(client)
+      const standing = await transfers.create(
+        {
+          order_id: order.id,
+          refining_order_id: null,
+          kind: 'payout',
+          rail: 'ACH',
+          state: 'Sent',
+          amount: 500,
+          counterparty_user_id: customer.id,
+          details_id: account.id,
+          bank_link_id: null,
+          provider: 'moov',
+          provider_ref: 'xfer_test_sent',
+          reference: 'PO-1',
+          idempotency_key: null,
+          override_reason: null,
+        },
+        client
+      )
+      assert.ok(standing, 'the payout transfer was not written')
+      await as({ ...admin, role: 'owner' }, async () => {
+        const before = await methodOf(client, account.id)
+
+        const res = await request(app)
+          .patch(`/api/payments/details/${account.id}`)
+          .send({ method: 'WIRE' })
+        assert.equal(res.status, 409, `answered ${res.status}: ${JSON.stringify(res.body)}`)
+
+        const after = await methodOf(client, account.id)
+        assert.equal(after?.method_id, before?.method_id, 'a refused change wrote')
+        assert.equal(after?.type, 'ACH')
+      })
+    },
+    { actor: TEST_ACTOR.id, lock: METHOD_LOCKS }
   )
 })

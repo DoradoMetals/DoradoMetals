@@ -26,3 +26,9 @@ export const MOOV_CREDIT_TYPE_BY_RAIL = new Map<Rail, string>([
   ['ACH_SAME_DAY', 'ach-credit-same-day'],
   ['RTP', 'rtp-credit'],
 ])
+
+// The payment method type a charge to a customer's bank account draws from: the
+// method Moov names for pulling funds out of a customer's verified bank account.
+// `ach-debit-fund` is the method that tops up our own wallet and is not a source.
+// The rail of the link plays no part: a charge is an ACH debit on any rail.
+export const MOOV_DEBIT_TYPE = 'ach-debit-collect'

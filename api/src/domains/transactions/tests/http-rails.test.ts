@@ -164,6 +164,16 @@ test('an admin opens, requests and fails a charge over HTTP', async () => {
       const customer = await aUser(c)
       const [order] = await anOrderOf(c, 'sale', customer.id, 320)
       const link = await aVerifiedAccount(c, customer.id)
+      // A charge draws from the debit method of the bank account of the link.
+      moovFake.offerPaymentMethods('acct_customer', [
+        {
+          paymentMethodID: 'pm_debit_collect',
+          paymentMethodType: 'ach-debit-collect',
+          bankAccountID: 'bank_1',
+          bankName: 'Test Bank',
+          lastFourAccountNumber: '4321',
+        },
+      ])
 
       const opened = await asAdmin(() =>
         request(app).post('/api/payments/charges').send({ order_id: order, rail: 'RTP' })
@@ -189,6 +199,63 @@ test('an admin opens, requests and fails a charge over HTTP', async () => {
       )
       assert.equal(failed.status, 200, failed.text)
       assert.equal(failed.body.state, 'Failed')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a charge request that carries an override reason passes the strict body parse', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const customer = await aUser(c)
+      const [order] = await anOrderOf(c, 'sale', customer.id, 320)
+      const link = await aVerifiedAccount(c, customer.id)
+      moovFake.offerPaymentMethods('acct_customer', [
+        {
+          paymentMethodID: 'pm_debit_collect',
+          paymentMethodType: 'ach-debit-collect',
+          bankAccountID: 'bank_1',
+          bankName: 'Test Bank',
+          lastFourAccountNumber: '4321',
+        },
+      ])
+      const opened = await asAdmin(() =>
+        request(app).post('/api/payments/charges').send({ order_id: order, rail: 'ACH' })
+      )
+      assert.equal(opened.status, 201, opened.text)
+
+      const requested = await asAdmin(() =>
+        request(app)
+          .post(`/api/payments/charges/${opened.body.id}/request`)
+          .send({ bank_link_id: link.id, override_reason: 'staff checked this with the customer' })
+      )
+
+      assert.notEqual(requested.status, 400, `the body was refused by the parse: ${requested.text}`)
+      assert.equal(requested.status, 200, requested.text)
+      assert.equal(requested.body.state, 'Processing')
+    },
+    { lock: LOCKS.ORDERS }
+  )
+})
+
+test('a charge request that names a field the contract does not hold is refused with 400', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const customer = await aUser(c)
+      const [order] = await anOrderOf(c, 'sale', customer.id, 320)
+      const link = await aVerifiedAccount(c, customer.id)
+      const opened = await asAdmin(() =>
+        request(app).post('/api/payments/charges').send({ order_id: order, rail: 'ACH' })
+      )
+      assert.equal(opened.status, 201, opened.text)
+
+      const refused = await asAdmin(() =>
+        request(app)
+          .post(`/api/payments/charges/${opened.body.id}/request`)
+          .send({ bank_link_id: link.id, amount: 1 })
+      )
+
+      assert.equal(refused.status, 400, refused.text)
     },
     { lock: LOCKS.ORDERS }
   )

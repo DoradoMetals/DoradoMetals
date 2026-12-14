@@ -65,6 +65,11 @@ export async function getForOrder(
   return rows[0]
 }
 
+export async function payoutStands(order_id: string, executor?: Executor): Promise<boolean> {
+  const { rows } = await query<{ stands: boolean }>(sql('payout_stands'), [order_id], executor)
+  return rows[0]?.stands === true
+}
+
 export async function findByProviderRef(
   provider: string,
   provider_ref: string,

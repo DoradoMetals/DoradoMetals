@@ -34,7 +34,12 @@ export const OpenChargeBody = z
   .strict()
 export type OpenChargeBody = z.infer<typeof OpenChargeBody>
 
-export const RequestChargeBody = z.object({ bank_link_id: BankLink.shape.id }).strict()
+export const RequestChargeBody = z
+  .object({
+    bank_link_id: BankLink.shape.id,
+    override_reason: Transfer.shape.override_reason.optional(),
+  })
+  .strict()
 export type RequestChargeBody = z.infer<typeof RequestChargeBody>
 
 export const RecordWireBody = z

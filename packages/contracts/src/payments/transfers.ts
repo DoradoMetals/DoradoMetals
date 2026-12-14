@@ -89,6 +89,7 @@ export const ChargePatch = z
   .object({
     reference: Transfer.shape.reference.unwrap().min(1).max(120),
     failure_reason: Transfer.shape.failure_reason.unwrap().min(1).max(400),
+    override_reason: Transfer.shape.override_reason,
   })
   .partial()
   .strict()
@@ -98,6 +99,7 @@ export const PayoutPatch = z
   .object({
     reference: Transfer.shape.reference.unwrap().min(1).max(120),
     failure_reason: Transfer.shape.failure_reason.unwrap().min(1).max(400),
+    override_reason: Transfer.shape.override_reason,
   })
   .partial()
   .strict()

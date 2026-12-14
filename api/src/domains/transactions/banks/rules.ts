@@ -1,4 +1,5 @@
 import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
+import { isRecordedByHand } from '#transactions/rails/rules.ts'
 import type {
   AdminUser,
   BankLink,
@@ -39,6 +40,10 @@ export function assertOwnedLink(link: BankLink | undefined, user_id: string, id:
 }
 
 export const isVerified = (link: BankLink): boolean => link.status === 'verified'
+
+// A link that is verified and holds its method has nothing left for a verify to do.
+export const isVerifiedAndBound = (link: BankLink): boolean =>
+  isVerified(link) && link.payment_method_id !== null
 
 export function assertResendable(link: BankLink): void {
   if (link.status === 'verified') {
@@ -97,6 +102,11 @@ export function assertPayoutLink(
   if (!link) throw new Invalid(`no bank account ${id}`)
   if (link.user_id !== user_id) {
     throw new Forbidden(`bank account ${id} belongs to another customer`)
+  }
+  if (isRecordedByHand(link)) {
+    throw new Conflict(
+      `bank account ${id} was recorded by hand by staff, and is not paid to a customer`
+    )
   }
   if (link.status !== 'verified') {
     throw new PayoutAccountNotVerified(
