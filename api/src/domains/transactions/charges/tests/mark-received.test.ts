@@ -29,6 +29,22 @@ async function aSale(c: PoolClient, user_id: string, owed: number): Promise<stri
   return id
 }
 
+async function aPurchase(c: PoolClient, user_id: string, owed: number): Promise<string> {
+  const { rows } = await query<{ id: string }>(
+    `INSERT INTO orders.orders (direction, number, user_id)
+     VALUES ('purchase', nextval('orders.purchase_number_seq'), $1) RETURNING id`,
+    [user_id],
+    c
+  )
+  const id = rows[0]!.id
+  await query(
+    `INSERT INTO orders.transactions (order_id, total, post_charges_amount) VALUES ($1, $2, $2)`,
+    [id, owed],
+    c
+  )
+  return id
+}
+
 test('marking a charge received by hand moves Due straight to Received with a manual reference', async () => {
   await inPinnedTransaction(
     async (c) => {
@@ -69,7 +85,7 @@ test('marking a payout received is refused - the kind guard holds', async () => 
   await inPinnedTransaction(
     async (c) => {
       const user = await aUser(c)
-      const order = await aSale(c, user.id, 100)
+      const order = await aPurchase(c, user.id, 100)
       const payout = await payouts.openPayout({ order_id: order, rail: 'WIRE' })
 
       await assert.rejects(

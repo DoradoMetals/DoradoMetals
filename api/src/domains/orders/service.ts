@@ -328,14 +328,20 @@ export async function addFunds(
 ): Promise<OrderView> {
   const order = await viewOf(order_id)
   rules.assertDirection(order.order.direction, 'purchase', 'adding funds')
+  rules.assertNotCancelled(order.order.cancelled_at, order.order.number, 'adding funds')
 
   const shares = await payoutMethods.shares(order_id)
   const amount = shares.split ? shares.account : (order.totals?.total ?? null)
   rules.assertCreditable(amount, order.order.number)
   if (!shares.split) rules.assertPayableToAccount(order.payout?.method ?? null, order.order.number)
 
-  if (await ledger.hasCreditFor(order_id)) {
-    rules.assertCreditOverride(true, body.override_reason, order.order.number)
+  // On a split the account share is a share of its own: the transfer of the bank
+  // share does not stand in its way.
+  const stands = shares.split ? false : await transfers.payoutStands(order_id)
+  const credited = await ledger.hasCreditFor(order_id)
+  if (credited || stands) {
+    rules.assertCreditOverride(credited, body.override_reason, order.order.number)
+    rules.assertStandingPayoutOverride(stands, body.override_reason, order.order.number)
     await accounts.assertSteppedUp(session_id)
   }
 
@@ -364,11 +370,11 @@ export async function setPayoutMethods(
 ): Promise<OrderView> {
   const order = await viewOf(order_id)
   rules.assertDirection(order.order.direction, 'purchase', 'splitting a payout')
-  const standing = await transfers.getForOrder(order_id, 'payout')
+  const stands = await transfers.payoutStands(order_id)
   if (rules.choosesOneMethod(body.methods)) {
-    return await chooseOneMethod(order, body.methods[0]!.method_id, standing?.state ?? null)
+    return await chooseOneMethod(order, body.methods[0]!.method_id, stands)
   }
-  rules.assertSplitEditable(order, standing?.state ?? null)
+  rules.assertSplitEditable(order, stands)
   const known = await paymentMethods.list()
   const types = body.methods.map(
     (line) => known.find((method) => method.id === line.method_id)?.type ?? null
@@ -397,9 +403,9 @@ export async function setPayoutMethods(
 async function chooseOneMethod(
   order: OrderView,
   method_id: string,
-  payout_state: string | null
+  payout_stands: boolean
 ): Promise<OrderView> {
-  const details_id = rules.assertOneMethodChangeable(order, payout_state)
+  const details_id = rules.assertOneMethodChangeable(order, payout_stands)
   const method = await paymentMethods.getOne(method_id)
   rules.assertPayoutMethod(method, method_id)
 

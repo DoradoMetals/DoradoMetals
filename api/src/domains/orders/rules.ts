@@ -213,7 +213,7 @@ export function actionsFor(view: OrderActionFacts): OrderActions {
   if (finalizeBlockedBy(view).length === 0 && !view.order.spots_locked) {
     offered.push(offer('finalize', finalizeConfirm(view)))
   }
-  if (purchase && view.totals?.total != null && paysIntoAccount(view)) {
+  if (purchase && !cancelled && view.totals?.total != null && paysIntoAccount(view)) {
     offered.push(
       offer(
         'add_funds',
@@ -222,7 +222,7 @@ export function actionsFor(view: OrderActionFacts): OrderActions {
       )
     )
   }
-  if (purchase && view.totals?.total != null) {
+  if (purchase && !cancelled && view.totals?.total != null) {
     offered.push(offer('send_payment', payoutConfirm(view)))
   }
   if (sale && view.lots.length > 0) offered.push(offer('supply'))
@@ -662,17 +662,14 @@ export function assertRemoved(removed: boolean, order_id: string, line_id: strin
 
 export function assertSplitEditable(
   view: Pick<OrderViewFacts, 'order' | 'totals' | 'credited'>,
-  payout_state: string | null
+  payout_stands: boolean
 ): asserts view is typeof view & { totals: { total: number } } {
   if (view.totals?.total == null) {
     throw new Invalid(
       `order ${view.order.number} is not finalized, so it has no total to split a payout across`
     )
   }
-  if (
-    view.credited ||
-    (payout_state !== null && !['Not sent', 'Due', 'Failed'].includes(payout_state))
-  ) {
+  if (view.credited || payout_stands) {
     throw new Conflict(
       `order ${view.order.number} has already paid out money, so its payout methods are fixed`
     )
@@ -685,15 +682,12 @@ export function choosesOneMethod(methods: PayoutMethodLine[]): boolean {
 
 export function assertOneMethodChangeable(
   view: Pick<OrderViewFacts, 'order' | 'totals' | 'credited'>,
-  payout_state: string | null
+  payout_stands: boolean
 ): string {
   if (view.order.cancelled_at !== null) {
     throw new Conflict(`order ${view.order.number} is cancelled, so its payout method is fixed`)
   }
-  if (
-    view.credited ||
-    (payout_state !== null && !['Not sent', 'Due', 'Failed'].includes(payout_state))
-  ) {
+  if (view.credited || payout_stands) {
     throw new Conflict(
       `order ${view.order.number} has already paid out money, so its payout method is fixed`
     )
@@ -766,6 +760,34 @@ export function assertPayableToAccount(
     throw new Invalid(
       `order ${number} is paid out by ${payoutMethod ?? 'no chosen method'}, ` +
         `not into a Dorado balance`
+    )
+  }
+}
+
+export function assertNotCancelled(
+  cancelled_at: string | null,
+  number: string | number | null,
+  operation: string
+): void {
+  if (cancelled_at !== null) {
+    throw new Conflict(`order ${number} is cancelled, so ${operation} is closed`)
+  }
+}
+
+// A standing payout transfer has paid, or is paying, the order's money to a
+// bank. Crediting the balance as well pays it twice.
+export function assertStandingPayoutOverride(
+  payout_stands: boolean,
+  override_reason: string | null | undefined,
+  number: string | number | null
+): void {
+  if (!payout_stands) return
+  if (!override_reason || override_reason.trim().length < 10) {
+    throw new Conflict(
+      `order ${number} has a payout transfer that is past Not sent. Crediting it to the ` +
+        `customer's balance as well moves the money twice, so this needs a written ` +
+        `override_reason of at least 10 characters AND a session stepped up in the last ` +
+        `five minutes (POST /api/account/step_up)`
     )
   }
 }

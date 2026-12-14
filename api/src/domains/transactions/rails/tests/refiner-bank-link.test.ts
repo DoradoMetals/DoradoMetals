@@ -243,6 +243,16 @@ test('an owner requesting a refiner-order charge with a bank link requests it wi
   await inWorld(async (c) => {
     const w = await world(c)
     const charge = await aChargeOnTheRefinerOrder(c, w)
+    // A charge draws from the debit method of the bank account of the link.
+    fake.offerPaymentMethods(w.link.moov_account_id as string, [
+      {
+        paymentMethodID: 'pm_debit_collect',
+        paymentMethodType: 'ach-debit-collect',
+        bankAccountID: w.link.moov_bank_account_id,
+        bankName: 'Test Bank',
+        lastFourAccountNumber: '4321',
+      },
+    ])
     await as(
       w.owner,
       async () => {

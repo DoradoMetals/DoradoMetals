@@ -264,6 +264,16 @@ test('a charge request does not name a bank link of another customer, for an emp
 test('a charge request names the bank link of the customer of the order, for an employee and for an owner', async () => {
   await inWorld(async (c) => {
     const w = await world(c)
+    // A charge draws from the debit method of the bank account of the link.
+    fake.offerPaymentMethods(w.links.own.moov_account_id as string, [
+      {
+        paymentMethodID: 'pm_debit_collect',
+        paymentMethodType: 'ach-debit-collect',
+        bankAccountID: w.links.own.moov_bank_account_id,
+        bankName: 'Test Bank',
+        lastFourAccountNumber: '4321',
+      },
+    ])
     for (const [who, role] of [
       [w.me, 'employee'],
       [w.owner, 'owner'],

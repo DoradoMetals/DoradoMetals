@@ -72,6 +72,19 @@ export async function findByProvider(
   return rows[0]
 }
 
+export async function findByMethod(
+  provider: string,
+  payment_method_id: string,
+  executor?: Executor
+): Promise<BankLink | undefined> {
+  const { rows } = await query<BankLink>(
+    sql('find_by_method'),
+    [provider, payment_method_id],
+    executor
+  )
+  return rows[0]
+}
+
 export async function findAccount(
   user_id: string,
   executor?: Executor

@@ -1,28 +1,36 @@
 import withTransaction from '#shared/db/withTransaction.ts'
-import { attempt } from '#shared/attempt.ts'
+import { outbound } from '#shared/outbound.ts'
 import { orders, paymentTransfers as transfers, bankLinks, refiningOrders } from '#db'
 import * as moov from '#providers/moov/index.ts'
 import * as rails from '#transactions/rails/service.ts'
 import * as rules from '#transactions/charges/rules.ts'
+import * as accounts from '#accounts/auth/step-up.ts'
 import {
+  PROVIDER_REFUSED_CHARGE,
+  assertDebitMethod,
   assertKind,
   assertLink,
   assertOneOrder,
   assertOpenable,
+  assertOverrideReason,
   assertOwned,
   assertOwnerUsesRefinerLink,
   assertPayable,
-  assertSendable,
+  assertRequestable,
+  assertResendsOwnLink,
   assertTransfer,
   assertWalletMethod,
   assertWritten,
   centsOf,
+  debitMethodFor,
+  handFailureOverrideFor,
   openingState,
   referenceFor,
   refiningReferenceFor,
+  requestOverrideFor,
   transferKeyFor,
 } from '#transactions/rails/rules.ts'
-import type { ChargePatch, OpenChargeBody, Transfer } from '@dorado/contracts'
+import type { ChargePatch, OpenChargeBody, OverrideBody, Transfer } from '@dorado/contracts'
 
 const MOOV = 'moov'
 const MANUAL = 'manual'
@@ -96,9 +104,14 @@ async function openRefiningCharge(
   })
 }
 
+// A charge is requested while it is Due, and again, with a reason and a fresh
+// step-up, while its request has no answer. The second request sends the key of
+// the first, so Moov answers with the transfer it already made.
 export async function requestCharge(
   transfer_id: string,
   bank_link_id: string,
+  body: OverrideBody = {},
+  session_id: string | null = null,
   is_owner = false
 ): Promise<Transfer> {
   const found = assertKind(
@@ -106,9 +119,19 @@ export async function requestCharge(
     'charge'
   )
   assertOwnerUsesRefinerLink(is_owner, found.refining_order_id, bank_link_id)
-  const opened = assertSendable(found)
+  const opened = assertRequestable(found)
+  assertResendsOwnLink(opened, bank_link_id)
+  const reason = requestOverrideFor(opened)
+  if (reason !== null) {
+    assertOverrideReason(body.override_reason, reason)
+    await accounts.assertSteppedUp(session_id)
+  }
   const named = assertLink(bank_link_id, await bankLinks.getOne(bank_link_id))
   const link = assertPayable(opened, assertOwned(named, opened.counterparty_user_id))
+  const offered = link.moov_account_id
+    ? await moov.rails().paymentMethods(link.moov_account_id)
+    : []
+  const source = assertDebitMethod(link, debitMethodFor(link, offered))
   const destination = assertWalletMethod(process.env.MOOV_WALLET_PAYMENT_METHOD_ID)
 
   await withTransaction(async (tx) => {
@@ -116,37 +139,50 @@ export async function requestCharge(
       transfer_id,
       await transfers.update(
         transfer_id,
-        { state: 'Processing', provider: MOOV, bank_link_id: link.id },
+        {
+          state: 'Processing',
+          provider: MOOV,
+          bank_link_id: link.id,
+          override_reason: reason === null ? undefined : body.override_reason,
+        },
         { state: opened.state },
         tx
       )
     )
   })
 
-  const requested = await attempt('moov.createTransfer', async () =>
+  const requested = await outbound('moov.createTransfer', async () =>
     moov.rails().createTransfer({
-      sourcePaymentMethodID: link.payment_method_id as string,
+      sourcePaymentMethodID: source,
       destinationPaymentMethodID: destination,
       amountCents: centsOf(opened.amount),
       description: opened.reference ?? transfer_id,
       idempotencyKey: transferKeyFor(transfer_id),
     })
   )
-
-  if (!requested) {
-    await rails.markFailed(transfer_id, 'the provider did not accept the charge')
-    return await rails.getTransfer(transfer_id)
-  }
-
-  await withTransaction(async (tx) => {
-    const current = assertTransfer(transfer_id, await transfers.getOne(transfer_id, tx))
-    await rails.markProcessing(current, requested.transferID, tx)
-  })
-  return await rails.getTransfer(transfer_id)
+  return await rails.settle(transfer_id, requested, PROVIDER_REFUSED_CHARGE)
 }
 
-export async function failCharge(transfer_id: string, reason: string): Promise<Transfer> {
-  await rails.markFailed(transfer_id, reason)
+// Failing by hand a charge that is Processing and holds no provider reference
+// closes a row whose transfer Moov may hold, so it needs a reason and a fresh
+// step-up, and the reason is written on the row.
+export async function failCharge(
+  transfer_id: string,
+  reason: string,
+  body: OverrideBody = {},
+  session_id: string | null = null,
+  is_owner = false
+): Promise<Transfer> {
+  const current = assertTransfer(transfer_id, await transfers.getOne(transfer_id))
+  const override = handFailureOverrideFor(current)
+  if (override === null) {
+    await rails.markFailed(transfer_id, reason)
+    return await rails.getTransfer(transfer_id)
+  }
+  assertOwnerUsesRefinerLink(is_owner, current.refining_order_id, current.bank_link_id)
+  assertOverrideReason(body.override_reason, override)
+  await accounts.assertSteppedUp(session_id)
+  await rails.markFailed(transfer_id, reason, body.override_reason)
   return await rails.getTransfer(transfer_id)
 }
 
@@ -171,10 +207,21 @@ export async function markReceived(transfer_id: string, reference: string): Prom
   return await rails.getTransfer(transfer_id)
 }
 
-export async function patchCharge(transfer_id: string, changes: ChargePatch): Promise<Transfer> {
+export async function patchCharge(
+  transfer_id: string,
+  changes: ChargePatch,
+  session_id: string | null = null,
+  is_owner = false
+): Promise<Transfer> {
   rules.assertNamesExactlyOneField(changes)
   if (changes.reference !== undefined) return await markReceived(transfer_id, changes.reference)
-  return await failCharge(transfer_id, changes.failure_reason as string)
+  return await failCharge(
+    transfer_id,
+    changes.failure_reason as string,
+    { override_reason: changes.override_reason },
+    session_id,
+    is_owner
+  )
 }
 
 export async function getCharge(transfer_id: string): Promise<Transfer> {

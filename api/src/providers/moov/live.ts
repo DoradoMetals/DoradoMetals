@@ -1,4 +1,5 @@
 import { requiredEnv } from '#shared/env/required.ts'
+import { ProviderError, providerCall } from '#shared/outbound.ts'
 import type {
   MoovAccount,
   MoovBankAccount,
@@ -39,14 +40,27 @@ async function accessToken(now = Date.now()): Promise<string> {
     client_secret: requiredEnv('MOOV_SECRET_KEY'),
     scope: `${MOOV_ACCOUNTS_PATH}.read ${MOOV_ACCOUNTS_PATH}.write /${MOOV_TRANSFERS_SEGMENT}.read /${MOOV_TRANSFERS_SEGMENT}.write ${MOOV_ACCOUNTS_PATH}/${requiredEnv('MOOV_ACCOUNT_ID')}/${MOOV_BANK_ACCOUNTS_SEGMENT}.read ${MOOV_ACCOUNTS_PATH}/${requiredEnv('MOOV_ACCOUNT_ID')}/${MOOV_BANK_ACCOUNTS_SEGMENT}.write`,
   })
-  const response = await fetch(`${HOST}${MOOV_OAUTH_TOKEN_PATH}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
+  const answer = await providerCall('moov token', async () => {
+    const response = await fetch(`${HOST}${MOOV_OAUTH_TOKEN_PATH}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+    })
+    return { ok: response.ok, status: response.status, text: await response.text() }
   })
-  const parsed = (await response.json()) as TokenResponse
-  if (!response.ok || !parsed.access_token) {
-    throw new Error(`moov refused a token: ${response.status}`)
+  // A refused token is a refused call: nothing was sent with it.
+  if (!answer.ok) {
+    throw new ProviderError(
+      `moov refused POST ${MOOV_OAUTH_TOKEN_PATH}: ${answer.status}`,
+      answer.status
+    )
+  }
+  const parsed = await providerCall(
+    'moov token',
+    async () => JSON.parse(answer.text) as TokenResponse
+  )
+  if (!parsed.access_token) {
+    throw new ProviderError(`moov answered POST ${MOOV_OAUTH_TOKEN_PATH} with no token`, null)
   }
   token = parsed.access_token
   tokenExpiresAt = now + (parsed.expires_in ?? 300) * 1000 - 30_000
@@ -67,14 +81,21 @@ async function ask<T>(
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   if (idempotencyKey) headers.set(MOOV_IDEMPOTENCY_KEY_HEADER, idempotencyKey)
 
-  const response = await fetch(`${HOST}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+  const answer = await providerCall(`moov ${method} ${path}`, async () => {
+    const response = await fetch(`${HOST}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return { ok: response.ok, status: response.status, text: await response.text() }
   })
-  const text = await response.text()
-  if (!response.ok) throw new Error(`moov refused ${method} ${path}: ${response.status}`)
-  return (text ? JSON.parse(text) : null) as T
+  if (!answer.ok) {
+    throw new ProviderError(`moov refused ${method} ${path}: ${answer.status}`, answer.status)
+  }
+  return await providerCall(
+    `moov ${method} ${path}`,
+    async () => (answer.text ? JSON.parse(answer.text) : null) as T
+  )
 }
 
 const platform = (): string => requiredEnv('MOOV_ACCOUNT_ID')

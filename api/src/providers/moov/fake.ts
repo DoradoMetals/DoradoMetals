@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import { ProviderError } from '#shared/outbound.ts'
 import type {
   MoovBankAccount,
   MoovEvent,
@@ -15,6 +16,7 @@ const banks = new Map<string, MoovBankAccount>()
 const methods = new Map<string, MoovPaymentMethod[]>()
 const idempotency = new Map<string, string>()
 let sequence = 0
+let failure: { status: number | null } | null = null
 
 const next = (prefix: string): string => {
   sequence += 1
@@ -35,8 +37,24 @@ export function reset(): void {
   banks.clear()
   methods.clear()
   idempotency.clear()
+  failure = null
   sequence = 0
 }
+
+// The next createTransfer ends in an error. A status of 400 to 499 other than
+// 408, 409 and 429 is a refusal, and Moov holds no transfer for it. Any other
+// status, and null for a connection that dropped, is an answer that was lost:
+// Moov made the transfer and the caller is told it failed.
+export function failNextTransfer(status: number | null): void {
+  failure = { status }
+}
+
+export function transfersHeld(): MoovTransfer[] {
+  return [...transfers.values()]
+}
+
+const refusesRequest = (status: number | null): boolean =>
+  status !== null && status >= 400 && status < 500 && ![408, 409, 429].includes(status)
 
 export function offerPaymentMethods(accountID: string, offered: MoovPaymentMethod[]): void {
   methods.set(accountID, offered)
@@ -151,18 +169,36 @@ export const createTransfer: MoovRails['createTransfer'] = async (request) => {
     'createTransfer',
     `${request.idempotencyKey}:${request.amountCents}:${request.destinationPaymentMethodID}`
   )
-  const replayed = idempotency.get(request.idempotencyKey)
-  if (replayed) return transfers.get(replayed) as MoovTransfer
-
-  const created = {
-    transferID: next('xfer'),
-    status: 'pending',
-    amountCents: request.amountCents,
-    failureReason: null,
+  const planned = failure
+  failure = null
+  if (planned && refusesRequest(planned.status)) {
+    throw new ProviderError(`moov refused createTransfer: ${planned.status}`, planned.status)
   }
-  transfers.set(created.transferID, created)
-  idempotency.set(request.idempotencyKey, created.transferID)
-  return created
+
+  const replayed = idempotency.get(request.idempotencyKey)
+  const held =
+    replayed !== undefined
+      ? (transfers.get(replayed) as MoovTransfer)
+      : {
+          transferID: next('xfer'),
+          status: 'pending',
+          amountCents: request.amountCents,
+          failureReason: null,
+        }
+  if (replayed === undefined) {
+    transfers.set(held.transferID, held)
+    idempotency.set(request.idempotencyKey, held.transferID)
+  }
+
+  if (planned) {
+    throw new ProviderError(
+      planned.status === null
+        ? 'moov createTransfer: no answer'
+        : `moov answered createTransfer: ${planned.status}`,
+      planned.status
+    )
+  }
+  return held
 }
 
 export const getTransfer: MoovRails['getTransfer'] = async (transferID) => {

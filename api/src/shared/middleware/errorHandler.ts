@@ -2,6 +2,7 @@ import axios from 'axios'
 import type { NextFunction, Request, Response } from 'express'
 import chalk from 'chalk'
 import { statusOfDomainError } from '#shared/errors.ts'
+import { ProviderError } from '#shared/outbound.ts'
 import { pathOf } from '#shared/logging/http.ts'
 
 function termWidth() {
@@ -191,6 +192,7 @@ function toAppSafe(err: any, req?: Request) {
     message: err?.message || 'Unknown error',
     name: err?.name,
     code: err?.code,
+    provider_status: err instanceof ProviderError ? err.provider_status : undefined,
     method: (req?.method || '').toUpperCase(),
     path: pathOf(req?.originalUrl),
     where,
@@ -243,6 +245,11 @@ function prettyPrint(safe: any) {
   } else {
     if (safe.code) console.error(chalk.gray('Code:   ') + chalk.white(String(safe.code)))
     if (safe.name) console.error(chalk.gray('Name:   ') + chalk.white(String(safe.name)))
+    if (safe.provider_status !== undefined) {
+      console.error(
+        chalk.gray('Provider status: ') + chalk.white(String(safe.provider_status ?? 'none'))
+      )
+    }
     console.error(chalk.gray('Error:  ') + errorColored)
   }
 
@@ -287,10 +294,11 @@ export default function errorHandler(
   const domainStatus = statusOfDomainError(err)
 
   const upstream = safe.kind === 'axios'
+  const provider = err instanceof ProviderError
   const raisedStatus = Number(raised.statusCode ?? raised.status)
   const status =
     domainStatus ||
-    (upstream ? 502 : 0) ||
+    (upstream || provider ? 502 : 0) ||
     (Number.isInteger(raisedStatus) && raisedStatus >= 400 && raisedStatus <= 599
       ? raisedStatus
       : 500)
@@ -305,16 +313,20 @@ export default function errorHandler(
       message:
         safe.kind === 'axios'
           ? 'Upstream carrier request failed'
-          : deliberate
-            ? safe.message || 'Server error'
-            : 'Server error',
+          : provider
+            ? 'payment provider error'
+            : deliberate
+              ? safe.message || 'Server error'
+              : 'Server error',
       ...(safe.kind === 'axios'
         ? {
             carrier_status: safe.status,
             carrier_transaction_id: safe.response?.data?.transactionId,
           }
         : {}),
-      ...(process.env.NODE_ENV !== 'production' && safe.where ? { where: safe.where } : {}),
+      ...(process.env.NODE_ENV !== 'production' && safe.where && !provider
+        ? { where: safe.where }
+        : {}),
     },
   })
 }

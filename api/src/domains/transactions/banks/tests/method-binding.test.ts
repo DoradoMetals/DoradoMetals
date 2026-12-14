@@ -1,4 +1,4 @@
-import { test, beforeEach, afterAll } from 'vitest'
+import { test, beforeEach, afterEach, afterAll, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import request from 'supertest'
 import type { PoolClient } from 'pg'
@@ -9,7 +9,8 @@ import { mockSessions, restoreSessions, as } from '#shared/testing/session.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
-import { aUser, aVisitor, TEST_ROUTING } from '#shared/testing/builders/index.ts'
+import { aTag, aUser, aVisitor, TEST_ROUTING } from '#shared/testing/builders/index.ts'
+import { anOwner } from '#shared/testing/roles.ts'
 import * as moovFake from '#providers/moov/fake.ts'
 import * as plaidFake from '#providers/plaid/fake.ts'
 import type { MoovPaymentMethod } from '#providers/moov/types.ts'
@@ -28,6 +29,9 @@ const { default: app } = await import('#app')
 beforeEach(() => {
   moovFake.reset()
   plaidFake.reset()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 afterAll(async () => {
   restoreSessions()
@@ -437,5 +441,171 @@ test('verifying micro deposits for a link with no matching method returns the li
     assert.equal(verified.status, 'verified')
     assert.equal(verified.payment_method_id, null)
     assert.equal(await heldBy(pending.id, c), null)
+  })
+})
+
+test('two links of one customer on the same bank account are both listed by Pay to with a 200, and one holds the method', async () => {
+  await inBinding(async (c) => {
+    const owner = await anOwner(c)
+    const user = await aUser(c)
+    const sameBankAccount = () =>
+      bankLinks.create(
+        {
+          user_id: user.id,
+          provider: 'moov',
+          moov_account_id: ACCOUNT,
+          moov_bank_account_id: 'bank_held_by_two_links',
+          payment_method_id: null,
+          rail: 'ACH',
+          holder_name: 'Test Holder',
+          bank_name: 'Test Bank',
+          last_four: '4417',
+          status: 'verified',
+          linked_by: 'plaid',
+        },
+        c
+      )
+    const first = await sameBankAccount()
+    const second = await sameBankAccount()
+    moovFake.offerPaymentMethods(ACCOUNT, [offeredFor(first, 'pm_shared_credit')])
+
+    const res = await as(
+      owner,
+      () => request(app).get('/api/payments/payouts/pay_to').query({ user_id: user.id }),
+      'owner'
+    )
+
+    assert.equal(res.status, 200, `answered ${res.status}: ${res.text}`)
+    assert.equal(res.body.length, 2, 'both links are listed')
+    const held = [await heldBy(first.id, c), await heldBy(second.id, c)]
+    assert.deepEqual(
+      held.filter((method) => method !== null),
+      ['pm_shared_credit']
+    )
+    assert.equal(held.filter((method) => method === null).length, 1, 'both links hold a method')
+  })
+})
+
+test('a second verify of a verified link that holds its method answers as the first did, changes nothing and calls nothing', async () => {
+  await inBinding(async (c) => {
+    const user = await aUser(c)
+    const pending = await byNumbers(user.id, SAME_LAST_FOUR[0]!)
+    const first = await banks.verifyMicroDeposits(user.id, pending.id, { amounts: [12, 34] })
+    assert.equal(first.status, 'verified')
+    assert.equal(first.payment_method_id, await creditMethodOf(pending.moov_bank_account_id))
+    const calls = moovFake.recorded().length
+
+    const second = await banks.verifyMicroDeposits(user.id, pending.id, { amounts: [12, 34] })
+
+    assert.equal(
+      second.payment_method_id,
+      first.payment_method_id,
+      'the second verify moved the method'
+    )
+    assert.deepEqual(second, first, 'the second answer is not the first')
+    // The row as a whole: status, method and updated_at.
+    assert.deepEqual(
+      await bankLinks.getOne(pending.id, c),
+      first,
+      'the second verify wrote the row'
+    )
+    assert.equal(moovFake.recorded().length, calls, 'the second verify called Moov again')
+  })
+})
+
+// A method that any link holds stays with that link, whoever's link it is.
+const aLinkOnBank = (
+  c: PoolClient,
+  user_id: string,
+  moov_bank_account_id: string,
+  payment_method_id: string | null
+) =>
+  bankLinks.create(
+    {
+      user_id,
+      provider: 'moov',
+      moov_account_id: ACCOUNT,
+      moov_bank_account_id,
+      payment_method_id,
+      rail: 'ACH',
+      holder_name: 'Test Holder',
+      bank_name: 'Test Bank',
+      last_four: '4417',
+      status: 'verified',
+      linked_by: 'plaid',
+    },
+    c
+  )
+
+test('Pay to leaves a link unbound when a link of another customer holds its method, and raises nothing', async () => {
+  await inBinding(async (c) => {
+    const first = await aUser(c)
+    const second = await aUser(c)
+    const holder = await aLinkOnBank(c, first.id, 'bank_seen_by_two_customers', 'pm_held_by_first')
+    const waiting = await aLinkOnBank(c, second.id, 'bank_seen_by_two_customers', null)
+    moovFake.offerPaymentMethods(ACCOUNT, [offeredFor(holder, 'pm_held_by_first')])
+
+    const listed = await payouts.payTo(second.id)
+
+    assert.deepEqual(
+      listed.map((link) => [link.id, link.payment_method_id]),
+      [[waiting.id, null]]
+    )
+    assert.equal(await heldBy(waiting.id, c), null)
+    assert.equal(await heldBy(holder.id, c), 'pm_held_by_first', 'the method left its link')
+  })
+})
+
+test('Pay to binds a link to its own method while a link of another customer holds a method of another bank account', async () => {
+  await inBinding(async (c) => {
+    const first = await aUser(c)
+    const second = await aUser(c)
+    const holder = await aLinkOnBank(c, first.id, 'bank_of_first', 'pm_held_by_first')
+    const waiting = await aLinkOnBank(c, second.id, 'bank_of_second', null)
+    moovFake.offerPaymentMethods(ACCOUNT, [
+      offeredFor(holder, 'pm_held_by_first'),
+      offeredFor(waiting, 'pm_of_second'),
+    ])
+
+    await payouts.payTo(second.id)
+
+    assert.equal(await heldBy(waiting.id, c), 'pm_of_second')
+    assert.equal(await heldBy(holder.id, c), 'pm_held_by_first')
+  })
+})
+
+test('a verify of micro deposits on a link whose method another link holds answers as a verify does, with the link verified and unbound', async () => {
+  await inBinding(async (c) => {
+    const first = await aUser(c)
+    const second = await aUser(c)
+    await aLinkOnBank(c, first.id, 'bank_of_first', 'pm_taken')
+    const pending = await byNumbers(second.id, SAME_LAST_FOUR[0]!)
+    vi.spyOn(moovFake.rails, 'paymentMethods').mockResolvedValue([offeredFor(pending, 'pm_taken')])
+
+    const verified = await banks.verifyMicroDeposits(second.id, pending.id, { amounts: [12, 34] })
+
+    assert.equal(verified.id, pending.id)
+    assert.equal(verified.status, 'verified')
+    assert.equal(verified.payment_method_id, null)
+    assert.equal(await heldBy(pending.id, c), null)
+  })
+})
+
+test('Pay to leaves out a link that staff recorded by hand when another link of the customer is bound in the same call', async () => {
+  await inBinding(async (c) => {
+    const user = await aUser(c)
+    const byHand = await banks.recordVaultedLink(user.id, 'acct_vendor_form', `pm_${aTag()}`)
+    const waiting = await byPlaid(user.id)
+    assert.equal(waiting.payment_method_id, null)
+
+    const listed = await payouts.payTo(user.id)
+
+    assert.deepEqual(
+      listed.map((link) => link.id),
+      [waiting.id],
+      'the list offers a link that staff recorded by hand'
+    )
+    assert.ok(listed[0]!.payment_method_id, 'the other link was not bound in the same call')
+    assert.ok(await bankLinks.getOne(byHand.id, c), 'the link recorded by hand was removed')
   })
 })
