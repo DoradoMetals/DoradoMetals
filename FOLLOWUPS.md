@@ -287,6 +287,29 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 53 (`ci-hardening`, 2026-12-14)
+
+- **`ci-hardening` is merged.** A change to a file under `.github/` passes
+  `pnpm --filter @dorado/api lint:workflows` first; a new form of YAML is
+  refused as `plain-yaml` until the lint's reader names it. Spec:
+  `docs/waves/ci-hardening.md`.
+- **A run text reads `github`, `runner` and `secrets` only.** A value of
+  `env`, `inputs`, `matrix`, `steps` or `needs` reaches the shell through
+  an `env` name of the step, and the run text reads `"$NAME"`.
+- **CI runs no API test.** `check.yml` runs the lints, the typechecks, the
+  design checks and the component tests. The API suite in CI is its own
+  lane and waits on Jacob: which database it reads.
+- **Three points are Jacob's** before the nightly refresh runs on GitHub
+  (`docs/waves/uat-env.md`, "Delta after lane ci-hardening"): the
+  production read-only URL goes in a GitHub environment that only `master`
+  may use; where the off-site backup goes (the workflow uploads none); the
+  Railway CLI version is moved by hand.
+- **Later lane, recommended:** the lint's rules read the tree of the
+  `yaml` package. The list of forms left for it is kept outside the
+  repository.
+- **`lint:script-guards:db`** runs the five self-tests that need a
+  database; it is a `dev-db` member.
+
 ### Left by gate 52 (`payout-method`, 2026-12-14)
 
 `payout-method` is merged for gate 52 (merge 317ace3a): a bank link holds

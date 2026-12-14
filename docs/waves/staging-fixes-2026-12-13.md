@@ -1342,6 +1342,35 @@ he can veto; none is a ruling until he reads it.
      method, which this lane does not bind; three smaller rules. Question
      for Jacob: should the vaulted route be owner only.
 
+171. **`ci-hardening`.** The three workflows keep one set of rules and
+     `lint:workflows` reads them (`api/scripts/lint-workflows.ts`; spec
+     `docs/waves/ci-hardening.md`). `check` names no secret and runs no
+     test against a remote database; `deploy-staging` runs for this
+     repository's own `dev` only; `refresh-staging` keeps no dump.
+     Decisions I made, each one Jacob can veto: CI runs the lints, the
+     typechecks, the design checks and the component tests, and no API
+     test (the API suite comes back to CI in its own lane, on a database
+     that holds no production row); the lint reads a plain subset of
+     YAML and refuses every other form as `plain-yaml`, so an author
+     writes a workflow in that subset; `persist-credentials: false`
+     counts only when written plain, directly under the checkout's
+     `with`; a checkout `ref` under `workflow_run` reads the `github`
+     context only; the lint reads what this repository's own authors
+     write and is not the control that decides who may change a workflow
+     (branch protection and the GitHub environment rules are). The ninth
+     round made the subset smaller, and an author keeps to it: a line of
+     structure holds no `"` together with a `\`; a quoted value closes
+     on its line; an input name under `with` and an event name under
+     `on` are lower case; a checkout input is never a block scalar; a
+     run text reads the `github`, `runner` and `secrets` contexts in an
+     expression and takes every other value through an `env` name. Nine
+     reviews; the ninth was the closing check, and the end rule was
+     fixed before its result: the lane merges when no form a rule names
+     is accepted. The gate has 47 members: `api:lint:workflows` in
+     `api-lint` and `api:lint:script-guards:db` in `dev-db`. Recommended
+     next: a small lane in which the rules read the tree of the `yaml`
+     package in place of the hand reader.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
