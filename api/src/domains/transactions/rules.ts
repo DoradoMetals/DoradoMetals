@@ -112,7 +112,7 @@ export function settlementCovers(
   return Number(amount_received ?? 0) + HALF_CENT >= expected
 }
 
-export function assertWebhookMatched(provider_ref: string, matched: boolean): void {
+export function assertWebhookMatched(provider_ref: string, matched: unknown): asserts matched {
   if (!matched) {
     throw new Error(
       `stripe webhook: no payment intent row for ${provider_ref} - refusing so Stripe retries`

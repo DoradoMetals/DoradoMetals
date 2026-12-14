@@ -15,7 +15,7 @@ const EXTERNAL = [
   {
     name: 'stripe-intent',
     pattern:
-      /(?<![\w$])(retrieveIntent|cancelIntent|cancelIntentByRef|cancelPaymentIntent|liveIntentFor)\(/,
+      /(?<![\w$])(retrieveIntent|cancelIntent|cancelIntentByRef|cancelPaymentIntent|reconcileIntentFor)\(/,
   },
   {
     name: 'carrier',
@@ -152,13 +152,14 @@ test('the stripe-intent rule knows each door by its name, through any receiver o
     'const canceled = await stripe.cancelIntent(provider_ref)',
     'const paymentIntent = await world.retrieveIntent(event.id)',
     'if (live && live.status !== "canceled") await world.cancelIntent(live.id)',
-    'const live = await world.liveIntentFor(order_id)',
-    'const live = await paymentsService.liveIntentFor(order_id)',
+    'const live = await world.reconcileIntentFor(order_id)',
+    'const live = await paymentsService.reconcileIntentFor(order_id)',
     'await paymentsService.cancelIntentByRef(provider_ref)',
     'await stripeService.cancelPaymentIntent(payment_intent_id)',
-    'const live = await liveIntentFor(order_id)',
+    'const live = await reconcileIntentFor(order_id)',
     'await cancelIntentByRef(provider_ref)',
     'return retrieveIntent(id)',
+    'return reconcileIntentFor(order_id)',
   ]
   for (const line of intentCalls) {
     assert.ok(intentRule!.pattern.test(line), `stripe-intent rule did not match: ${line}`)
@@ -173,6 +174,8 @@ test('the stripe-intent rule knows each door by its name, through any receiver o
     'await myRetrieveIntent(provider_ref)',
     'await xretrieveIntent(provider_ref)',
     'await retrieveIntentCache(provider_ref)',
+    'await xreconcileIntentFor(order_id)',
+    'await reconcileIntentForOrder(order_id)',
     'await ordersRepo.update(order_id, patch, {}, tx)',
   ]
   for (const line of otherCalls) {
@@ -186,7 +189,7 @@ test('the stripe-intent rule knows each door by its name, through any receiver o
 test('the scan reports an intent read or cancel written inside a transaction', () => {
   const multiLine = [
     'await withTransaction(async (tx) => {',
-    '  const live = await world.liveIntentFor(order_id)',
+    '  const live = await world.reconcileIntentFor(order_id)',
     '  await stripe.cancelIntent(live.id)',
     '})',
   ]
@@ -207,13 +210,39 @@ test('the scan reports an intent read or cancel written inside a transaction', (
   assert.equal(sideEffectsInLines(throughService, 'sample.ts').length, 1)
 })
 
+test('the scan reports a reconcileIntentFor call written inside a transaction', () => {
+  const multiLine = [
+    'await withTransaction(async (tx) => {',
+    '  await ordersRepo.lock(order_id, tx)',
+    '  const live = await paymentsService.reconcileIntentFor(order_id)',
+    '})',
+  ]
+  const hits = sideEffectsInLines(multiLine, 'sample.ts')
+  assert.equal(hits.length, 1)
+  assert.ok(hits[0]!.includes('sends stripe-intent inside'))
+  assert.ok(hits[0]!.includes('reconcileIntentFor'))
+
+  const oneLine = [
+    'await withTransaction(async (tx) => settle(await reconcileIntentFor(order_id), tx))',
+  ]
+  assert.equal(sideEffectsInLines(oneLine, 'sample.ts').length, 1)
+
+  const beside = [
+    'const live = await paymentsService.reconcileIntentFor(order_id)',
+    'await withTransaction(async (tx) => {',
+    '  await ordersRepo.lock(order_id, tx)',
+    '})',
+  ]
+  assert.deepEqual(sideEffectsInLines(beside, 'sample.ts'), [])
+})
+
 test('the scan does not report an intent call outside the transaction callback', () => {
   const around = [
     'const before = await stripe.retrieveIntent(ref)',
     'await withTransaction(async (tx) => {',
     '  await ordersRepo.lock(order_id, tx)',
     '})',
-    'const after = await world.liveIntentFor(order_id)',
+    'const after = await world.reconcileIntentFor(order_id)',
   ]
   assert.deepEqual(sideEffectsInLines(around, 'sample.ts'), [])
 

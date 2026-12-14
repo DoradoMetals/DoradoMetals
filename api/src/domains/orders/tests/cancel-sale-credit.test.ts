@@ -21,7 +21,7 @@ const opts = {
 }
 const REASON = 'customer changed their mind'
 const quiet: typeof orders.SALE_CANCEL_WORLD = {
-  liveIntentFor: async () => null,
+  reconcileIntentFor: async () => null,
   cancelIntent: async () => undefined,
   voidLabel: async () => undefined,
 }

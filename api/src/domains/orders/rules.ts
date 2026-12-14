@@ -383,13 +383,18 @@ export function chargedSale(view: Pick<OrderActionFacts, 'order' | 'payment'>): 
 }
 
 export function assertSaleCancellable(
-  view: Pick<OrderActionFacts, 'payment' | 'shipments' | 'order'>
+  view: Pick<OrderActionFacts, 'payment' | 'shipments' | 'order'>,
+  payment_cancelled = false
 ): void {
   if (view.order.cancelled_at !== null) {
     throw new Conflict(`order ${view.order.number} is already cancelled`)
   }
   const blocked = saleCancelBlockedBy(view)
-  if (blocked) throw new Conflict(blocked)
+  if (blocked) {
+    throw new Conflict(
+      payment_cancelled ? `${blocked} - its payment was cancelled at Stripe` : blocked
+    )
+  }
 }
 
 export function assertIntentCancellable(
