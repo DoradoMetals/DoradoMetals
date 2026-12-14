@@ -790,6 +790,55 @@ he can veto; none is a ruling until he reads it.
      chain's date (D-06). Dev's `exchange` is a copy of staging's, so dev is
      not a second proof of the chain.
 
+## Library pass 2026-12-14c, the People port plan: done, and left
+
+121. **Library pass 14c: the two edits Jacob approved are drawn, not
+     published.** Breadcrumb `126:16` has a `Show crumb 2` property (default
+     on; off reads "Admin › {Current}"). A new `Table Grid` component
+     (`1372:758`) holds head and body in one grid: Name fills at 2, Source
+     and Assigned to fill at 1, the other columns hug, and a fill column
+     never goes under the new `table/col-min` token (88). `Table Grid Row`
+     (`1370:765`) is the row band for Default, Hover and Selected. Nothing
+     that existed was removed, renamed or resized; every existing component
+     renders byte-equal; the loss audit after the pass is clean. The old
+     Table set is not changed.
+122. **After Jacob publishes the Library** (one Figma pass): the six Orders
+     list frames take `Show crumb 2` off and read "Admin › Orders"; the
+     People Leads table instance `502:3885` swaps to `Table Grid`; one
+     People header is checked, because the update of the old crumb overrides
+     in a consuming file could not be tested before the publish; the People
+     Active header shows its first button (item 100). The `leads-table`
+     code lane starts after that pass.
+123. **Seven choices the pass left; each has a default that stands unless
+     Jacob says otherwise.** (1) In the Collapsed variant `Show crumb 2`
+     also hides the "…": kept. (2) `table/col-min` is in the Scale
+     collection, one value for every size: kept. (3) A row's state is set
+     on its band, and Selected also needs the row's checkbox: accepted in
+     Figma; in code one prop does both. (4) `Table Grid` has five sample
+     rows and the Leads columns; another table copies it with its own
+     tracks. (5) `Show header` and `Show footer` default to off, like
+     Table. (6) Under about 640 px the grid is clipped in Figma; in code
+     the table scrolls sideways. (7) `Table Grid` is the future Table: a
+     new table screen uses it, and the old Table set stays until its last
+     screen moves.
+124. **Sample data to correct in the next Library pass** (inside the
+     approved Table edit): the Source cells must use the five database
+     labels (Sell form, Trade referral, Customer referral, Self created,
+     Walk-in), and the footer count must match the five rows.
+125. **The People port is planned: `docs/waves/people-port.md`.** Sixteen
+     lanes in four batches, each built tests first: the shell and three API
+     lanes, then the customer screen and the three lists, then activity,
+     new order, addresses and the inbox, then the two lanes that carry a
+     migration (customer credit, customer source). The plan holds 21
+     decisions, each a statement with a default Jacob can veto, ten Figma
+     asks for the People worker and twelve risks. No People code lane
+     starts before `roles-2` is merged and gated, because `roles-2`
+     changes the guards every People screen reads through.
+126. **`roles-2`: one more default taken from the plan** (veto by saying
+     so): a lead an employee creates is assigned to that employee, unless
+     an enabled assignment rule assigns it. This is the same answer as
+     item 110 gives for orders.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
