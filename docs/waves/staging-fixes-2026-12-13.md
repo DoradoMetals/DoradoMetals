@@ -981,6 +981,39 @@ he can veto; none is a ruling until he reads it.
      not activity), adds the rate row, and makes four text sets say what a
      ruling or the code says: "toz" in Orders and Media (ruling 173), the
      five lead sources, Owner and Employee, the order-state labels.
+147. **`auth-surface` is merged and on staging** (`e45bd47d`, merge
+     `886a10d3`, gate 48 green, GitHub `dev` 886a10d3). The second
+     review read the guard, sent it 11,399 raw requests and 600 real proxy
+     shapes, ran 18 mutations, and asked for changes in the tests only:
+     neutral test names (the repository is public: a name says what the
+     code does), six more cases, one test for the constant-time compare.
+     A third round did that with the guard file byte-identical. The rule A
+     sentence in the spec now names every condition the guard has: the
+     request target is a path, the URL parses, has a host, carries no user
+     info, and its path is the request's own path. Three things are left
+     for later, none in this lane: `BETTER_AUTH_URL` joins the required
+     environment list after Jacob confirms it is set on each Railway
+     service (requiring it first could stop a service that lacks it);
+     the surface test gains `HEAD`, `OPTIONS` and the CORS preflight of
+     `sign-in/social`; after the deploy Jacob sets `READBACK_KEY` on
+     staging.
+148. **An audit of id spelling on `dev`: no change in who reads what.**
+     Every customer path picks its row with a database uuid compare. The
+     audit's fixes are one lane, `identity-canon`, after `roles-2` (it
+     changes the same guards): a uuid leaves the edge in lower case; an
+     email is stored in lower case and a phone in E.164 when a lead is
+     converted; a guard refuses an id it cannot read; the wire reference
+     rung matches a whole order number. A read-only count found no user
+     row on dev (78) or staging (75) in another spelling, so no backfill.
+149. **`roles-2`, fourth round: the tests are written first and are red**
+     (76 tests, assertion failures only). Four choices made while they
+     were written (veto by saying so): an employee with no
+     `auth.employees` row counts as enabled, as the session read already
+     says; `POST /api/leads/assign` and `PATCH /api/users/:id` are among
+     the ways to name an assignee; the order header, like the refiner and
+     lead headers, shows the assignee's name as text to a non-owner; the
+     test that a disabled employee is refused runs on the real session
+     read, not a mocked session.
 
 ## Parked
 

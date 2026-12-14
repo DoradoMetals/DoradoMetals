@@ -286,6 +286,30 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 48 (`auth-surface`, 2026-12-14)
+
+Gate 48 is green and on UAT (GitHub `dev` 886a10d3): the auth router answers
+a fixed list of five (method, path) pairs, and a fake provider's code is read
+back off loopback only by a browser that has shown `READBACK_KEY`. Gate 47
+(`disabled-cursor`) left nothing.
+
+- **Read first:** items 121-149 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief.
+- **Staging sign-in needs `READBACK_KEY` now** (item 118): Jacob sets it on
+  the staging API service, then opens
+  `<API origin>/api/account/readback_key?key=<the key>` once per browser.
+  Until then no code is read back on staging.
+- **`BETTER_AUTH_URL` joins the required environment list** (`validateEnv`)
+  after Jacob confirms it is set on each Railway API service (item 147).
+- **The surface test gains `HEAD`, `OPTIONS` and the CORS preflight of
+  `sign-in/social`** (item 147).
+- Active lanes: `roles-2` (fourth round: tests red, lane agent in work;
+  migrations 311-314 run on dev with its merge) and `ci-hardening` (starts
+  after this gate; it merges before `dev` goes to `master`).
+- Queued, each with a written spec on the work machine: `payout-method`,
+  `payout-doors`, `stripe-truth`, `auth-stepup`, `shell-chrome`,
+  `identity-canon` (item 148, after `roles-2`).
+
 ### Left by gate 46 (`sources-delete`, 2026-12-14)
 
 Gate 46 is green and on UAT (dev 850448e9 plus this note): Kitco and LBMA are
