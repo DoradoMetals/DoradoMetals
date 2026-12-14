@@ -467,7 +467,7 @@ export async function cancel(
 }
 
 export const SALE_CANCEL_WORLD = {
-  liveIntentFor: paymentsService.liveIntentFor,
+  reconcileIntentFor: paymentsService.reconcileIntentFor,
   cancelIntent: paymentsService.cancelIntentByRef,
   voidLabel: (shipment_id: string) =>
     shippingOperations.cancelLabel({ shipment_id, carrier_id: undefined }).then(() => undefined),
@@ -483,7 +483,7 @@ export async function cancelSale(
   rules.assertReasonGiven(choices.reason, `cancelling order ${order.order.number}`)
   rules.assertSaleCancellable(order)
 
-  const live = await world.liveIntentFor(order_id)
+  const live = await world.reconcileIntentFor(order_id)
   rules.assertIntentCancellable(order, live?.status)
   if (live && live.status !== 'canceled') await world.cancelIntent(live.id)
 
@@ -491,7 +491,7 @@ export async function cancelSale(
     await ordersRepo.lock(order_id, tx)
     const current = await orderRead.view(order_id, tx)
     rules.assertOrder(current, order_id)
-    rules.assertSaleCancellable(current)
+    rules.assertSaleCancellable(current, live !== null)
     await sweeps.cancelPendingSale(order_id, tx)
     await actionReasons.create({ order_id, action: 'cancel', reason: choices.reason as string }, tx)
   })

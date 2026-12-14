@@ -1,24 +1,14 @@
 import {
-  orders as ordersRepo,
   paymentDetails as details,
   paymentMethods as methods,
   paymentIntents as intents,
   emails,
 } from '#db'
 import * as stripe from '#providers/stripe/stripe.ts'
-import {
-  assertWebhookMatched,
-  instrumentValues,
-  methodTypeFor,
-  settlementCovers,
-  toDollars,
-} from '#transactions/rules.ts'
-import { findIntentByRef, updateFromProvider } from '#transactions/service.ts'
+import { assertWebhookMatched, instrumentValues, methodTypeFor } from '#transactions/rules.ts'
+import { findIntentByRef, storeLiveIntent } from '#transactions/service.ts'
 import * as emailService from '#documents/emails/service.ts'
-import * as credit from '#transactions/credit/service.ts'
-import * as rails from '#transactions/rails/service.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
-import { reportError } from '#shared/observability/report.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import type {
   StripeIntentLike,
@@ -35,7 +25,7 @@ export const LIVE: Instruments & {
   retrieveIntent: stripe.retrieveIntent,
 }
 
-const PLACED = ['purchase_order_created'] as const
+const PLACED = ['sales_order_created'] as const
 
 // The event says an intent changed. The state stored is the one Stripe holds when the
 // event is read, so a late or repeated event writes the same state as the newest one.
@@ -44,49 +34,17 @@ export async function applyIntentEvent(
   payment_method_ref?: unknown,
   world: typeof LIVE = LIVE
 ): Promise<void> {
-  const paymentIntent = await world.retrieveIntent(event.id)
-  const prior = await findIntentByRef(paymentIntent.id)
-  assertWebhookMatched(
-    paymentIntent.id,
-    await withTransaction((tx) => updateFromProvider(paymentIntent, tx))
-  )
+  const prior = await findIntentByRef(event.id)
+  assertWebhookMatched(event.id, prior)
 
-  const order_id = prior?.direction === 'sale' ? prior.order_id : null
-  if (paymentIntent.status === 'succeeded' && order_id) {
-    const order = await ordersRepo.getOne(order_id)
-    const owed = order?.totals?.post_charges_amount
-    if (settlementCovers(toDollars(paymentIntent.amount_received), owed)) {
-      await withTransaction(async (tx) => {
-        await rails.settleCardCharge(order_id, paymentIntent.id, tx)
-        await credit.settleReservation(order_id, tx)
-      })
-      if (order?.cancelled_at) {
-        reportError({
-          at: 'stripe.webhook',
-          message:
-            `stripe settled ${toDollars(paymentIntent.amount_received)} against a cancelled ` +
-            `order - no order placed email was sent and the payment is refundable`,
-          extra: { order_id, provider_ref: paymentIntent.id },
-        })
-      } else if (!(await emails.hasSent(order_id, PLACED))) {
-        await world.confirm(order_id)
-      }
-    } else {
-      reportError({
-        at: 'stripe.webhook',
-        message:
-          `stripe settled ${toDollars(paymentIntent.amount_received)} against an order ` +
-          `owed ${owed} - the order was NOT advanced`,
-        extra: { order_id, provider_ref: paymentIntent.id },
-      })
-    }
-  }
+  const due = await storeLiveIntent(await world.retrieveIntent(event.id), prior.order_id)
+  if (due && !(await emails.hasSent(due, PLACED))) await world.confirm(due)
 
   if (typeof payment_method_ref !== 'string') return
   await recordInstrument(
     await world.retrieve(payment_method_ref),
-    prior?.user_id ?? null,
-    prior?.intent_id ?? null
+    prior.user_id ?? null,
+    prior.intent_id ?? null
   )
 }
 

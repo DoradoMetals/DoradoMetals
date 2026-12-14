@@ -169,7 +169,7 @@ test('a webhook for an intent with no row writes nothing, and says so', async ()
   )
 })
 
-test('the service refuses a webhook that matches no intent, so Stripe retries', async () => {
+test('the service refuses a webhook that matches no intent without reading Stripe, so Stripe retries', async () => {
   await inPinnedTransaction(
     async () => {
       const event = {
@@ -178,8 +178,19 @@ test('the service refuses a webhook that matches no intent, so Stripe retries', 
         amount: 11480,
         amount_received: 11480,
       }
+      const asked: string[] = []
       await assert.rejects(
-        () => webhook.applyIntentEvent(event, undefined, worldReading(event)),
+        () =>
+          webhook.applyIntentEvent(
+            event,
+            undefined,
+            worldReading(event, {
+              retrieveIntent: async (ref: string) => {
+                asked.push(ref)
+                return event
+              },
+            })
+          ),
         (err: unknown) => {
           const e = err as { statusCode?: number; kind?: string; message?: string; code?: string }
           assert.equal(e.statusCode, undefined, 'a fault must not carry a deliberate status')
@@ -188,6 +199,47 @@ test('the service refuses a webhook that matches no intent, so Stripe retries', 
           return true
         }
       )
+      assert.deepEqual(asked, [], 'Stripe was read for an intent the API holds no row for')
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS] }
+  )
+})
+
+test('an event refused for want of a row reads Stripe and stores its state when it is sent again after the row exists', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const id = `pi_test_late_row_${Date.now()}`
+      const event = { id, status: 'processing', amount: 5178, amount_received: 0 }
+      const asked: string[] = []
+      const world = worldReading(event, {
+        retrieveIntent: async (ref: string) => {
+          asked.push(ref)
+          return event
+        },
+      })
+
+      await assert.rejects(
+        () => webhook.applyIntentEvent(event, undefined, world),
+        /no payment intent row/
+      )
+      assert.deepEqual(asked, [], 'Stripe was read before the row existed')
+
+      const { rows } = await query<{ id: string }>(
+        `INSERT INTO payments.intents (type, status, amount_expected)
+         VALUES ('order', 'requires_payment_method', 51.78) RETURNING id`,
+        [],
+        c
+      )
+      await query(
+        `INSERT INTO payments.attempts (id, intent_id, provider, provider_ref, amount, status)
+         VALUES ($1, $1, 'stripe', $2, 51.78, 'requires_payment_method')`,
+        [rows[0]!.id, id],
+        c
+      )
+      await webhook.applyIntentEvent(event, undefined, world)
+
+      assert.deepEqual(asked, [id], 'Stripe was not read once the row existed')
+      assert.equal((await query(READ, [id], c)).rows[0].status, 'processing')
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS] }
   )
@@ -353,6 +405,33 @@ test('an event that says succeeded settles nothing and sends no confirmation whi
       assert.equal((await orderRead.view(order.id, c))!.payment.received, 0)
       assert.equal(await chargeStateOf(c, order.id), 'Due', 'the order settled')
       assert.equal(sends, 0, 'the confirmation ran for a payment that is processing')
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS] }
+  )
+})
+
+test('an event that settled less than the order owes is stored, reported once, and settles nothing', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const id = `pi_test_short_${Date.now()}`
+      const { buyer, order } = await seedOwedSale(c, id, 1000)
+      await credit.reserve(buyer.id, 5, order.id, c)
+
+      const live = { id, status: 'succeeded', amount: 10000, amount_received: 4200 }
+      let sends = 0
+      reported.length = 0
+      await webhook.applyIntentEvent(
+        live,
+        undefined,
+        worldReading(live, { confirm: async () => void (sends += 1) })
+      )
+
+      assert.equal((await query(READ, [id], c)).rows[0].status, 'succeeded')
+      assert.equal(reported.length, 1, 'the short payment was not reported exactly once')
+      assert.equal(reported[0]?.extra?.order_id, order.id, 'the report does not name the order')
+      assert.equal(await chargeStateOf(c, order.id), 'Due', 'the order settled')
+      assert.equal(await ledgerTypeOf(c, order.id), 'Reserve', 'the credit reserve was resolved')
+      assert.equal(sends, 0, 'the order placed email was confirmed for a short payment')
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.ADDRESSES, LOCKS.USERS] }
   )

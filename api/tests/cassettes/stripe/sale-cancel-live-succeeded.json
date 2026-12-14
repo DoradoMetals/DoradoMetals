@@ -1,0 +1,35 @@
+[
+  {
+    "scope": "https://api.stripe.com:443",
+    "method": "GET",
+    "path": "/v1/payment_intents/pi_cassette_sale_cancel_succeeded",
+    "body": "",
+    "status": 200,
+    "response": {
+      "id": "pi_cassette_sale_cancel_succeeded",
+      "object": "payment_intent",
+      "amount": 4200,
+      "amount_capturable": 0,
+      "amount_received": 4200,
+      "canceled_at": null,
+      "cancellation_reason": null,
+      "capture_method": "automatic",
+      "client_secret": "pi_cassette_sale_cancel_succeeded_secret_SCRUBBED_SECRET",
+      "confirmation_method": "automatic",
+      "created": 1788447124,
+      "currency": "usd",
+      "customer": "cus_SCRUBBED",
+      "livemode": false,
+      "metadata": {
+        "session_id": "cassette-session",
+        "type": "customer",
+        "user_id": "cassette-user"
+      },
+      "payment_method": null,
+      "status": "succeeded"
+    },
+    "rawHeaders": {
+      "content-type": "application/json"
+    }
+  }
+]

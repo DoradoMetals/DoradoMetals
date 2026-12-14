@@ -1,12 +1,14 @@
 import withTransaction from '#shared/db/withTransaction.ts'
 import * as stripe from '#providers/stripe/stripe.ts'
 import {
+  orders as ordersRepo,
   paymentIntents as intents,
   paymentAttempts as attempts,
   paymentSettlements as settlements,
   paymentCustomers as customers,
 } from '#db'
 import * as credit from '#transactions/credit/service.ts'
+import * as rails from '#transactions/rails/service.ts'
 import * as checkoutService from '#checkout/service.ts'
 import * as pricing from '#pricing/index.ts'
 import {
@@ -19,8 +21,11 @@ import {
   assertBillingIdentity,
   assertIntentSubject,
   assertPriceableBalance,
+  assertWebhookMatched,
   idempotencyKeyFor,
+  settlementCovers,
 } from '#transactions/rules.ts'
+import { reportError } from '#shared/observability/report.ts'
 
 import type { StripeIntentLike } from '#providers/stripe/stripe.ts'
 import type {
@@ -143,7 +148,8 @@ export async function updateFromProvider(
   await intents.lockOrder(intent_id, tx)
 
   const { status, amount_received } = paymentIntent
-  const amount_expected = toDollars(paymentIntent.amount)
+  // An object with no amount leaves the stored amounts.
+  const amount_expected = paymentIntent.amount == null ? undefined : toDollars(paymentIntent.amount)
 
   const matched = await intents.update(
     intent_id,
@@ -230,7 +236,51 @@ export async function cancelIntentByRef(provider_ref: string): Promise<void> {
   await withTransaction((tx) => updateFromProvider(canceled, tx))
 }
 
-export async function liveIntentFor(order_id: string): Promise<StripeIntentLike | null> {
+// Resolves to the order whose placed email is due.
+export async function storeLiveIntent(
+  live: StripeIntentLike,
+  order_id: string | null
+): Promise<string | null> {
+  assertWebhookMatched(live.id, await withTransaction((tx) => updateFromProvider(live, tx)))
+  if (live.status !== 'succeeded' || !order_id) return null
+
+  const order = await ordersRepo.getOne(order_id)
+  if (order?.direction !== 'sale') return null
+  const received = toDollars(live.amount_received)
+  const owed = order.totals?.post_charges_amount
+  if (!settlementCovers(received, owed)) {
+    reportError({
+      at: 'stripe.settlement',
+      message:
+        `stripe settled ${received} against an order owed ${owed} - the order was NOT ` +
+        `advanced`,
+      extra: { order_id, provider_ref: live.id },
+    })
+    return null
+  }
+
+  await withTransaction(async (tx) => {
+    await rails.settleCardCharge(order_id, live.id, tx)
+    await credit.settleReservation(order_id, tx)
+  })
+  if (order.cancelled_at) {
+    reportError({
+      at: 'stripe.settlement',
+      message:
+        `stripe settled ${received} against a cancelled order - no order placed email was ` +
+        `sent and the payment is refundable`,
+      extra: { order_id, provider_ref: live.id },
+    })
+    return null
+  }
+  return order_id
+}
+
+// Reads Stripe: never inside a transaction. Sends no email.
+export async function reconcileIntentFor(order_id: string): Promise<StripeIntentLike | null> {
   const provider_ref = (await intents.findForOrder(order_id))?.attempt?.provider_ref
-  return provider_ref ? await stripe.retrieveIntent(provider_ref) : null
+  if (!provider_ref) return null
+  const live = await stripe.retrieveIntent(provider_ref)
+  await storeLiveIntent(live, order_id)
+  return live
 }

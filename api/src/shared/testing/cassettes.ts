@@ -223,10 +223,18 @@ function applyMatchers(def: RecordedDefinition): void {
 }
 
 export const SYNTHETIC = new Set([
+  'stripe/cancel-intent-already-canceled.json',
+  'stripe/cancel-intent-returns-amount.json',
   'stripe/cancel-intent-transient-error.json',
   'stripe/live-intent-event.json',
   'stripe/live-intent-none.json',
   'stripe/live-intent-read.json',
+  'stripe/sale-cancel-already-canceled.json',
+  'stripe/sale-cancel-live-canceled.json',
+  'stripe/sale-cancel-live-processing.json',
+  'stripe/sale-cancel-live-succeeded.json',
+  'stripe/sale-cancel-open.json',
+  'stripe/sale-cancel-requires-capture.json',
   'stripe/self-heal-stale-intent.json',
 ])
 

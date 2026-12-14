@@ -240,7 +240,7 @@ test('the confirmation is NOT re-sent when one is already recorded as sent', asy
       await anIntent(c, pi, order, 500)
       await query(
         `INSERT INTO media.emails (kind, status, to_address, subject, order_id, user_id)
-       VALUES ('purchase_order_created', 'sent', $2, 'Your Order Has Been Placed!', $1, $3)`,
+       VALUES ('sales_order_created', 'sent', $2, 'Your Order Has Been Placed!', $1, $3)`,
         [order, 'someone@dorado.test', user.id],
         c
       )
@@ -257,6 +257,45 @@ test('the confirmation is NOT re-sent when one is already recorded as sent', asy
         })
       )
       assert.equal(sends, 0, 'the customer was told twice')
+    },
+    { actor: TEST_ACTOR.id, lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS, LOCKS.ADDRESSES, LOCKS.USERS] }
+  )
+})
+
+test('a succeeded event for a sale confirms it once, and not when its order placed email is recorded as sales_order_created', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const user = await aUser(c)
+      const mailed = await aSale(c, user.id, 500)
+      const unmailed = await aSale(c, user.id, 500)
+      const mailedRef = `pi_mail_recorded_${Date.now()}`
+      const unmailedRef = `pi_mail_none_${Date.now()}`
+      await anIntent(c, mailedRef, mailed, 500, 'succeeded')
+      await anIntent(c, unmailedRef, unmailed, 500, 'succeeded')
+      await query(
+        `INSERT INTO media.emails (kind, status, to_address, subject, order_id, user_id)
+         VALUES ('sales_order_created', 'sent', $2, 'Your Order Has Been Placed!', $1, $3)`,
+        [mailed, 'someone@dorado.test', user.id],
+        c
+      )
+
+      const confirmed: string[] = []
+      for (const id of [mailedRef, unmailedRef]) {
+        const event = { id, status: 'succeeded', amount: 50000, amount_received: 50000 }
+        await webhook.applyIntentEvent(
+          event,
+          undefined,
+          worldReading(event, {
+            confirm: async (order_id: string) => void confirmed.push(order_id),
+          })
+        )
+      }
+
+      assert.deepEqual(
+        confirmed,
+        [unmailed],
+        'a sale with a recorded order placed email was confirmed again, or one with none was not'
+      )
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS, LOCKS.ADDRESSES, LOCKS.USERS] }
   )
