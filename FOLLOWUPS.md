@@ -287,6 +287,31 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 51 (`toz-labels`, 2026-12-14)
+
+`toz-labels` is merged for gate 51 (merge 0190a65d): a troy ounce reads
+"toz" on the Rate Sheet, the quote documents, the refiner screens and
+every order screen that printed the stored unit. Text only: no migration,
+no contract change. A green gate 51 puts it on GitHub `dev`; the morning
+brief says whether it did.
+
+- **Read first:** items 167-169 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief.
+- **One function gives the symbol of a weight unit on an order screen:**
+  `unitSymbol` in `frontend/app/admin/orders/_lib/format.ts`. A new order
+  screen calls it, or `formatWeight`, and never prints the stored unit.
+- **The stored unit and the band key do not change** ("t oz", `5-inf-oz`).
+  Only printed text changed.
+- **Not in the lane, each for its own lane:** the Quote Table (Media frame
+  292:2136), the order-received email text, the leads screens ("troy oz"
+  in `leads/_lib/format.ts`, which moves with the People port), and the
+  places listed in item 168.
+- Active lane: `ci-hardening` (sixth round, with its review; it merges
+  before `dev` goes to `master`). Next lanes, each with a written spec on
+  the work machine: `payout-method`, `payout-doors`, `stripe-truth`,
+  `auth-stepup`, `shell-chrome`, `identity-canon`, `order-reference`; then
+  the People port, batch 1.
+
 ### Left by gate 50 (`roles-2`, 2026-12-14)
 
 Gate 50 is green and on GitHub `dev` (179bdd15): owner and employee roles,

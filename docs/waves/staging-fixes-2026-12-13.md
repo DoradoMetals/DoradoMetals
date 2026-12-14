@@ -1278,6 +1278,49 @@ he can veto; none is a ruling until he reads it.
      rules; a fifth round is written in the lane's spec and is in work.
 
 
+167. **`toz-labels` is built, reviewed twice and merged** (ruling 173 in
+     the places that still printed "oz" or the stored unit "t oz"). Spec:
+     `docs/waves/toz-labels.md`, rules 1 to 9. Decisions made for Jacob,
+     each one his to veto:
+     - **In:** the Rate Sheet heads and band labels, the ounce figures and
+       "per toz" on the documents, the refiner screens, and every order
+       screen that printed the stored unit beside a figure (rule 9: one
+       function, `unitSymbol`, in `frontend/app/admin/orders/_lib/format.ts`).
+     - **Out, each for its own lane:** the Quote Table (Media frame
+       292:2136), the order-received email text, the leads screens
+       (`leads/_lib/format.ts` prints "troy oz"; it moves with the People
+       port), and every Figma change.
+     - **Digits stay as each formatter prints them:** "10.0 toz" on a
+       document, "10 toz" on a screen.
+     - **"ozt" is not scanned:** it stands only in product names.
+     - **The value a field or a select sends does not change** ("t oz"),
+       and neither does a band key (`5-inf-oz`).
+     The first review asked for one more test (a band in `dwt` or `lb`
+     prints as before) and a wider text scan; the fix pass changed tests
+     only; the second review approved. Text only: no migration, no
+     contract change.
+168. **Seen by the `toz-labels` reviews, for a later lane (not changed):**
+     `ReviewStep.tsx` builds "/ toz" by hand; `formatOz`
+     (`createOrderView.ts`) and `formatFineOz` (`_lib/format.ts`) are two
+     more troy-ounce formatters beside `formatToz`; `RefinerConfirm` and
+     `RefinerHeader` say "Lock ounces"; `lockConfirm` in
+     `refining/rules.ts` prints troy-ounce figures with no unit and has no
+     caller outside tests; `labelOf` in `pricing/rates/rules.ts` depends on
+     the string "oz" that `prettyUnit` returns; the document scan's
+     patterns exist in two copies (API helper and a frontend test).
+169. **`ci-hardening`, rounds 5 and 6.** The fifth review asked for more
+     cases and more rules for the workflow lint's reader. Decision for round 6 (Jacob can veto): the reader stops
+     listing the forms it refuses one at a time and says what it accepts.
+     A key is a plain name; indentation is spaces; `---` stands only as
+     the first line; an expression is read to its closing braces and
+     stays on one line in a block body; an input name is compared without
+     case; the source URL of the refresh takes printable ASCII only. All
+     else is `plain-yaml`. Spec: `docs/waves/ci-hardening.md`, "Rules
+     added in the sixth round" (1 to 11). I wrote rule 11 wrongly at
+     first (as a new reading); the test agent showed the reader already
+     refused that form, and the rule now says so. The lane is with its
+     sixth review; it merges after an approval.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
