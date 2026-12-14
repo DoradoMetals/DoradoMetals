@@ -1203,6 +1203,32 @@ he can veto; none is a ruling until he reads it.
      taken out again (mine: a provider's time must not turn into a 400); the
      session read takes the ban from the database with the expression the
      owner count uses; two more cases. Tests first; a seventh review follows.
+164. **`roles-2` round seven is built; `ci-hardening` gets a fourth round** (06:55).
+     `roles-2`: the seventh round's tests were written first (44 red, each on
+     a status, a body, a row or the cookie value) and the build makes them
+     pass; the whole API suite is green (449 files, 3,673 tests), typecheck
+     and 17 lints are 0, no migration. The read-back cookie is the
+     destination plus the server's HMAC; one helper under `shared/db/` asks
+     the database to read a ban's expiry text before the transaction opens;
+     `freshness.sql` returns one flag, `ban_in_force`, and the session read
+     has no clock. The lane adds one named error, `BadRequest` (400). One
+     new test file was removed by the orchestrator, for Jacob's veto: it
+     held the answer 500 for a pickup with an unreadable start time; a test
+     must not hold a 500 for a bad input, and the contract's own refusal is
+     work for a later lane. The database now judges a ban in its session
+     zone; staging, dev and production are UTC (production read as one
+     labelled count), and the local test cluster is not, which one older
+     test showed. A seventh review, scoped to the round, is in work.
+     `ci-hardening`: the third review tried 137 changes to the code (107
+     failed a case); the real workflow files and every exit path of the
+     refresh script passed. It asked for cases for eight sentences of the
+     third round's rules, so a fourth round is written in the lane's spec:
+     the clone `pg_dump`'s standard error is kept; `--from-env` and `--from`
+     take a Postgres URL only; a job and a step are block mappings (this
+     replaces the earlier decision that one-line flow mappings stay allowed;
+     `with: { a: b }` and `branches: [dev]` stay allowed); the job that
+     makes the dump saves no cache; each of the eight sentences gets a case.
+     Tests first, then the build, then a fourth review.
 
 ## Parked
 
