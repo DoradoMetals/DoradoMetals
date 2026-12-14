@@ -296,7 +296,13 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
 37. **Library Entity Header: the action row gets a show/hide property.**
     "Yes def need that one." One named Library edit by a worker; Jacob
     publishes; the override on the Pricing spot screen is then replaced by
-    the property, and the code header follows.
+    the property, and the code header follows. **Done in the file,
+    2026-12-13, unpublished:** `Show action row` (true by default) hides
+    the desktop row that holds Assigned to and the buttons (`Assign and
+    buttons` 1134:583). `Show buttons` was there already and is unchanged.
+    No placed instance changes its look. After the publish, a Pricing pass
+    sets `Show action row=false` on 306:3516 and removes the direct
+    override.
 
 ## Found while building, 2026-12-13
 
