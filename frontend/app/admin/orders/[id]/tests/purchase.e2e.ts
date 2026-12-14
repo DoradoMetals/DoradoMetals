@@ -21,7 +21,7 @@ import {
 
 test.use({ storageState: statePath('admin') })
 
-const MAIN = ['shipment', 'spots', 'lots', 'lot-photos', 'charges', 'payment', 'activity']
+const MAIN = ['shipment', 'spots', 'lots', 'charges', 'payment', 'activity']
 const ASIDE = ['totals', 'profit', 'documents', 'chat', 'notes']
 
 async function settleUnlocked(page: Page, id: string): Promise<OrderView> {

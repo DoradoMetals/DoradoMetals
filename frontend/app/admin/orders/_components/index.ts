@@ -36,4 +36,3 @@ export {
 } from './OrderActionButtons'
 export { OrderDocuments } from './OrderDocuments'
 export { OrderChat } from './OrderChat'
-export { OrderPhotos, type OrderPhotosProps } from './OrderPhotos'

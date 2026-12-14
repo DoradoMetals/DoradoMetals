@@ -47,7 +47,6 @@ describe('OrderScreen composition', () => {
       'fulfillment',
       'spots',
       'lots',
-      'lot-photos',
       'charges',
       'payment',
       'activity',
@@ -79,6 +78,30 @@ describe('OrderScreen composition', () => {
     ])
     expect(cardsIn('order-aside')).toEqual(['totals', 'documents', 'chat', 'notes'])
   })
+
+  // Item 52: the Lot screen shows a lot's photos. The order screen has no
+  // card for them and never asks for them.
+  test.each([
+    ['a purchase', 'purchase', true],
+    ['a purchase at 390', 'purchase', false],
+    ['a sale', 'sale', true],
+    ['a sale at 390', 'sale', false],
+  ] as const)(
+    '%s draws no lot photos card and requests no lot photo',
+    async (_name, direction, wide) => {
+      desktop(wide)
+      const calls = stubOrder(orderView(direction))
+      wrap()
+      await screen.findByTestId('order-main')
+      await waitFor(() =>
+        expect(calls.some((c) => c.url.pathname.endsWith('/activity'))).toBe(true)
+      )
+      expect(screen.queryByTestId('order-card-lot-photos')).toBeNull()
+      expect(screen.queryByText(/lot photos/i)).toBeNull()
+      expect(screen.queryByRole('button', { name: /lot photos/i })).toBeNull()
+      expect(calls.filter((c) => /^\/lots\/[^/]+\/images/.test(c.url.pathname))).toEqual([])
+    }
+  )
 
   test('an open purity dispute sits under the lots', async () => {
     const view = orderView('purchase')

@@ -1,11 +1,6 @@
 import { formatClock, formatStamp, stampParts } from '@/shared/utils/formatStamp'
 import type { SpotCandleSpan, SpotSparklinePoint } from '@dorado/contracts'
 
-const wholeMoney = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
 const signedMoney = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -44,7 +39,29 @@ const slotLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 })
 
-export const formatAxisMoney = (value: number): string => wholeMoney.format(value)
+const axisMoneyAt = (digits: number) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+const centsMoney = axisMoneyAt(2)
+
+// TanStack asks for at most 7 y ticks, so these fraction digits never give two gridlines
+// the same label. A span of 0 (a flat line, one close, none) gets cents: the chart widens it.
+const AXIS_MONEY = [
+  { span: 5, money: axisMoneyAt(0) },
+  { span: 0.05, money: centsMoney },
+  { span: 0.005, money: axisMoneyAt(3) },
+  { span: Number.MIN_VALUE, money: axisMoneyAt(4) },
+]
+
+export function axisMoney(closes: readonly number[]): (value: number) => string {
+  const span = Math.max(...closes) - Math.min(...closes)
+  const money = AXIS_MONEY.find((step) => span >= step.span)?.money ?? centsMoney
+  return (value) => money.format(value)
+}
 
 export const formatChange = (
   dollars: number | null | undefined,

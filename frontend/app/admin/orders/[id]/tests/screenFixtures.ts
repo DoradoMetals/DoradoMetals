@@ -105,8 +105,6 @@ export function stubOrder(view: OrderView, extra: Routes = {}, fresh = true) {
     'GET /employees': [],
     'GET /sms': [],
     [`GET /customers/${CUSTOMER_ID}/timeline`]: [],
-    [`GET /lots/${scrapLot.lot_id}/images`]: [],
-    [`GET /lots/${bullionLot.lot_id}/images`]: [],
     ...extra,
   })
 }

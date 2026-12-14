@@ -56,6 +56,26 @@ const theme: Partial<ChartTheme> = {
 
 const smooth = d3Curve(curveMonotoneX)
 
+// The area fill baseline over data with an extent: far below it, so the y scale
+// clamps it to the bottom of its rounded domain, which is the lowest gridline.
+const AREA_BASELINE = Number.MIN_SAFE_INTEGER
+
+// The y extent of the finite plotted values, widened as TanStack widens a flat
+// series, so the scale can be built here with its baseline clamped.
+function yExtentOf(all: number[]): [number, number] | undefined {
+  const values = all.filter(Number.isFinite)
+  if (!values.length) return undefined
+  let min = Math.min(...values)
+  let max = Math.max(...values)
+  if (min === max) {
+    if (min === 0) return [0, 1]
+    const offset = Math.abs(min) * 0.05
+    min -= offset
+    max += offset
+  }
+  return [min, max]
+}
+
 export type ChartDomain = {
   x: number[]
   min: number
@@ -129,7 +149,8 @@ export function axisScales(
   yFormat?: (value: number) => string,
   domain?: ChartDomain,
   labels: string[] = [],
-  width?: number
+  width?: number,
+  yExtent?: [number, number]
 ) {
   // Category x is the label index; a domain x formats through the domain.
   const xFormat = domain ? domain.format : xLabel(labels)
@@ -145,7 +166,8 @@ export function axisScales(
     },
   }
   const y = {
-    scale: scaleLinear,
+    scale: yExtent ? scaleLinear().domain(yExtent).clamp(true) : scaleLinear,
+    nice: true,
     grid: { stroke: C.border, strokeOpacity: 1 },
     axis: yAxis
       ? {
@@ -367,7 +389,7 @@ const fill = { height: '100%' } as const
 
 function lineMarks(
   rows: Row[],
-  { area, points, floor }: { area: boolean; points: boolean; floor: number }
+  { area, points, baseline }: { area: boolean; points: boolean; baseline: number }
 ) {
   const slot = rows[0]?.slot ?? 0
   const color = seriesColor(slot)
@@ -402,7 +424,7 @@ function lineMarks(
           areaY(rows, {
             id: `area-${slot}`,
             x: 'x',
-            y1: floor,
+            y1: baseline,
             y2: 'y',
             z: 'series',
             fill: C.primary,
@@ -437,13 +459,16 @@ function LineSeriesChart({
   const definition = React.useMemo(() => {
     const rows = seriesRows(series, domain)
     const values = rows.flat().map((r) => r.y)
-    const floor = values.length ? Math.min(...values) : 0
-    const marks = rows.flatMap((r) => lineMarks(r, { area, points, floor }))
+    const extent = yExtentOf(values)
+    // With no finite value there is no extent to clamp to: the baseline would
+    // join the inferred domain, so it is zero instead.
+    const baseline = extent ? AREA_BASELINE : 0
+    const marks = rows.flatMap((r) => lineMarks(r, { area, points, baseline }))
     return defineChart({
       // Responsive: the x tick values follow the rendered width.
       chart: ({ width }) => ({
         marks,
-        scales: axisScales(yAxis, yFormat, domain, labels, width),
+        scales: axisScales(yAxis, yFormat, domain, labels, width, extent),
         theme,
       }),
       // A titled tooltip reads every series at the hovered x (index mode).

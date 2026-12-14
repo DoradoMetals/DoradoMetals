@@ -2,7 +2,7 @@ import { CHART_RANGES, LineChart, type ChartDomain } from '@dorado/components'
 import type { SpotCandleRange, SpotCandleSpan } from '@dorado/contracts'
 
 import { formatMoney } from '../../../_lib'
-import { disabledRanges, formatAxisMoney, formatChartStamp } from '../../_lib'
+import { axisMoney, disabledRanges, formatChartStamp } from '../../_lib'
 import { RANGE_TITLES } from '../_lib'
 
 export type HistoryChartProps = {
@@ -32,7 +32,7 @@ export function HistoryChart({
       domain={domain}
       series={[{ label: `${metalId} bid`, data: closes }]}
       yAxis
-      yFormat={formatAxisMoney}
+      yFormat={axisMoney(closes)}
       tooltipTitle={(x) => formatChartStamp(x)}
       tooltipValue={formatMoney}
       range={range}
