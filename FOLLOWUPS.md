@@ -286,6 +286,31 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 46 (`sources-delete`, 2026-12-14)
+
+Gate 46 is green and on UAT (dev 850448e9 plus this note): Kitco and LBMA are
+deleted, migration 310 removes the two Kitco event rows on staging (item 87),
+genesis is 002-310.
+
+- **Read first:** items 110-120 in `docs/waves/staging-fixes-2026-12-13.md`
+  and the morning brief. Nine audits ran in the night. Their reports are on
+  the work machine, `/home/jtj60/dorado-lanes/tools/audits-2026-12-14/`, and
+  NOT in this repository, because the GitHub repository is public (item
+  116). Jacob decides its visibility.
+- **After `auth-surface` deploys, staging sign-in needs `READBACK_KEY`** on
+  the staging API (item 118). Jacob sets it.
+- Active lanes: `disabled-cursor` (review round 1 fixes, item 113) and
+  `auth-surface`. `roles-2` is rebased on 310 and waits for a lane slot with
+  three decisions made for Jacob (item 110); its merge runs migrations
+  311-313 on dev, `dump:schema`, genesis 002-313, `pnpm seed`, then a gate.
+- Queued lanes: `payout-method`, `ci-hardening` (item 117), `round-6`
+  (`docs/waves/round-6.md`), `audit-scripts` (item 112), then the confirmed
+  bug findings by money risk.
+- GitHub `check` is red on every push since 2026-10-16 (item 116); the
+  local gate is what gates. `ci-hardening` finds the cause.
+- Figma: Pricing pass 14b is done (items 102-105); the Library pass 14c
+  (Breadcrumb `Show crumb 2`, Table grid) runs; the publish is Jacob's.
+
 ### Left by gate 45 (`chart-axis`, 2026-12-13)
 
 Gate 45 is green and on UAT (dev b67c8468 plus docs): a line chart's y axis

@@ -705,6 +705,91 @@ The loss audit after the pass is clean. The record is in
      columns. `audit:payments`: the known 7 settled Stripe payments not
      recorded as succeeded.
 
+## The night of 2026-12-14: audits, decisions made for Jacob, and what waits
+
+Jacob was asleep; his words were "just keep iterating ... You don't
+nessecarily have to wait on me" and "If you see stuff that needs to be fixed,
+go for it. Bugs too". Every decision here that is not his own is a statement
+he can veto; none is a ruling until he reads it.
+
+110. **`roles-2`: three decisions made for Jacob (veto by saying so).**
+     D1: the two summary reads (`GET /api/leads/summary`,
+     `GET /api/orders/summary`) are `requireEmployee` and are scoped by the
+     viewer exactly as the lists are. D2: an employee may send
+     `assigned_to_id` equal to their own id on an order create; any other id
+     from a non-owner is refused as today; reassigning stays owner-only; an
+     order an employee creates is never left unassigned. ASK 2: the fake
+     Plaid completion endpoint stays owner-only.
+111. **Migration 311's guard passes on staging.** Read-only census
+     (`tools/roles-2-census.txt`): staging holds roles `admin` (2) and `user`
+     (73), dev `admin` (3) and `user` (75). No row sits outside the five
+     roles, so 311 does not raise on the pre-deploy migrate.
+112. **`scrap.bid_premium`, `products.stock`, `products.quantity`: nothing is
+     lost.** Production, read-only, counts only
+     (`tools/dataverify-2026-12-14/bid_premium_prod_counts.txt`): 90 scrap
+     lines sit on orders and all 90 carry an item premium, so no priced line
+     depends on `bid_premium`; 51 of them differ from it, which is the line
+     premium being the truth. 25 scrap rows are on no order. One product has
+     stock other than zero; `quantity` is zero on all 95. Recommendation,
+     taken unless vetoed: the three columns get `DELIBERATE` entries in
+     `feature-map.ts` naming migration 131 and this measurement, and
+     `audit:coverage` exits non-zero on an undeclared gap (it exits 0 always
+     today, `audit-coverage.mjs:200`). Lane `audit-scripts`, queued.
+113. **`disabled-cursor`: review round 1 is "approve with fixes".** One
+     blocker (a click on a class-disabled surface reaches a clickable parent:
+     Chip, Upload, SliderField, Slider, Table row, Input and Autocomplete
+     wrappers, TabsNav) and eight smaller items; the list is in the lane's
+     spec, the evidence in `tools/disabled-cursor-review-findings.md`. The
+     fix round runs tests first.
+114. **Gate 46 is green: `sources-delete` is on staging.** Kitco and LBMA are
+     gone; migration 310 deletes the two Kitco event rows on staging (item
+     87). Genesis is 002-310.
+115. **Nine audits ran; their reports are NOT in the repository.** Four
+     security (sign-in and sessions; guards and ownership; injection and
+     parsers; secrets, CI and deploy), four bug hunts (orders and money;
+     pricing and inventory; accounts, crm and shared; frontend) and one data
+     verification, all read-only. Each finding is a claim until its verifier
+     confirms it. The reports are on the work machine at
+     `/home/jtj60/dorado-lanes/tools/audits-2026-12-14/` (README first) and
+     in the morning brief; item 116 says why they are not here.
+116. **The GitHub repository is public.** `DoradoMetals/DoradoMetals` reads
+     `"visibility": "public"` on the GitHub API with no credential
+     (`tools/dataverify-2026-12-14/github-public-checks.txt`). Every push
+     publishes the source, the docs, FOLLOWUPS and every Actions log.
+     Whether that is intended is Jacob's. **Rule until he says (veto by
+     saying so):** no audit report, finding detail or reproduction goes into
+     a commit; a security lane's spec and commit messages say what the code
+     does after the change. Two facts from the same read: only `check` is a
+     registered workflow, so `refresh-staging` and `deploy-staging` have
+     never run (they are not on `master`); they start on the day `dev`
+     merges, and lane `ci-hardening` is merged before that day. `check` has
+     failed on every push since at least 2026-10-16, at the step
+     "api - lints and audits", while the local gate is green.
+117. **Security lanes, in this order:** `auth-surface` (the sign-in
+     surface; spec `docs/waves/auth-surface.md`), `payout-method` (how a
+     bank link finds its payout method), `ci-hardening` (the three
+     workflows, the image, the production-only environment checks). A
+     security lane takes a lane slot before a feature lane; `roles-2` waits.
+118. **One decision made for Jacob on staging sign-in (veto by saying so).**
+     It is in the morning brief and it lands as the `auth-surface` spec with
+     that lane's merge. What it asks of him: after `auth-surface` deploys,
+     sign-in on staging needs `READBACK_KEY` set on the staging API and one
+     link opened once per browser. Local work and e2e are unchanged.
+119. **Waits on Jacob:** the repository's visibility (item 116); where the
+     off-site backup lives; one decision on the copies of `exchange` (in the
+     brief; it needs a write to `exchange`, which no agent does).
+120. **Data verification: no lost row and no lost money.** 81 checks on
+     staging and dev: 53 pass, 21 explained, 7 fail (the report is with the
+     audits, item 115). Counts, keys, money to
+     the cent, weights, status cross-tabs and links reconcile. The fails:
+     one is the decision of item 119; the refiner assay figures of 47 legacy
+     purchase lines reach only `refiners.items`, which nothing reads (D-02,
+     Jacob decides); migration 184 reads six legacy-Cancelled labels as
+     Delivered (D-04); migration 183 gives 34 eCheck payouts the rail ACH and
+     marks one $0 payout Sent (D-05); the nine refining buy orders carry the
+     chain's date (D-06). Dev's `exchange` is a copy of staging's, so dev is
+     not a second proof of the chain.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
