@@ -287,6 +287,13 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 57 (`stripe-truth`, 2026-12-14)
+
+- **`stripe-truth` is merged.** A new reader of a Stripe event reads
+  the object from Stripe before it writes. A sale cancel waits on
+  Stripe: when Stripe does not answer, the cancel fails and the admin
+  tries again. The remaining list is with the lane's reviews.
+
 ### Left by gate 56 (`untrusted-text`, 2026-12-14)
 
 - **`untrusted-text` is merged.** A new reader of text from outside the

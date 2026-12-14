@@ -1452,6 +1452,29 @@ he can veto; none is a ruling until he reads it.
      `'` in the export (a spreadsheet shows it in the cell's formula
      bar, not in the cell). API only; no migration.
 
+175. **`stripe-truth`.** The state Stripe holds decides (spec
+     `docs/waves/stripe-truth.md`). A webhook intent event is a
+     signal: the API reads the intent from Stripe and stores that
+     state; a failed read writes nothing and Stripe sends the event
+     again; a settlement against a cancelled order is reported and
+     sends no order placed email. A sale cancel reads the live
+     intent before its transaction, whatever status the stored row
+     holds: `processing` or `succeeded` refuses with "refund first"
+     (ruling 133); any other status that is not `canceled` is
+     cancelled at Stripe first, and when that call fails the order
+     is not cancelled. `placeSale` makes no `authorize` call on a
+     `processing` intent. Decisions I made, each one Jacob can veto:
+     the cancel asks Stripe whatever the stored status; a failed
+     Stripe cancel leaves the order open (the other choice cancels
+     the order and lets the sweep cancel the payment later); the
+     refusal for a `processing` payment says to wait until it
+     settles or fails (Stripe refunds no processing payment, and
+     ruling 133 does not name that state). When Stripe cancels the
+     intent and the database cancel does not commit, the order is
+     open with a cancelled intent and a second cancel completes it.
+     The side-effect scan also refuses the Stripe intent read and
+     cancel inside a transaction. API only; no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
