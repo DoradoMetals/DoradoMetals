@@ -1430,6 +1430,28 @@ he can veto; none is a ruling until he reads it.
      a conversation key leave the URL (an id, or the body)? API only;
      no migration.
 
+174. **`untrusted-text`.** Three readers of text that a person outside
+     the business wrote (spec `docs/waves/untrusted-text.md`). The PDF
+     text reader decodes at most 32 MB for one stream and 64 MB for
+     one document, counts every decoded byte against the 64 MB, and
+     each scan is one pass. It reads at most 4,096 streams and scans
+     at most 4 MB of text blocks of one document, returns the text it
+     has when a bound ends the read, and gives the event loop a turn
+     after each stream. A wire's counterparty
+     name is compared with the customer's name as plain text, and a
+     name shorter than three characters never ranks a wire
+     `heuristic`. The leads export writes a text cell that starts
+     with `=`, `+`, `-`, `@`, a tab or a carriage return with a `'`
+     in front; a cell that is `+` and digits is unchanged. Decisions
+     I made, each one Jacob can veto: the four bounds (32 MB, 64 MB,
+     4,096 streams, 4 MB of text blocks; a Chrome PDF is read in full
+     up to about 125 dense pages) and that the reader returns what it
+     has at a bound with no message, until a later lane makes the
+     upload answer 422;
+     three characters as the shortest name that can rank a wire; the
+     `'` in the export (a spreadsheet shows it in the cell's formula
+     bar, not in the cell). API only; no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

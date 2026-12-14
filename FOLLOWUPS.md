@@ -287,6 +287,17 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 56 (`untrusted-text`, 2026-12-14)
+
+- **`untrusted-text` is merged.** A new reader of text from outside the
+  business states its bound in its spec and has a test that holds it.
+  The supplier email templates are a later lane. The remaining list
+  is with the lane's reviews.
+
+- **`reader-says-stop` is the next lane on this reader.** The reader
+  says when a bound ended the read, and the settlement parse answers
+  422 for a read that is not whole.
+
 ### Left by gate 55 (`log-safety`, 2026-12-14)
 
 - **`log-safety` is merged.** A new field on a logged error is added to
