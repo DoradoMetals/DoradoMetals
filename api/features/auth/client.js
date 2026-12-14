@@ -83,6 +83,7 @@ export const auth = betterAuth({
   trustedOrigins: [process.env.FRONTEND_URL],
   plugins: [
     magicLink({
+      storeToken: 'hashed',
       sendMagicLink: async ({ email, token }) => {
         const emailUrl = `${process.env.FRONTEND_URL}/verify-login?token=${token}`;
         await sendEmail({
