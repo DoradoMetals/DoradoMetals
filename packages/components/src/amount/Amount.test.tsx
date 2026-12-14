@@ -65,4 +65,39 @@ describe('Amount', () => {
       expect(container.firstElementChild!.className.split(' ')).toContain(token)
     }
   )
+
+  // Spot header review, difference 1 (docs/waves/staging-fixes-2026-12-13.md item 25). The Library
+  // Amount (612:12) draws every Tag with the line height of its text style: Stat-xs 956:6 is 28
+  // (24px x 1.15 = 27.6), Stat-sm 612:6 is 35 (30px x 1.15 = 34.5), Body 24, Small 19.5, Micro 17.4.
+  // NumberFlow draws more: its host line box is --number-flow-char-height (default 1em) plus
+  // 4 x round(--number-flow-mask-height / 2, 1px) of padding (default mask 0.25em). Measured in
+  // headless Chromium on 2026-12-13, today versus the two variables below:
+  //   stat-xs 24px: 36.00 vs 27.59   stat-sm 30px: 46.00 vs 34.50   stat-sm 28px: 44.00 vs 32.20
+  //   body 15px lh 1.6: 23.00 vs 24.00   small 13px lh 1.5: 21.00 vs 19.50   micro 12px lh 1.45: 20.00 vs 17.41
+  // The mask is the soft fade at the top and bottom of a rolling digit; with a mask height of 0 the
+  // padding is 0 and the char height IS the line box. The char height is the ramp's own line height,
+  // so the box follows the type token on mobile and desktop alike.
+  const LINE_BOX: Array<[AmountTag, string]> = [
+    ['display', 'display'],
+    ['stat-lg', 'stat-lg'],
+    ['stat', 'stat'],
+    ['stat-sm', 'stat-sm'],
+    ['stat-xs', 'stat-xs'],
+    ['stat-2xs', 'stat-2xs'],
+    ['body', 'body'],
+    ['small', 'small'],
+    ['micro', 'micro'],
+  ]
+
+  it.each(LINE_BOX)(
+    'tag=%s draws the ramp line box, not the NumberFlow default (mask 0, char height = 1em x the --text-%s line height)',
+    (tag, name) => {
+      const { container } = render(<Amount value={2411.2} tag={tag} />)
+      const tokens = container.firstElementChild!.className.split(' ')
+      expect(tokens).toContain('[--number-flow-mask-height:0px]')
+      expect(tokens).toContain(
+        `[--number-flow-char-height:calc(1em*var(--text-${name}--line-height))]`
+      )
+    }
+  )
 })

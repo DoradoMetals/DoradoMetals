@@ -79,6 +79,71 @@ describe('EntityHeader', () => {
     expect(container.querySelector('.eyebrow')).toBeNull()
   })
 
+  // Spot header review, difference 2 (docs/waves/staging-fixes-2026-12-13.md item 25). Library
+  // Entity Header 849:41, Layout=Desktop (848:3): the Row (848:44) is HORIZONTAL, SPACE_BETWEEN, gap 24,
+  // counter-axis MIN, and its Actions frame (848:19) is sizingV=FILL, VERTICAL, gap 8, SPACE_BETWEEN,
+  // counter-axis MAX. So the right half is as tall as the row: the breadcrumb sits on the top edge,
+  // everything after it (assign, buttons, the actions slot) on the bottom edge. Code had `items-start`
+  // on the row, so the column hugged its content and the actions rode up under the breadcrumb.
+  describe('desktop right half (Library 848:3)', () => {
+    const crumb = <Breadcrumb items={[{ label: 'Admin', href: '/admin' }, { label: 'PO-2189' }]} />
+    const tokens = (el: HTMLElement) => el.className.split(' ')
+
+    function drawn() {
+      const view = render(
+        <EntityHeader
+          eyebrow="Purchase order"
+          title="PO-2189"
+          reference="Placed Oct 12"
+          meta="Jane Doe"
+          breadcrumb={crumb}
+          buttons={<Button>Approve</Button>}
+        />
+      )
+      const column = view.getByRole('navigation', { name: 'Breadcrumb' })
+        .parentElement as HTMLElement
+      return { column, row: column.parentElement as HTMLElement }
+    }
+
+    it('the row stretches its halves: no items-* other than stretch, still space-between at gap-lg', () => {
+      const { row } = drawn()
+      expect(row.className).not.toMatch(/\bitems-(start|center|end|baseline)\b/)
+      expect(tokens(row)).toContain('justify-between')
+      expect(tokens(row)).toContain('gap-lg')
+    })
+
+    it('the actions column spreads top to bottom: space-between, right aligned, gap-xs, not shrunk to its content', () => {
+      const { column } = drawn()
+      expect(tokens(column)).toEqual(
+        expect.arrayContaining([
+          'flex',
+          'flex-col',
+          'justify-between',
+          'items-end',
+          'gap-xs',
+          'shrink-0',
+        ])
+      )
+      expect(column.className).not.toMatch(/\bself-/)
+    })
+
+    it('the breadcrumb stays first (top) and the buttons last (bottom) in that column', () => {
+      const { column } = drawn()
+      expect(column.firstElementChild?.getAttribute('aria-label')).toBe('Breadcrumb')
+      expect(column.lastElementChild?.textContent).toBe('Approve')
+    })
+
+    it('mobile is untouched: its actions block is a plain gap-sm stack, not spread', () => {
+      const { container } = render(
+        <EntityHeader layout="mobile" title="x" assignedTo={<div>Assignee</div>} />
+      )
+      const stack = container.firstElementChild?.lastElementChild as HTMLElement
+      expect(stack.textContent).toBe('Assignee')
+      expect(tokens(stack)).toContain('gap-sm')
+      expect(stack.className).not.toContain('justify-between')
+    })
+  })
+
   describe('breadcrumb', () => {
     const crumbs = <Breadcrumb items={[{ label: 'Admin', href: '/admin' }, { label: 'PO-2189' }]} />
 

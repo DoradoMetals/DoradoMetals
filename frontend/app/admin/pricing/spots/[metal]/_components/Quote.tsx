@@ -5,44 +5,31 @@ import { changeTone, formatChange } from '../../_lib'
 
 const USD = { style: 'currency', currency: 'USD' } as const
 
-function Money({ value, tag }: { value: number | null; tag: 'stat-xs' | 'stat-sm' }) {
-  return value == null ? (
-    <Text variant="stat-sm">—</Text>
-  ) : (
-    <Amount tag={tag} value={value} format={USD} />
-  )
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-end gap-xs">
-      <Text variant="micro" emphasis="subtle">
-        {label}
-      </Text>
-      {children}
-    </div>
-  )
-}
-
-function Figure({
+function Side({
   label,
   value,
   dollars,
   pct,
-  align,
+  end,
 }: {
   label: string
   value: number | null
   dollars: number | null
   pct: number | null
-  align: 'start' | 'end'
+  end?: boolean
 }) {
   return (
-    <div className={align === 'end' ? 'flex flex-col items-end gap-3xs' : 'flex flex-col gap-3xs'}>
+    <div
+      className={end ? 'flex flex-1 flex-col items-end gap-3xs' : 'flex flex-1 flex-col gap-3xs'}
+    >
       <Text variant="micro" emphasis="subtle">
         {label}
       </Text>
-      <Money value={value} tag="stat-sm" />
+      {value == null ? (
+        <Text variant="stat-sm">—</Text>
+      ) : (
+        <Amount tag="stat-sm" value={value} format={USD} />
+      )}
       <Text variant="small-medium" className={changeTone(dollars)}>
         {formatChange(dollars, pct, true)}
       </Text>
@@ -50,40 +37,23 @@ function Figure({
   )
 }
 
+// Quote 421:1452. Desktop is fixed at 304 px (breakpoint/xs); mobile fills its row.
 export function Quote({ metal, layout }: { metal: MetalSpot; layout: 'desktop' | 'mobile' }) {
-  if (layout === 'mobile') {
-    return (
-      <div className="flex justify-between gap-md">
-        <Figure
-          label="Bid"
-          value={metal.bid}
-          dollars={metal.bid_dollar_change}
-          pct={metal.bid_percent_change}
-          align="start"
-        />
-        <Figure
-          label="Ask"
-          value={metal.ask}
-          dollars={metal.ask_dollar_change}
-          pct={metal.ask_percent_change}
-          align="end"
-        />
-      </div>
-    )
-  }
   return (
-    <div className="flex flex-col gap-2xs">
-      <Row label="Bid">
-        <Money value={metal.bid} tag="stat-xs" />
-      </Row>
-      <Row label="Spot">
-        <Money value={metal.ask} tag="stat-xs" />
-      </Row>
-      <Row label="Velocity">
-        <Text variant="small-medium" className={changeTone(metal.bid_dollar_change)}>
-          {formatChange(metal.bid_dollar_change, metal.bid_percent_change, true)}
-        </Text>
-      </Row>
+    <div className={layout === 'desktop' ? 'flex w-(--breakpoint-xs) gap-md' : 'flex gap-md'}>
+      <Side
+        label="Bid"
+        value={metal.bid}
+        dollars={metal.bid_dollar_change}
+        pct={metal.bid_percent_change}
+      />
+      <Side
+        label="Ask"
+        value={metal.ask}
+        dollars={metal.ask_dollar_change}
+        pct={metal.ask_percent_change}
+        end
+      />
     </div>
   )
 }
