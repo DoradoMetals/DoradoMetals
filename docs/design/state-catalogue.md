@@ -224,6 +224,8 @@ Kind: banner. Held in: `board.paused` (stale metals) `api/src/db/spots/sql/board
 | stale feed | "Spot feed stale" · "Orders still price from the last good tick." | danger | BadgeAlert | Pricing Feed Notice, page 401:3504 (Orders 694:45260 in the 2026-09 draft) |
 | adjustments active | "Adjustments active · {metals}" | warning | BadgeAlert | same (Intent=Danger / Warning) |
 
+Drawn 2026-12-13, every state (`docs/waves/spot-banners.md`): Feed Notice set `9:1935` (page Feed, State x Layout, 13 x 2), Adjustments Notice set `442:5674` (page Adjustments, 9 x 2), board "Banner states" `452:5955`. The variant ids per state are in `docs/design/pricing-comments-log.md`, pass 5, and on the board captions. Code still renders the two states above only.
+
 ## People (customers, leads, employees, inbox)
 
 ### Lead stage

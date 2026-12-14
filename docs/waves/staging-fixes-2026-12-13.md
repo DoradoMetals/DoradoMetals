@@ -237,6 +237,24 @@ the three icon buttons on the customer screen's Orders card, the roles lane,
 the Oct 9 Inventory restores, the Library Entity Header's "Assign and
 buttons" row.
 
+## From the order screen on staging, 2026-12-13
+
+28. **The "Lot photos" card is in no design.** Jacob: "where did this lot
+    photos section come from..? Figma doesn't have this." The Orders file
+    has the part, set `Photos` 1209:15264 (ruling 137; None / One / Several
+    / More / Uploading), and its description puts the tiles in the lot row;
+    it has 0 instances, so no screen shows it. The `orders-customer` lane
+    (`ead6e0cf`, 2026-10-16) built `LotPhotosCard.tsx` and mounted it as its
+    own card (`OrderScreen.tsx:843`) to give the part a home; the review did
+    not catch a card with no frame. Plan: the card goes; the tiles move into
+    the lot row, drawn in the Orders file first (pinned NEW), then code.
+29. **The Lots row shifts when a lot is selected.** The selected row gains a
+    highlight and its content moves about 1 px. Selection changes no box
+    size; the Figma Lots Row `1392:4650` has no selected variant. In the
+    `orders-header` lane.
+30. **A disabled button shows the disabled cursor.** Button and Icon Button
+    in `@dorado/components`. In the `orders-header` lane.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
