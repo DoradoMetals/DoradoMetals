@@ -21,6 +21,7 @@ and the wave docs on 2026-12-13; node ids come from those docs.
 | S4 | Source row health badge | [411:175](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=411-175) | Live, Degraded, Down, Off | Wording and tones. Off was not in the ask (Live, Degraded, Down). Built in code since gate 39. | |
 | S5 | Chart range states and tooltip | [413:1982](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=413-1982), tooltip [413:1518](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=413-1518) | Range chips all on; some chips disabled; tooltip | The disabled-chip look and the tooltip text. Built in code since gate 39. The line itself is redrawn smooth in the next Pricing pass. | |
 | S6 | Adjustment card History | [423:3804](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=423-3804) | Default, Empty ("No adjustments yet") | The list and its empty state. | |
+| S23 | Spot chart as the "Timeline" accordion | closed 1Y [470:6347](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=470-6347), closed 1W [470:6359](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=470-6359), samples [470:6371](https://www.figma.com/design/FdBKQiTCRJNS3uJeD1n5zd/Pricing?node-id=470-6371) | Range by Open. Open: header "Timeline", chips, chart. Closed: the change in the mid price, "+$468.00 (20.72%)", and the range label; a down sample | The change at Body or Small; change then range, or range first; whether the open header shows the change; whether the samples board stays. Not built. | |
 
 ## People
 
@@ -58,6 +59,12 @@ and the wave docs on 2026-12-13; node ids come from those docs.
 | S21 | Bank link and payout flow (Payments) | [59:1169](https://www.figma.com/design/GPSOCeWTjc7pDsQBs4gFt4/Payments?node-id=59-1169) | Bank Link: Payout or Payment by Idle, Linking, Linked, Failed. Provider option. Add payout account drawer, 8 states. Payout accounts card: Default, Empty | The whole flow. | |
 | S22 | Focus ring on controls (Library) | Button [25:510](https://www.figma.com/design/8A73quhBLBqotJlX95jN9j/Library?node-id=25-510) and Icon Button, Chip, Checkbox, Radio, Switch, Tab, Radio Tile / Chip / Card, Multiselect | State=Focus, 2 px ring | The look. Ruling 170 took the ring off text fields; the other controls were never approved. | |
 
+## Global
+
+| # | State set | Node | States drawn | Jacob decides | Answer |
+|---|---|---|---|---|---|
+| S24 | Call Banner (global, every admin screen) | set [12:302](https://www.figma.com/design/Z6veQwny6uWfx2qochRU4D/Global?node-id=12-302), placement [13:338](https://www.figma.com/design/Z6veQwny6uWfx2qochRU4D/Global?node-id=13-338) | 10 states, desktop and mobile: Ringing, Ringing unknown, Connecting, On call, Muted, Calling, Answered elsewhere, Missed, Voicemail, Error. Placement: one banner under the shell header, two stacked with "+2 more", mobile | The states and wording (my proposal, from `crm.call_status`). A band under the header, or a stack at the bottom right. The live look (success green today; the Library has no live intent). Sound. Outbound "Calling" in the same banner. Not built; the frontend has no softphone. | |
+
 ## Not sure: drawn in October, no approval logged, built or reviewed around since
 
 Jacob may have approved these by silence. Each stays here until he says so.
@@ -83,14 +90,10 @@ Jacob may have approved these by silence. Each stays here until he says so.
 
 ## Not drawn yet
 
-- Global file "Banners" page: every banner with every state, incoming call
-  first.
-- Spot chart card as the "Timeline" accordion, open and closed (closed shows
-  the change in the mid price); the Chart redrawn smooth with the rest point
-  in the series colour.
-- Library Entity Header show/hide property for the action row.
-- Inventory restore: four lot screens, Pool and On hand drilldowns, Lots
-  list state screens, eight sets.
+- Global file "Banners" page: every banner but the call banner (S24); the
+  candidates are in `docs/waves/inbox-banners.md` section 2.
+- The Chart redrawn smooth with the rest point in the series colour (a
+  Library ask, item 64).
 - Ruling 175 backfill (state gap 27): no node recorded for Badge, Alert,
   Banner, Toast, the email and PDF kinds, the People, order and pricing
   activity kinds, the lock, claim and bank-link badges, "Deletion

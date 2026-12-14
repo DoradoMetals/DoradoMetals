@@ -278,9 +278,9 @@ photos card (the Lot screen holds the photos). No migration.
   the Library Entity Header `Show action row` property (item 37, NOT
   published; the publish is Jacob's); Pricing pass 7 (item 68: the header
   meta is Small 13 px again, header 155 px as in code).
-- Next Figma passes, one worker at a time: the Global "Banners" page, the
-  call banner first (catalogued in `docs/design/state-catalogue.md`); after
-  Jacob's Library publish, a Pricing pass that sets `Show action row` off on
+- Drawn after the gate: the global Call Banner (Global file 12:302, items
+  83-86; waits on Jacob's review, S24). Next Figma pass: after Jacob's
+  Library publish, a Pricing pass that sets `Show action row` off on
   306:3516 and removes the direct override `I306:3516;1134:583`.
 - Parked, built and reviewed: `sources-delete` (c65061ef, migration 310), on
   Jacob's "ok" (item 43). `roles` rebases after it.

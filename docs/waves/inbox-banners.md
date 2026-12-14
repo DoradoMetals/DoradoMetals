@@ -98,7 +98,10 @@ strike or add.
 Jacob, 2026-12-13: "You can edit the global file, that's why I created it.
 Make a new page for the global banners." Drawn on a "Banners" page in the
 Global file, every banner with every state (ruling 175). No code yet.
-Candidates:
+**Drawn 2026-12-13: the call banner**, set 12:302 on page 10:57, ten states
+(`docs/design/state-catalogue.md`, "Global banner: call"); it waits on
+Jacob's review (S24 in `docs/design/states-to-review.md`). The other
+candidates are not drawn:
 
 - Incoming call, from any screen.
 - A shipment was delivered for an order you manage.

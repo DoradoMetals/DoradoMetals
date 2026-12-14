@@ -552,6 +552,34 @@ restyled. The loss audit after the pass is clean. The record is in
     allow. Left as restored; they move and rename when the Inventory file
     gets its ruling 172 pass ("We'll work on inventory later").
 
+## Global "Banners" page, 2026-12-13: the call banner is drawn
+
+83. **Call Banner: drawn, waits on Jacob's review (S24).** Global file, page
+    "Banners" 10:57, set [12:302](https://www.figma.com/design/Z6veQwny6uWfx2qochRU4D/Global?node-id=12-302): State (Ringing, Ringing unknown,
+    Connecting, On call, Muted, Calling, Answered elsewhere, Missed,
+    Voicemail, Error) by Viewport (Desktop, Mobile). Placement samples
+    [13:338](https://www.figma.com/design/Z6veQwny6uWfx2qochRU4D/Global?node-id=13-338): one banner as a band under the shell header, two
+    stacked with "+2 more", and mobile. The states are the orchestrator's
+    proposal in `docs/design/state-catalogue.md`, from `crm.call_status` and
+    the Twilio Voice device; the API already rings each online employee in
+    the browser, so this banner needs no new transport. Add-only pass; the
+    loss audit is clean. No code.
+84. **The set is a direct child of its page** (ruling 169), not in a frame as
+    the brief asked. The brief was wrong; the ruling stands.
+85. **Library asks from it, wait on Jacob:** a `live` intent (ground, colour,
+    text, pulse or not; success tokens stand in today); a Tertiary Icon
+    Button LG that is a 40 px target (it is a bare 20 px glyph, so mobile
+    Dismiss uses the Secondary one). **Icons:** `mic-off` and `voicemail`
+    are in the Icons file and not in `packages/icons`; the ruling 166
+    registry needs rows for Answer, Hang up, Mute, Unmute, Send to voicemail
+    and Listen.
+86. **Text properties are bound only where the sample equals the default.**
+    Figma keeps one default per text property for a whole set, so a bound
+    eyebrow on Connecting read "Incoming call". Title is bound in 7 states,
+    Eyebrow in the two Ringing states, Description in Ringing. The other
+    wording is the variant's own layer. Code is not affected: the component
+    takes the state and the caller.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

@@ -421,24 +421,24 @@ Kind: banner. Held in: component props. Rendered by: `packages/components/src/ba
 | Toast | none (Toaster deleted, no drawing) | — | — | not recorded |
 
 ### Global banner: call (proposed 2026-12-13, drawn before built)
-Kind: banner. Held in: nothing yet. Source: `crm.calls.status` enum `crm.call_status` (`api/migrations/000_genesis_schema.sql:155`) and the Twilio Voice device in the browser; the API already rings each online employee as a `<Client>` (`api/src/domains/crm/calls/service.ts:93-96`, ring time `RING_TIMEOUT_SECONDS` 20 s, `rules.ts:28`), so this banner needs no new transport. Rendered by: nothing (the frontend has no softphone). Figma: Global file `Z6veQwny6uWfx2qochRU4D`, page "Banners"; not drawn. Spec: `docs/waves/inbox-banners.md` section 2.
+Kind: banner. Held in: nothing yet. Source: `crm.calls.status` enum `crm.call_status` (`api/migrations/000_genesis_schema.sql:155`) and the Twilio Voice device in the browser; the API already rings each online employee as a `<Client>` (`api/src/domains/crm/calls/service.ts:93-96`, ring time `RING_TIMEOUT_SECONDS` 20 s, `rules.ts:28`), so this banner needs no new transport. Rendered by: nothing (the frontend has no softphone). Figma: Global file `Z6veQwny6uWfx2qochRU4D`, page "Banners" 10:57, set `Call Banner` 12:302 (State x Viewport, 20 variants), placement samples 13:338; drawn 2026-12-13, not approved (pin 2045330583). Spec: `docs/waves/inbox-banners.md` section 2.
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| `ringing`, caller known | eyebrow "Incoming call" · title "{name}" · description "{Customer or Lead} · {phone}" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | not drawn |
-| `ringing`, number not known | eyebrow "Incoming call" · title "{phone}" · description "Unknown number" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | not drawn |
-| `connecting` (after Answer) | eyebrow "Connecting" · title "{name}" · Hang up | live | Phone | not drawn |
-| `on call` | eyebrow "On a call · {m:ss}" · title "{name}" · Mute · Hang up | live; no dismiss | Phone | not drawn |
-| `on call`, muted | eyebrow "Muted · {m:ss}" · title "{name}" · Unmute · Hang up | warning | MicOff (not in `packages/icons`) | not drawn |
-| `calling` (outbound, from any screen) | eyebrow "Calling" · title "{name}" · Hang up | live | PhoneOutgoing | not drawn |
-| `answered elsewhere` | "{employee} answered {name}"; closes after 4 s | info | Phone | not drawn |
-| `missed` | eyebrow "Missed call" · title "{name}" · Call back · Dismiss | danger | PhoneMissed | not drawn |
-| `voicemail` | eyebrow "New voicemail · {m:ss}" · title "{name}" · Listen · Dismiss | info | Voicemail (not in `packages/icons`) | not drawn |
-| `error` | title "The call did not connect." · description "Allow the microphone in the browser, then try again." · Dismiss | danger | CircleAlert | not drawn |
+| `ringing`, caller known | eyebrow "Incoming call" · title "{name}" · description "{Customer or Lead} · {phone}" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | Global 11:910, mobile 11:947 |
+| `ringing`, number not known | eyebrow "Incoming call" · title "{phone}" · description "Unknown number" · Answer · Send to voicemail | live; no dismiss | PhoneIncoming | Global 12:14, mobile 12:35 |
+| `connecting` (after Answer) | eyebrow "Connecting" · title "{name}" · Hang up | live | Phone | Global 12:54, mobile 12:70 |
+| `on call` | eyebrow "On a call · {m:ss}" · title "{name}" · Mute · Hang up | live; no dismiss | Phone | Global 12:83, mobile 12:103 |
+| `on call`, muted | eyebrow "Muted · {m:ss}" · title "{name}" · Unmute · Hang up | warning | MicOff (Icons file `mic-off`; not in `packages/icons`) | Global 12:119, mobile 12:140 |
+| `calling` (outbound, from any screen) | eyebrow "Calling" · title "{name}" · Hang up | live | PhoneOutgoing | Global 12:156, mobile 12:171 |
+| `answered elsewhere` | "{employee} answered {name}"; closes after 4 s | info | Phone | Global 12:183, mobile 12:190 |
+| `missed` | eyebrow "Missed call" · title "{name}" · Call back · Dismiss | danger | PhoneMissed | Global 12:196, mobile 12:220 |
+| `voicemail` | eyebrow "New voicemail · {m:ss}" · title "{name}" · Listen · Dismiss | info | Voicemail (Icons file `voicemail`; not in `packages/icons`) | Global 12:237, mobile 12:258 |
+| `error` | title "The call did not connect." · description "Allow the microphone in the browser, then try again." · Dismiss | danger | CircleAlert | Global 12:275, mobile 12:290 |
 
 Raw status to banner state. Inbound: `queued` and `ringing` read `ringing`; `in-progress` reads `on call` for the employee who answered and `answered elsewhere` for the others; `completed` closes the banner; `busy`, `no-answer`, `canceled` and `failed` read `missed`; `voicemail` reads `voicemail`. Outbound: `queued` and `ringing` read `calling`; `in-progress` reads `on call`; all others close the banner.
 
-Rules proposed with it (Jacob can veto on the page): one banner per call; a second call stacks under the first and more fold into "+N more"; the banner is a band under the shell header on every admin screen (the other choice is a stack at the bottom right); on mobile it is one line, the title and two icon buttons; no sound is specified. `live` is not a Library Alert intent: the worker draws with the nearest Library component and reports what it lacks.
+Rules proposed with it (Jacob can veto on the page): one banner per call; a second call stacks under the first and more fold into "+N more"; the banner is a band under the shell header on every admin screen (the other choice is a stack at the bottom right); on mobile it is one line, the title and two icon buttons; no sound is specified. `live` is not a Library Alert intent: it is drawn with the success tokens (`status/success-muted` ground, `status/success` hairline, eyebrow and icon), so "live" and "done" look the same until the Library has a live intent. The layout is the Library Banner's and the intent tokens are the Alert's; neither could be placed as one instance (no icon, eyebrow and two actions together).
 
 ### Tracker step state
 Kind: badge (step marker). Held in: component prop `packages/components/src/tracker/Tracker.tsx:6`. Rendered by: `Tracker.tsx:27-98`; produced by `frontend/app/admin/orders/[id]/_components/ShipmentCard.tsx:51-60`. Figma: Tracker Node, node not recorded.
