@@ -1015,6 +1015,35 @@ he can veto; none is a ruling until he reads it.
      test that a disabled employee is refused runs on the real session
      read, not a mocked session.
 
+150. **`roles-2`, fourth round: built, and one older test follows the
+     rule.** The whole API suite passes (416 files, 2988 tests) and the
+     frontend suite passes (108 files, 1107 tests). One older test of the
+     shipment guard expected 403 for an id that is not a uuid; rule 1 of
+     the round gives 400 for every role, so the test now expects 400, and
+     two neighbours were added (the same id in upper case is the same id;
+     the id with no hyphens answers 400). Migration 314 is new: an index
+     on `inventory.lots (image_id)`. The fourth review is in work.
+151. **Lane `ci-hardening` started** (spec `docs/waves/ci-hardening.md`,
+     committed with the lane). A new lint, `lint:workflows`, reads every
+     file under `.github/` against eight rules and is red on today's files
+     (22 findings); `lint:script-guards` no longer needs a database for
+     its default run, and the five scripts that do need one run as a new
+     `dev-db` gate member. The workflow files change next; three script
+     points (the refresh script's temp directory, its `--dump-out` path,
+     `--list`) get tests first.
+152. **Figma pass 2026-12-14f: done, text only except the Pricing Activity
+     card.** Pricing: the mobile Activity card showed one name four times
+     and no time, because eight texts shared one id; each row has its own
+     texts now, the old eight are hidden (not deleted), the source row
+     reads "nFusion made the default source", and the Rate row is drawn
+     (496:1165). Orders and Media: ruling 173 ("toz") in settlement,
+     charges, list and document figures; "Pending Assay" is one spelling;
+     two Totals cards now add up. People: lead sources use the five
+     database labels; "Admin" reads "Owner". Eleven choices wait on Jacob
+     (the brief lists them with links); the code labels that still say
+     "oz" go to a small lane, `toz-labels`, after the two lanes in work.
+     Loss audit on all four files: nothing gone.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

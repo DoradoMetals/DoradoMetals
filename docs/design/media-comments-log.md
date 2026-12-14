@@ -20,3 +20,8 @@
 
 ## 2026-12-13
 - Shipping component 96:297: the End · TO frame 103:670 now stacks its lines right, as Payment METHOD 113:750 does (Jacob: "shipment right side should be justified right just like the payment is"). Sales Invoice 309:2166 and Shipment Manifest 99:468 follow. Code twin: Pair in @dorado/components/document, lane pricing-screens.
+
+## 2026-12-14
+- Pass 2026-12-14f (Media; text only, 3128 nodes before and after). WHAT: ruling 173. Rate Sheet 129:752 band heads ("0–5 toz" ... "500+ toz"), the Quote Estimate paragraph ("per toz"), Quote Table 292:2136 ("Fine toz", "0.429 toz", "/toz" prices, "4.000 toz", "120.000 toz"). Product names ("1 oz Gold American Eagle", "10 oz Silver Bar") unchanged. OPEN: a customer reads "toz" on a document (Jacob's check); product names.
+
+Orchestrator check, pass 2026-12-14f: my own 2x render of 292:2136 shows "FINE TOZ" and no clipped cell; the loss audit shows no node gone.

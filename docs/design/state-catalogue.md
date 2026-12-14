@@ -223,8 +223,8 @@ Kind: activity kind. Held in: `SpotActivityKind` `packages/contracts/src/spots/s
 | `lock` | "{order} locked at {price}" | — | Lock | Pricing 313:4331 (drawn with a quantity the code title does not have) |
 | `unlock` | "{order} released" | — | Lock (fallback; `LockOpen` exists, unused) | Pricing 313:4349 |
 | `adjustment` | Active source set, Freeze set, Adjustment set, Adjustment changed, Adjustment cleared | — | SlidersHorizontal | Pricing 313:4340 (Adjustment set) |
-| `source` | "{name} source turned on", "source turned off", "made the default source" | — | RefreshCw | Pricing 313:4356 (drawn title "nFusion feed recovered after 3 failed polls" is not a code title) |
-| `rate` | "Rate changed: {field} {old} to {new}" | — | Percent | not drawn: the rows are frames in Activity 313:4312, and the mobile instance 328:4804 must be repaired first (pass 2026-12-14e) |
+| `source` | "{name} source turned on", "source turned off", "made the default source" | — | RefreshCw | Pricing 313:4356 ("nFusion made the default source", pass 2026-12-14f) |
+| `rate` | "Rate changed: {field} {old} to {new}" | — | Percent | Pricing 496:1165 (pass 2026-12-14f; the mobile instance 328:4804 is repaired) |
 
 ### Spot feed notice
 Kind: banner. Held in: `board.paused` (stale metals) `api/src/db/spots/sql/board.sql:34`; active adjustments. Rendered by: `frontend/app/admin/pricing/spots/_components/FeedNotice.tsx:5-49`, used `SpotsScreen.tsx:228-231,286-289`.
