@@ -92,7 +92,7 @@ export function SpotsScreen() {
   const mobile = !useMediaUp('lg')
   const now = useNow()
 
-  const [status, setStatus] = useState<SpotLockStatusFilter>('active')
+  const [status, setStatus] = useState<SpotLockStatusFilter>('all')
   const [metal, setMetal] = useState('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -125,7 +125,7 @@ export function SpotsScreen() {
   const lockPages = locks ? Math.max(1, Math.ceil(locks.total / locks.page_size)) : 1
 
   const reset = () => {
-    setStatus('active')
+    setStatus('all')
     setMetal('all')
     setSearch('')
     setPage(1)
@@ -302,7 +302,7 @@ export function SpotsScreen() {
         />
       )}
 
-      <div className="grid grid-cols-1 items-start gap-md lg:grid-cols-2 lg:gap-lg">
+      <div className="grid grid-cols-1 gap-md lg:grid-cols-2 lg:gap-lg">
         <Panel id="adjustments" title="Adjustments">
           <AdjustmentRows
             adjustments={adjustments}
@@ -311,7 +311,7 @@ export function SpotsScreen() {
             onRemove={(adjustment) => setPending({ kind: 'remove', adjustment })}
           />
         </Panel>
-        <div className="grid grid-cols-1 items-start gap-md lg:grid-cols-2 lg:gap-lg">
+        <div className="grid grid-cols-1 gap-md lg:grid-cols-2 lg:gap-lg">
           <GlobalDefaultPanel
             sources={sources}
             mobile={mobile}

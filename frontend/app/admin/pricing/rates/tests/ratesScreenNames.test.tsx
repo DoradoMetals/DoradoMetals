@@ -61,4 +61,31 @@ describe('the rates screen', () => {
     )
     expect(await screen.findByText(/by Ann Admin/)).toBeTruthy()
   })
+
+  test('ruling 174: the metal cards in a row stretch, so their grid carries no items-start', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) => {
+        const path = String(url)
+        const body = path.includes('/users')
+          ? []
+          : path.includes('/admin')
+            ? [rate]
+            : path.includes('/changes')
+              ? { rows: [], total: 0, page: 1, page_size: 10 }
+              : [pay]
+        return new Response(JSON.stringify(body), { status: 200 })
+      })
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <RatesScreen />
+      </QueryClientProvider>
+    )
+    const card = (await screen.findByRole('heading', { name: 'Gold' })).closest('section')
+    const grid = card?.parentElement as HTMLElement
+    expect(grid.className).toContain('grid')
+    expect(grid.className).not.toContain('items-start')
+  })
 })

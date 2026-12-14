@@ -1,3 +1,5 @@
+// Loads api/.env; it must run before validateEnv reads process.env.
+import '#env'
 import { validateEnv } from '#shared/env/validate.ts'
 
 validateEnv()

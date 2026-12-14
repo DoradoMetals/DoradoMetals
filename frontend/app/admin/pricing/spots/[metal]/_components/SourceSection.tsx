@@ -56,14 +56,6 @@ export function SourceSection({ metal, sources, now, className, onPick }: Source
             </RadioOption>
           ))}
         </RadioGroup>
-        <Fact
-          label="Using"
-          value={
-            metal.source_id
-              ? `${sourceName(sources, metal.source_id)}, ${metal.follows_default ? 'the global default' : 'set for this metal'}`
-              : 'No source'
-          }
-        />
         <Fact label="Last tick" value={formatAgo(using?.last_tick_at, now)} />
         <Fact label="Last attempt" value={formatAgo(using?.last_attempt_at, now)} />
       </div>

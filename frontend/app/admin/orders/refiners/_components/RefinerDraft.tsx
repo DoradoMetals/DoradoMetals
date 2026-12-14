@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import NextLink from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button, EntityHeader, Select, useMediaUp } from '@dorado/components'
+import { Breadcrumb, Button, EntityHeader, Select, useMediaUp } from '@dorado/components'
 import type { RefiningDirection } from '@dorado/contracts'
 
 import { protectedRoutes } from '@/shared/types/routes'
@@ -30,6 +31,17 @@ export function RefinerDraft({ direction }: { direction: RefiningDirection }) {
     <div className="flex flex-col gap-md lg:gap-lg">
       <EntityHeader
         layout={layout}
+        breadcrumb={
+          <Breadcrumb
+            linkComponent={NextLink}
+            items={[
+              { label: 'Admin', href: protectedRoutes.admin.path },
+              { label: 'Orders', href: protectedRoutes.adminOrders.path },
+              { label: 'Refiners', href: protectedRoutes.adminOrders.path },
+              { label: 'New' },
+            ]}
+          />
+        }
         eyebrow={eyebrowFor(direction, true)}
         identity={
           <RefinerIdentity

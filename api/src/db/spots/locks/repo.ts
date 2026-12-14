@@ -7,7 +7,7 @@ import { SpotLockPage, type SpotLock, type SpotLockFilter } from '@dorado/contra
 const sql = sqlFrom(import.meta.dirname)
 const ordersSql = sqlFrom(path.join(import.meta.dirname, '..', '..', 'orders'))
 
-const VIEW = expression(sql('view')).replace(
+export const VIEW = expression(sql('view')).replace(
   '/*__order_reference__*/',
   expression(ordersSql('order_reference'))
 )

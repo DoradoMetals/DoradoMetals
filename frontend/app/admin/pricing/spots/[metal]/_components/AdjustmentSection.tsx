@@ -6,6 +6,7 @@ import {
   Accordion,
   Button,
   DatePicker,
+  Divider,
   Input,
   Switch,
   Tabs,
@@ -18,7 +19,9 @@ import type {
   MetalSpot,
   SpotAdjustmentMode,
   SpotAdjustmentPatch,
+  SpotAdjustmentRead,
   SpotAdjustmentUnit,
+  SpotSourceRead,
 } from '@dorado/contracts'
 
 import {
@@ -29,14 +32,18 @@ import {
   unsigned,
 } from '../../_lib'
 import { formatMoney } from '../../../_lib'
+import { AdjustmentRows } from '../../_components'
 
 export type AdjustmentSectionProps = {
   metal: MetalSpot
+  adjustments: SpotAdjustmentRead[]
+  sources: SpotSourceRead[]
   pending: boolean
   error: string | null
   className?: string
   onSave: (patch: SpotAdjustmentPatch) => void
   onClear: () => void
+  onRemove: (adjustment: SpotAdjustmentRead) => void
 }
 
 type Side = { value: string; down: boolean }
@@ -123,11 +130,14 @@ export function adjustmentSummary(metal: MetalSpot): string {
 
 export function AdjustmentSection({
   metal,
+  adjustments,
+  sources,
   pending,
   error,
   className,
   onSave,
   onClear,
+  onRemove,
 }: AdjustmentSectionProps) {
   const adjustment = metal.adjustment
   const adjusting = adjustment?.mode === 'adjust' ? adjustment : null
@@ -254,6 +264,24 @@ export function AdjustmentSection({
           >
             {mode === 'freeze' ? 'Freeze price' : 'Save adjustment'}
           </Button>
+        </div>
+        <Divider />
+        <div className="flex flex-col gap-xs">
+          <Text variant="micro" emphasis="subtle">
+            History
+          </Text>
+          {adjustments.length === 0 ? (
+            <Text variant="small" emphasis="subtle">
+              No adjustments yet
+            </Text>
+          ) : (
+            <AdjustmentRows
+              adjustments={adjustments}
+              sources={sources}
+              showMetal={false}
+              onRemove={onRemove}
+            />
+          )}
         </div>
       </div>
     </Accordion>

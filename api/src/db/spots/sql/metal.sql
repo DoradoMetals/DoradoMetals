@@ -2,6 +2,7 @@
 -- it reads and whether that is the default, and the adjustment in force.
 -- The adjustment in force is the freeze when there is one, else the adjust row
 -- on the metal's own source - the same choice spots.resolved makes.
+-- `active_locks` counts the metal's locks the lock view calls active.
 -- `ranges` says per chart range whether the source has candles in it and the
 -- first and last bucket, over the window candles/list.sql reads, so the range
 -- chips disable where there is no data and the x axis spans the data.
@@ -40,6 +41,11 @@ SELECT jsonb_build_object(
               AND (a.expires_at_resolved IS NULL OR a.expires_at_resolved > now())
             ORDER BY a.updated_at DESC, a.source_id ASC
             LIMIT 1),
+         'active_locks', (
+           SELECT count(*)::int
+             FROM (/*__locks__*/) v
+            WHERE v.metal_id = r.metal_id
+              AND v.status = 'active'),
          'ranges', (
            SELECT jsonb_agg(jsonb_build_object(
                     'range', w.range,

@@ -143,6 +143,17 @@ describe('document primitives', () => {
     )
   })
 
+  it('Pair right-aligns its right block with the connector on, as it does with it off', () => {
+    const left = { label: 'From', who: 'Ana', lines: ['1 Main St'] }
+    const right = { label: 'To', who: 'Dorado', lines: ['Dallas'] }
+    for (const connector of [false, true]) {
+      const out = html(h(Pair, { cap: 'Route', left, right, connector }))
+      const block = out.slice(out.lastIndexOf('<div', out.indexOf('>To<')))
+      expect(block, `connector ${connector}`).toContain('text-align:right')
+      expect(block, `connector ${connector}`).toContain('align-items:flex-end')
+    }
+  })
+
   it('Instructions renders every step, aside and stage', () => {
     const step = (title: string) => ({ title, body: `${title} body` })
     const out = html(

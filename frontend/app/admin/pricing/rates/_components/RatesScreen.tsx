@@ -105,7 +105,7 @@ export function RatesScreen() {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-md lg:grid-cols-2 lg:gap-lg">
+      <div className="grid grid-cols-1 gap-md lg:grid-cols-2 lg:gap-lg">
         {bands === undefined
           ? Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} shape="block" className="h-75" />

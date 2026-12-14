@@ -102,6 +102,7 @@ export const MetalSpot = SpotTicker.extend({
   follows_default: z.boolean(),
   mode: SpotAdjustmentMode.nullable(),
   adjustment: SpotAdjustmentRead.nullable(),
+  active_locks: z.number().int(),
   ranges: z.array(SpotCandleSpan),
 })
 export type MetalSpot = z.infer<typeof MetalSpot>

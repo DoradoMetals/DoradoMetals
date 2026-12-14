@@ -583,7 +583,7 @@ export function Pair({
       connector
         ? h('div', { style: { width: '140px', paddingTop: space.xl } }, h(Rule, {}))
         : h('div', { style: { flex: '1 0 0', minWidth: 0 } }),
-      h(End, { block: right, align: connector ? undefined : 'right' })
+      h(End, { block: right, align: 'right' })
     )
   )
 }
