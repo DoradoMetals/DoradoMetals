@@ -266,6 +266,24 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Left by gate 43 (`orders-header`, 2026-12-13)
+
+Gate 43 is green and on UAT (dev 7b3c0c4c): breadcrumbs on mobile, no
+Refiners crumb, the Button without a border, a disabled Button that keeps its
+look and passes no pointer-down. No migration.
+
+- Parked, built and reviewed: `sources-delete` (c65061ef, migration 310).
+  Merges on Jacob's "ok" for the two Kitco event rows on staging (item 43).
+- Running: lanes `spot-header` and `chart-axis` (`docs/waves/spot-screen.md`);
+  the Pricing Figma pass 6 (Timeline accordion, chart curve, six unused
+  components).
+- Waits on Jacob, Library: Breadcrumb `Show crumb 2`; Table as one grid with
+  a min-width token (items 56 and 57). Waits on Jacob, People file: items 59
+  and 60. Waits on Jacob: quote label style (48), two "Scrap Gold" lines (49).
+- Recorded, no change: a click on a disabled Button no longer reaches a
+  clickable parent; a Tooltip opens on a disabled Button; every Button is
+  2 px narrower than before.
+
 ### Left by gate 42 (ruling 177, 2026-12-13)
 
 - Decided 2026-12-13 (fifth round, items 45-55 of `docs/waves/staging-fixes-2026-12-13.md`): spot header approved, build it; banner states wait and every state set that waits on Jacob is listed in `docs/design/states-to-review.md`; the six unused Pricing components are deleted in the next Pricing pass; Order Locks opens on All; no same-height pass outside Spots and Rates (ruling 174 unchanged); the Lot photos card is deleted from the order screen and no tiles go in the lot row; the closed Timeline card shows the change in the mid price; the rest point keeps the series colour. Open with Jacob: the quote label style (card 31:7599 against header set 421:1452), two "Scrap Gold" lines on one order (ruling 177), his "ok" for migration 310 to delete the two Kitco event rows on staging.
