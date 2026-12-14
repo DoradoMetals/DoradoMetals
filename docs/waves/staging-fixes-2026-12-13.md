@@ -954,6 +954,33 @@ he can veto; none is a ruling until he reads it.
      (Orders: Send link Failed, and `Content` on four cards; Pricing: the
      `rate` row of the activity feed; People: Deletion requested in the
      header set). Additive only; the worker posts no comments.
+144. **`roles-2`, third review: FIX FIRST, and the rules of the fourth
+     round.** Written in the lane's spec, tests first. A guard reads an id
+     one way: the hyphenated form in either case is the same id, any other
+     value in an id place answers 400, and no value is skipped. A bank link
+     named on a payout or a charge request belongs to the order's customer,
+     for every role. Every way to name an assignee is checked in the one
+     write path: enabled staff only, and a customer is never assigned to
+     their own id. There is always an owner: a role change that leaves none
+     is refused. The open sell order is read `FOR UPDATE` inside the
+     transaction that adds the lots. Migration 314 adds an index on
+     `inventory.lots (image_id)`.
+145. **Three questions from that review wait on Jacob** (none blocks the
+     lane): who reads `/api/reviews`; whether an employee may attach a
+     customer's own upload to a lot of an order assigned to them; the
+     stock-lot case of the refining guard. Until he answers: reviews stay
+     as they are, only the employee's own upload links, and the stock-lot
+     case is not built.
+146. **Figma pass 2026-12-14e is done**: Send link Failed, `Content` on
+     four order cards and the Deletion requested header are drawn and
+     pinned NEW; six choices wait on Jacob (the brief lists them). The rate
+     row is not drawn: the mobile Activity instance in the Pricing file
+     drew its right column wrong before the pass (one name four times, no
+     time). Pass 2026-12-14f repairs it, changes the drawn "feed recovered"
+     row to a title the product shows (2026-12-12 item 4: feed health is
+     not activity), adds the rate row, and makes four text sets say what a
+     ruling or the code says: "toz" in Orders and Media (ruling 173), the
+     five lead sources, Owner and Employee, the order-state labels.
 
 ## Parked
 
