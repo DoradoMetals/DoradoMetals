@@ -287,6 +287,19 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 55 (`log-safety`, 2026-12-14)
+
+- **`log-safety` is merged.** A new field on a logged error is added to
+  the named list in `api/src/shared/logging/err.ts` and to the spec
+  `docs/waves/log-safety.md`, with a test that reads the line. A label
+  handed to `attempt()` names an action and ids. Open after it:
+  `errorHandler.ts` and `shared/observability/report.ts` print with
+  `console.error` and not through the logger; `observe.ts` reads
+  `err.message` with no guard; whether a conversation key leaves the
+  URL is Jacob's call. A new version of the HTTP client needs its
+  error messages read again. The remaining list is with the lane's
+  reviews.
+
 ### Left by gate 54 (`payout-doors`, 2026-12-14)
 
 - **`payout-doors` is merged.** Open after it: the capability a charge's

@@ -1406,6 +1406,30 @@ he can veto; none is a ruling until he reads it.
      Staging and dev hold no bank link, so no row that exists is
      blocked. API only; no migration.
 
+173. **`log-safety`.** A logged error holds a named list of fields and
+     nothing else (spec `docs/waves/log-safety.md`; serializer
+     `api/src/shared/logging/err.ts`). `buildLogger(stream?)` and
+     `buildHttpLogger(log)` build the logger and the access-line
+     middleware, so a test reads the lines the real options write.
+     Decisions I made, each one Jacob can veto: a logged provider URL
+     keeps scheme and host and drops the query string, the fragment
+     and the user-info part; a `cause` is written to three levels
+     under the logged error; the `err` object holds the named keys and
+     no other; the access line is under test because the middleware
+     now hands its serializers the request, the response and the
+     error themselves; a URL that is not `http` or `https` is
+     written as its scheme; the serializer does not throw; a label
+     handed to `attempt()` names an action and ids (the email record
+     label names no address); `pathOf` writes a `phone:` segment of a
+     conversation path as `phone:*`, and reads each segment the way
+     the router does (after one percent-decoding); a text that does
+     not parse as a URL is written as its scheme, or as its path with
+     no user-info part; an HTTP client error for a URL the client
+     refuses is written with the message `Invalid URL` and a stack
+     of frame lines. For Jacob, a later lane: should
+     a conversation key leave the URL (an id, or the body)? API only;
+     no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
