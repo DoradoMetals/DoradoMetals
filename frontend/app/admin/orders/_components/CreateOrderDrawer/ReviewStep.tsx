@@ -51,6 +51,7 @@ import {
   addressLabel,
   formatTime,
 } from '../../_lib/createOrderView'
+import { unitSymbol } from '../../_lib/format'
 import { Row } from './parts'
 import type { DrawerViewer } from './index'
 
@@ -289,7 +290,7 @@ function CustomerLots({ rows, preview }: { rows: LotRow[]; preview: OrderPreview
             : [PURITY_NAME[row.purity], row.metal_id].filter(Boolean).join(' ') || 'Scrap',
           lot: `Lot ${index + 1}`,
           qty: bullion ? row.quantity || DASH : DASH,
-          preMelt: bullion ? DASH : `${row.pre_melt} ${row.unit}`,
+          preMelt: bullion ? DASH : `${row.pre_melt} ${unitSymbol(row.unit)}`,
           postMelt: DASH,
           purity: bullion || !row.purity ? DASH : `${percentOf(Number(row.purity))}%`,
           premium: premium === null ? DASH : `${premium}%`,
@@ -313,7 +314,8 @@ function RefinerLots({ lot_ids, preview }: { lot_ids: string[]; preview: OrderPr
           lot: lot?.reference ? `Lot ${lot.reference}` : '',
           qty: lot?.quantity != null ? String(lot.quantity) : DASH,
           preMelt: DASH,
-          postMelt: lot?.post_melt != null ? `${lot.post_melt} ${lot.unit ?? ''}`.trim() : DASH,
+          postMelt:
+            lot?.post_melt != null ? `${lot.post_melt} ${unitSymbol(lot.unit ?? '')}`.trim() : DASH,
           purity: lot?.purity != null ? `${percentOf(lot.purity)}%` : DASH,
           premium: lot?.premium != null ? `${percentOf(lot.premium)}%` : DASH,
           estimate: line ? formatMoney(line.total) : DASH,

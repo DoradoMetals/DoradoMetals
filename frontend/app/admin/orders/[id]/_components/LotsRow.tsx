@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Button, Checkbox, Link, TableCell, TableRow, Text } from '@dorado/components'
 import type { OrderLotPatch, OrderLotView } from '@dorado/contracts'
 
-import { formatTotal } from '../../_lib'
+import { formatTotal, unitSymbol } from '../../_lib'
 import { WEIGHT_LABELS, formatDecimal, formatFixed, percentToRatio, ratioToPercent } from '../_lib'
 import { DecimalField } from './DecimalField'
 
@@ -40,7 +40,7 @@ export function LotsRow({
   lotHref,
 }: LotsRowProps) {
   const bullion = lot.lot.bullion_id != null
-  const unit = lot.lot.unit
+  const unit = unitSymbol(lot.lot.unit)
   const commit = editable && onEdit ? (patch: OrderLotPatch) => onEdit(lot.id, patch) : undefined
   const price = lot.line_total == null ? '—' : formatTotal(lot.line_total)
   const reference = lot.lot.reference

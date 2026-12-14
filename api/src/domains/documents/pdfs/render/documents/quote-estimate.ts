@@ -23,7 +23,7 @@ function spotLine(pricing: OrderPricing): string {
   const listed =
     quoted.length > 1 ? `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}` : quoted.join('')
   const at = `Priced against spot on ${formatSpotsAt(pricing.spots_at)}`
-  return listed ? `${at}: ${listed} per oz.` : `${at}.`
+  return listed ? `${at}: ${listed} per toz.` : `${at}.`
 }
 
 export function buildQuoteEstimateHtml({

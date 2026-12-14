@@ -197,7 +197,7 @@ test('the quote estimate carries the checkout code, the fulfilment and payout op
   if (order.lots.some((lot) => lot.lot.bullion_id === null)) {
     assert.ok(html.includes('>Weight '), 'a scrap row lost its weight label')
     assert.ok(!/gross|\(est\.\)/i.test(html), 'a scrap row still says gross or est.')
-    assert.ok(html.includes(' per oz ('), 'a scrap row lost its per-oz price')
+    assert.ok(html.includes(' per toz ('), 'a scrap row lost its per-toz price')
   }
   if (order.lots.some((lot) => lot.lot.bullion_id !== null)) {
     assert.ok(html.includes('Quantity '), 'a bullion row lost its quantity label')

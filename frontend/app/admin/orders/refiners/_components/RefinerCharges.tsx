@@ -27,7 +27,7 @@ export function RefinerCharges({ view, content = 'loaded', onRetry }: RefinerCha
           <FigureField label="Payment Charge" value={formatMoney(view.totals.payment_charge)} />
           {view.direction === 'sell' ? (
             <FigureField
-              label="Pool Oz Remediated"
+              label="Pool Troy Oz Remediated"
               value={formatOunces(view.totals.pool_oz_remediated)}
             />
           ) : (

@@ -93,19 +93,32 @@ describe('MatchLinesDrawer (1160:22869 / 1160:23348, bodies 1047:22078 / 1048:31
     expect(within(matched).getByText('ELM-88431')).toBeTruthy()
     expect(within(matched).getByText('139.0 g')).toBeTruthy()
     expect(within(matched).getByText('58.1%')).toBeTruthy()
-    expect(within(matched).getByText('2.531 oz')).toBeTruthy()
+    expect(within(matched).getByText('2.531 toz')).toBeTruthy()
     expect(within(matched).getAllByText('RS-2493-A · Gold').length).toBeGreaterThan(0)
     const unmatched = screen.getByRole('region', { name: 'Unmatched' })
     expect(within(unmatched).getByText('Choose a lot')).toBeTruthy()
     const missing = screen.getByRole('region', { name: 'Not on invoice' })
     expect(within(missing).getByText('Lot 2488-A')).toBeTruthy()
-    expect(within(missing).getByText('4.199 oz est.')).toBeTruthy()
+    expect(within(missing).getByText('4.199 toz est.')).toBeTruthy()
     expect(within(missing).getByText('Attach an invoice line')).toBeTruthy()
     const extra = screen.getByRole('region', { name: 'Extra on invoice' })
-    expect(within(extra).getByText('0.127 oz')).toBeTruthy()
+    expect(within(extra).getByText('0.127 toz')).toBeTruthy()
     expect(within(extra).queryByRole('combobox')).toBeNull()
     expect(within(panel()).getByRole('button', { name: 'Cancel' })).toBeTruthy()
     expect(panel().className).toContain('sm:w-(--drawer-md)')
+  })
+
+  it('a line weighed in troy ounces shows toz and never t oz', () => {
+    open({
+      parse: {
+        ...parse,
+        lines: [{ ...parse.lines[3]!, unit: 't oz', weight: 3 }],
+        not_on_invoice: [],
+      },
+    })
+    const extra = screen.getByRole('region', { name: 'Extra on invoice' })
+    expect(within(extra).getByText('3 toz')).toBeTruthy()
+    expect(within(panel()).queryByText(/t oz/)).toBeNull()
   })
 
   it('Apply matches hands back the picks and writes nothing itself', () => {

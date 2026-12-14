@@ -58,7 +58,10 @@ const prettyUnit = (unit: string): string => {
 
 const labelOf = (min: number, max: number | null, unit: string): string => {
   const n = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-  return max === null ? `${n.format(min)}+ ${unit}` : `${n.format(min)}–${n.format(max)} ${unit}`
+  const symbol = unit === 'oz' ? 'toz' : unit
+  return max === null
+    ? `${n.format(min)}+ ${symbol}`
+    : `${n.format(min)}–${n.format(max)} ${symbol}`
 }
 
 const topOf = (bands: RateBand[]): number | null => {

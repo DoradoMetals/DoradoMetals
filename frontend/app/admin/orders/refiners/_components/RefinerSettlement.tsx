@@ -11,6 +11,7 @@ import type {
 } from '@dorado/contracts'
 
 import { formatTotal, pluralize } from '../../_lib'
+import { formatOunces } from '../_lib'
 import { RefinerCardShell, type RefinerCardContent } from './RefinerCardShell'
 
 export type RefinerSettlementProps = {
@@ -36,13 +37,7 @@ const looks: Record<RefiningSettlementState, Look> = {
   Cancelled: { intent: 'danger' },
 }
 
-const fineOz = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3,
-})
-
-const ounces = (oz: number, metal: string): string =>
-  `${fineOz.format(oz)} oz ${metal.toLowerCase()}`
+const ounces = (oz: number, metal: string): string => `${formatOunces(oz)} ${metal.toLowerCase()}`
 
 function badgeLabel(order: RefiningOrderRead): string {
   const { state, settled_lots, lot_count } = order.settlement
@@ -179,10 +174,10 @@ export function RefinerSettlement({
               </Alert>
             ) : null}
             <Fact
-              label="Estimated fine oz"
+              label="Estimated fine toz"
               values={perMetal(rows, (row) => row.estimated_content) ?? ['—']}
             />
-            <Fact label="Settled fine oz" values={settled ?? [blank]} quiet={settled === null} />
+            <Fact label="Settled fine toz" values={settled ?? [blank]} quiet={settled === null} />
             <Fact
               label="Variance"
               values={variance ?? [blank]}

@@ -43,4 +43,49 @@ describe('AdoptAssayBody', () => {
     expect(screen.getByText('Ours: 58.3%')).toBeTruthy()
     expect(screen.getByText('Ours: 139.22 g')).toBeTruthy()
   })
+
+  // The screen never prints the stored unit value 't oz'. Its figures read toz.
+  // The unit that an edit reports stays 't oz'.
+  describe('lots weighed in troy ounces', () => {
+    const troy = candidates.map((candidate) => ({
+      ...candidate,
+      current: { ...candidate.current, unit: 't oz' },
+      refiner: candidate.refiner && { ...candidate.refiner, unit: 't oz' },
+      proposed: { ...candidate.proposed, unit: 't oz' },
+    }))
+
+    test('Desktop: the Ours and Refiner figures and the weight fields read toz', () => {
+      render(<AdoptAssayBody candidates={troy} />)
+      expect(screen.getByText(/^Ours 139\.22\b/).textContent).toBe('Ours 139.22 toz · 58.3%')
+      expect(screen.getByText(/^Refiner 138\.90\b/).textContent).toBe('Refiner 138.90 toz · 58.1%')
+      expect(screen.getAllByText(/^(?:toz|t oz)$/).map((el) => el.textContent)).toEqual([
+        'toz',
+        'toz',
+      ])
+      expect(screen.queryByText(/\bt oz\b/)).toBeNull()
+    })
+
+    test('Mobile: the Ours message and the weight fields read toz', () => {
+      render(<AdoptAssayBody candidates={troy} layout="mobile" />)
+      expect(screen.getByText(/^Ours: 139\.22\b/).textContent).toBe('Ours: 139.22 toz')
+      expect(screen.getAllByText(/^(?:toz|t oz)$/).map((el) => el.textContent)).toEqual([
+        'toz',
+        'toz',
+      ])
+      expect(screen.queryByText(/\bt oz\b/)).toBeNull()
+    })
+
+    test('an edit still reports the unit t oz', () => {
+      const onFiguresChange = vi.fn()
+      render(<AdoptAssayBody candidates={troy} onFiguresChange={onFiguresChange} />)
+      const purity = screen.getByLabelText('Purity, 14K Gold')
+      fireEvent.change(purity, { target: { value: '58.4' } })
+      fireEvent.blur(purity)
+      expect(onFiguresChange).toHaveBeenCalledWith(troy[0]!.id, {
+        post_melt: 138.9,
+        purity: 0.584,
+        unit: 't oz',
+      })
+    })
+  })
 })

@@ -15,7 +15,7 @@ export const formatMoney = (value: number | null | undefined): string =>
   value == null ? DASH : cents.format(value)
 
 export const formatOunces = (value: number | null | undefined): string =>
-  value == null ? DASH : `${ounces.format(value)} oz`
+  value == null ? DASH : `${ounces.format(value)} toz`
 
 export const formatWeight = (value: number | null | undefined): string =>
   value == null ? DASH : weight.format(value)

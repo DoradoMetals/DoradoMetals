@@ -76,7 +76,7 @@ export function labelled(label: string, value: string): string {
 
 export function weightFact(value: number | null | undefined, unit: string | null): string {
   const amount = value == null ? DASH : decimal(value, 1, 1)
-  return labelled('Weight', [amount, unit].filter(Boolean).join(' '))
+  return labelled('Weight', [amount, unit === 't oz' ? 'toz' : unit].filter(Boolean).join(' '))
 }
 
 export function percent(value: number | null | undefined): string {
@@ -84,7 +84,7 @@ export function percent(value: number | null | undefined): string {
 }
 
 export function ounces(value: number | null | undefined): string {
-  return value == null ? DASH : `${decimal(value, 3, 3)} oz`
+  return value == null ? DASH : `${decimal(value, 3, 3)} toz`
 }
 
 export function rate(value: number | null | undefined): string {

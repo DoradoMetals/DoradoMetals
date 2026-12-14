@@ -5,6 +5,7 @@ import { AdminOrderCreate, RefiningOrderCreate } from '@dorado/contracts'
 import { emptyDrawerState, type DrawerState } from '../../_lib/createOrder'
 import {
   IDS,
+  ON_HAND,
   desktop,
   drawer,
   mountDrawer,
@@ -87,6 +88,29 @@ describe('Review for a customer purchase', () => {
     expect(within(dialog).getByText('75%')).toBeTruthy()
     expect(within(dialog).getByText('98%')).toBeTruthy()
     expect(within(dialog).getByText('1 oz Gold American Eagle')).toBeTruthy()
+  })
+
+  // The screen never prints the stored unit value 't oz'. The value the order is
+  // created with stays 't oz'.
+  const inTroyOunces = () => {
+    const [scrap, bullion] = purchaseState().lots!
+    return purchase({ lots: [{ ...scrap!, unit: 't oz' }, bullion!] })
+  }
+
+  test('the pre-melt cell of a lot in troy ounces reads toz, never t oz', async () => {
+    const { dialog } = await toReview(inTroyOunces())
+    const cell = await within(dialog).findByText(/^12\.40\b/)
+    expect(cell.textContent).toBe('12.40 toz')
+    expect(within(dialog).queryByText(/\bt oz\b/)).toBeNull()
+  })
+
+  test('a lot in troy ounces is still created with the unit t oz', async () => {
+    const { dialog, hits } = await toReview(inTroyOunces())
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create order' }))
+    await waitFor(() => expect(created(hits, '/orders/admin')).toBeTruthy())
+    expect(created(hits, '/orders/admin')!.body).toMatchObject({
+      lots: [{ metal_id: 'Gold', pre_melt: 12.4, unit: 't oz' }, { quantity: 10 }],
+    })
   })
 
   test('the Transaction card shows the method, payout account and the locked spot from the preview', async () => {
@@ -280,6 +304,16 @@ describe('Review for a Refiner Sale', () => {
     expect(to.nextElementSibling?.textContent).toBe('Asahi Refining')
     expect(within(dialog).getByText('From').nextElementSibling?.textContent).toBe('Keller office')
     expect(within(dialog).getByText('Lot 2481-A')).toBeTruthy()
+  })
+
+  test('the post-melt cell of an on-hand lot in troy ounces reads toz, never t oz', async () => {
+    const { dialog } = await toReview(refinerSale, {
+      'GET /lots': ON_HAND.map((lot) => ({ ...lot, unit: 't oz' })),
+    })
+    const first = await within(dialog).findByText(/^139\.22\b/)
+    expect(first.textContent).toBe('139.22 toz')
+    expect(within(dialog).getByText(/^60\.94\b/).textContent).toBe('60.94 toz')
+    expect(within(dialog).queryByText(/\bt oz\b/)).toBeNull()
   })
 
   test('Create posts one RefiningOrderCreate carrying the lot ids, the drop-off and the note', async () => {

@@ -130,7 +130,7 @@ for (const size of SIZES) {
         await expect(
           settlement
             .getByText(
-              `${fineOz.format(row.estimated_content as number)} oz ${row.metal_id.toLowerCase()}`,
+              `${fineOz.format(row.estimated_content as number)} toz ${row.metal_id.toLowerCase()}`,
               { exact: true }
             )
             .first()

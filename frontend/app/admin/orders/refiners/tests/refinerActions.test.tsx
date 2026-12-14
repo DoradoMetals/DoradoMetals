@@ -324,7 +324,8 @@ describe('RefinerOrderScreen cards', () => {
     const card = (await screen.findAllByRole('region', { name: 'Charges' }))[0]!
     expect(within(card).getByText('Payment Charge')).toBeTruthy()
     expect(within(card).getByText('$20.00')).toBeTruthy()
-    expect(within(card).getByText('Pool Oz Remediated')).toBeTruthy()
+    expect(within(card).getByText('Pool Troy Oz Remediated')).toBeTruthy()
+    expect(within(card).getByText('0.003 toz')).toBeTruthy()
     expect(within(card).queryByRole('textbox')).toBeNull()
   })
 

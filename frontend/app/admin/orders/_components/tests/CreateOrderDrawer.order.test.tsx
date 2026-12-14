@@ -5,6 +5,7 @@ import { emptyDrawerState } from '../../_lib/createOrder'
 import {
   EMPLOYEE,
   IDS,
+  ON_HAND,
   desktop,
   drawer,
   lastPreview,
@@ -303,6 +304,15 @@ describe('Lots for refiner orders', () => {
     expect(hits.find((hit) => hit.path === '/lots')?.url.searchParams.get('position')).toBe(
       'on hand'
     )
+  })
+
+  test('an on-hand lot weighed in troy ounces shows toz and never t oz', async () => {
+    stubDrawerApi({ 'GET /lots': [{ ...ON_HAND[0], unit: 't oz', post_melt: 10 }] })
+    mountDrawer({ initial: { ...emptyDrawerState('refiner_sale'), refiner_id: IDS.refiner } })
+    const dialog = await drawer()
+    expect(await within(dialog).findByText('14 Karat Gold')).toBeTruthy()
+    expect(await within(dialog).findByText('10 toz')).toBeTruthy()
+    expect(within(dialog).queryByText(/t oz/)).toBeNull()
   })
 
   test('a Refiner Sale with no on-hand lots shows the empty table', async () => {
