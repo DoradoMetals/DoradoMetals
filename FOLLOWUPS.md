@@ -268,6 +268,8 @@ that is the backfill queue for the Figma worker.
 
 ### Left by gate 42 (ruling 177, 2026-12-13)
 
+- Decided 2026-12-13 (third round, `docs/waves/staging-fixes-2026-12-13.md` items 18-27): the follow-up lane below also adds the 12K gold label (0.500); search title and email follow ruling 177 as written; no Refiners crumb; mobile breadcrumbs; Primary button without the transparent border; Rates metal cards keep one height (ruling 174); publishes done.
+
 Gate 42 is green and on UAT: migration 309 on dev, genesis baseline 002-309.
 One follow-up lane, tests first, not started:
 

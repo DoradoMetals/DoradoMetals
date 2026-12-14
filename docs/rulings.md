@@ -918,12 +918,13 @@ file named at the top of this file.
   height"; Jacob, the same day: *"this shouldn't be a hard and fast rule ...
   it would look stupid on the leads card or any of the entity screens ...
   Shouldn't even be a rule, only where visually I want that to be the case
-  which I will point out."* It holds on the Spots page only (the Adjustments
-  / Global Default / Sources row): there the cards stretch to the tallest,
-  content top-aligned, the grid carries no `items-start`, and in Figma the
-  cards are "Fill container" tall. Everywhere else the Figma frame decides,
-  and no worker or lane stretches a row of cards unless Jacob named that
-  row. Jacob, 2026-12-13.
+  which I will point out."* It holds on two rows he has named: the Spots
+  page's Adjustments / Global Default / Sources row, and the Rates page's
+  metal cards (*"No, I like those heights matching."*). There the cards
+  stretch to the tallest, content top-aligned, the grid carries no
+  `items-start`, and in Figma the cards are "Fill container" tall.
+  Everywhere else the Figma frame decides, and no worker or lane stretches a
+  row of cards unless Jacob named that row. Jacob, 2026-12-13.
 - **175 — Anything with many states is catalogued and drawn before it is
   built.** A banner, an activity kind, a status, a badge: every state, its
   wording, intent and icon, the table or enum that holds it and the Figma
@@ -939,7 +940,12 @@ file named at the top of this file.
   never Admin › Orders › Sales). A crumb links to its own path; the last one
   is the page and does not link. If a level should be a crumb, it becomes a
   route first. Jacob, 2026-12-13 (Orders list): "Breadcrumb should match the
-  url."
+  url." A segment with no page of its own has no crumb and the URL stays:
+  `/admin/orders/refiners/...` reads Admin › Orders › {page}, because refiner
+  orders are a filter on the Orders screen (*"If we ever end up with
+  individual customer/refiner order screens, then we can have a breadcrumb
+  for it."*). The breadcrumb shows on mobile as on desktop; Figma draws it
+  there and the code follows.
 
 - **177 — A scrap line is named by its karat label, or "Scrap {Metal}".**
   A scrap line whose purity is within reach of a standard takes the label

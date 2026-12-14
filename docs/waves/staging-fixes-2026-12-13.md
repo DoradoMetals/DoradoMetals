@@ -69,8 +69,9 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
    content-sized; drop it. Figma: the cards in that row are "Fill container"
    tall. Jacob narrowed this the same day: it is not a rule, it holds on the
    Spots page only, and he points out any other row. The Rates page's metal
-   card grid also lost `items-start` in gate 41; it goes back to content
-   height in the next pricing lane, with its test.
+   card grid also lost `items-start` in gate 41; Jacob, asked whether it
+   goes back to content height: "No, I like those heights matching." It
+   stays stretched, and ruling 174 names that row too.
 
 ## Documents
 
@@ -194,6 +195,47 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     deletes only proven zero-instance components; never a screen.
 17. **Response rate tile: deferred.** Jacob works on it himself later; the
     four options (661:3319) stay as drawn and nothing is built.
+
+## Decided by Jacob, 2026-12-13 (third round)
+
+18. **No Refiners crumb.** Jacob: "we have refiner orders as a filter on the
+    orders screen ... If we ever end up with individual customer/refiner
+    order screens, then we can have a breadcrumb for it." No
+    `/admin/orders/refiners` list page is built. A path segment with no page
+    of its own has no crumb: the refiner screens read Admin › Orders ›
+    {page}; the URLs do not move. Figma: the two refiner draft screens in
+    the Orders file lose "Refiners" from the crumb; then code
+    (`RefinerDraft`, `RefinerHeader` already skips it). Ruling 176 amended.
+19. **Mobile shows the breadcrumb.** Figma is right ("probably figma"); code
+    hid it on every mobile screen (`EntityHeader.tsx:75`, the list screens
+    pass `undefined`). Code follows the Figma mobile headers.
+20. **12K gold gets a label.** "I guess we can add a 12k label, why not?" A
+    `metals.purity_labels` row for gold at 0.500, reach by the migration 309
+    rule. In the ruling 177 follow-up lane.
+21. **The Orders card checkbox stays top right.** "Leave where it is. This
+    one is different from what the rest will be." The Leads mobile row keeps
+    its own column, upper left (item 14).
+22. **Rates metal cards keep one height.** See item 4; ruling 174 names the
+    row.
+23. **Search title and order-received email follow ruling 177 as written:**
+    the karat label within reach, "Scrap {Metal}" only outside it.
+24. **The Primary button matches Figma.** "I think it should just match
+    figma personally." The `border border-transparent` that makes it 2 px
+    wider (120 against 118) goes, without a height or width shift on the
+    bordered variants beside it.
+25. **Go ahead:** Leads table columns as fit / fill; label reach stays 0.03;
+    the spot header code follows Figma on review differences 1 to 5.
+26. **Publishes are done** (Jacob: Library, Orders, Inventory, Fulfillment).
+    Unblocks the Inventory and Fulfillment component moves and the next
+    Library sync to code.
+27. **Later:** lane keys (Twilio, Moov, Plaid, Google Places, Railway staging
+    token) and production day.
+
+Asked again in plain words, no answer yet: the chart line and rest point
+(Figma: straight segments, grey rest point; code: smoothed, series colour),
+the three icon buttons on the customer screen's Orders card, the roles lane,
+the Oct 9 Inventory restores, the Library Entity Header's "Assign and
+buttons" row.
 
 ## Parked
 
