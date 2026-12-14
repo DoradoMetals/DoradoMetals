@@ -467,7 +467,7 @@ export async function cancel(
 }
 
 export const SALE_CANCEL_WORLD = {
-  openIntentRefFor: paymentsService.openIntentRefFor,
+  liveIntentFor: paymentsService.liveIntentFor,
   cancelIntent: paymentsService.cancelIntentByRef,
   voidLabel: (shipment_id: string) =>
     shippingOperations.cancelLabel({ shipment_id, carrier_id: undefined }).then(() => undefined),
@@ -481,6 +481,11 @@ export async function cancelSale(
   const order = await viewOf(order_id)
   rules.assertDirection(order.order.direction, 'sale', 'cancelling a sale')
   rules.assertReasonGiven(choices.reason, `cancelling order ${order.order.number}`)
+  rules.assertSaleCancellable(order)
+
+  const live = await world.liveIntentFor(order_id)
+  rules.assertIntentCancellable(order, live?.status)
+  if (live && live.status !== 'canceled') await world.cancelIntent(live.id)
 
   await withTransaction(async (tx) => {
     await ordersRepo.lock(order_id, tx)
@@ -491,10 +496,6 @@ export async function cancelSale(
     await actionReasons.create({ order_id, action: 'cancel', reason: choices.reason as string }, tx)
   })
 
-  const intent_ref = await world.openIntentRefFor(order_id)
-  if (intent_ref) {
-    await attempt(`cancel intent of order ${order_id}`, () => world.cancelIntent(intent_ref))
-  }
   for (const shipment of order.shipments) {
     if (shipment.direction !== 'Outbound' || !shipment.tracking_number) continue
     await attempt(`void label of shipment ${shipment.id}`, () => world.voidLabel(shipment.id))

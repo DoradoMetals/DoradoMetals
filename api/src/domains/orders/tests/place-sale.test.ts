@@ -37,6 +37,18 @@ function recorder(): Transport & { sent: Message[] } {
   }
 }
 
+function recordingAuthorize() {
+  const authorized: { payment_intent_id: string; cents: number }[] = []
+  const world: typeof place.LIVE = {
+    buyLabel: async () => {},
+    authorize: async (payment_intent_id: string, cents: number) => {
+      authorized.push({ payment_intent_id, cents })
+    },
+    confirm: async () => {},
+  }
+  return { authorized, world }
+}
+
 const NO_SIDE_EFFECTS: typeof place.LIVE = {
   buyLabel: async () => {},
   authorize: async () => {},
@@ -107,11 +119,12 @@ test('payment_intent.succeeded confirms the order the intent is attached to', as
     await seedIntent(c, pi, { order_id: orderId })
 
     let sends = 0
-    await paymentsWebhook.applyIntentEvent(
-      { id: pi, status: 'succeeded', amount: 5178, amount_received: 5178 },
-      undefined,
-      { retrieve: async () => ({ id: 'unused' }), confirm: async () => void (sends += 1) }
-    )
+    const event = { id: pi, status: 'succeeded', amount: 5178, amount_received: 5178 }
+    await paymentsWebhook.applyIntentEvent(event, undefined, {
+      retrieve: async () => ({ id: 'unused' }),
+      confirm: async () => void (sends += 1),
+      retrieveIntent: async () => event,
+    })
 
     assert.equal(sends, 1, 'a fully settled intent did not confirm its order')
   })
@@ -124,11 +137,12 @@ test('payment_intent.processing does NOT confirm the order', async () => {
     await seedIntent(c, pi, { order_id: orderId })
 
     let sends = 0
-    await paymentsWebhook.applyIntentEvent(
-      { id: pi, status: 'processing', amount: 5178, amount_received: 0 },
-      undefined,
-      { retrieve: async () => ({ id: 'unused' }), confirm: async () => void (sends += 1) }
-    )
+    const event = { id: pi, status: 'processing', amount: 5178, amount_received: 0 }
+    await paymentsWebhook.applyIntentEvent(event, undefined, {
+      retrieve: async () => ({ id: 'unused' }),
+      confirm: async () => void (sends += 1),
+      retrieveIntent: async () => event,
+    })
 
     assert.equal(sends, 0, 'a merely processing intent confirmed its order')
     const { rows } = await query<{ status: string }>(
@@ -320,6 +334,72 @@ test('a paid-but-orderless intent is honoured: the order is created already Prep
   })
 })
 
+test('a processing intent with no order is attached without an authorize call, and the order comes back', async () => {
+  await inPinned(async (c: PoolClient) => {
+    const f = await fixtures(c)
+    assert.ok(f, 'no fixtures')
+    const checkout_id = await primeSaleCheckout(c, f)
+    const cents = await pricedCents(checkout_id)
+    assert.ok(cents > 0, 'the fixture order priced to zero, which defeats this test')
+    const pi = `pi_p9_processing_place_${Date.now()}`
+    await seedIntent(c, pi, { status: 'processing', cents, user_id: f.user_id })
+
+    const { authorized, world } = recordingAuthorize()
+    const placed = await place.place(checkout_id, world)
+
+    assert.deepEqual(authorized, [], 'a processing intent was sent an amount change')
+    assert.ok(placed.order.id, 'no order came back')
+    const { rows } = await query<{ order_id: string | null }>(
+      `SELECT i.order_id FROM payments.intents i
+         JOIN payments.attempts a ON a.intent_id = i.id
+        WHERE a.provider_ref = $1`,
+      [pi],
+      c
+    )
+    assert.equal(rows[0]?.order_id, placed.order.id, 'the intent was not attached to the order')
+  })
+})
+
+test('a succeeded intent with no order is attached without an authorize call', async () => {
+  await inPinned(async (c: PoolClient) => {
+    const f = await fixtures(c)
+    assert.ok(f, 'no fixtures')
+    const checkout_id = await primeSaleCheckout(c, f)
+    const cents = await pricedCents(checkout_id)
+    assert.ok(cents > 0, 'the fixture order priced to zero, which defeats this test')
+    const pi = `pi_p9_succeeded_place_${Date.now()}`
+    await seedIntent(c, pi, { status: 'succeeded', cents, settledCents: cents, user_id: f.user_id })
+
+    const { authorized, world } = recordingAuthorize()
+    const placed = await place.place(checkout_id, world)
+
+    assert.deepEqual(authorized, [], 'a succeeded intent was sent an amount change')
+    assert.equal(placed.state, 'Preparing', 'a paid order was born awaiting payment')
+  })
+})
+
+test('an open intent stored at another amount is sent one authorize call with its id and the cents of the cart', async () => {
+  await inPinned(async (c: PoolClient) => {
+    const f = await fixtures(c)
+    assert.ok(f, 'no fixtures')
+    const checkout_id = await primeSaleCheckout(c, f)
+    const cents = await pricedCents(checkout_id)
+    assert.ok(cents > 0, 'the fixture order priced to zero, which defeats this test')
+    const pi = `pi_p9_open_place_${Date.now()}`
+    await seedIntent(c, pi, {
+      status: 'requires_payment_method',
+      cents: cents + 12345,
+      user_id: f.user_id,
+    })
+
+    const { authorized, world } = recordingAuthorize()
+    const placed = await place.place(checkout_id, world)
+
+    assert.deepEqual(authorized, [{ payment_intent_id: pi, cents }])
+    assert.equal(placed.state, 'Awaiting Payment')
+  })
+})
+
 test('a paid intent at a DIFFERENT price than the cart is refused, naming support', async () => {
   await inPinned(async (c: PoolClient) => {
     const f = await fixtures(c)
@@ -449,15 +529,13 @@ test('a sale paid by card waits for the webhook before it confirms', async () =>
     assert.equal(placed.state, 'Awaiting Payment')
     assert.equal(t.sent.length, 0, 'the confirmation went out before the card was even charged')
 
+    const event = { id: pi, status: 'succeeded', amount: cents, amount_received: cents }
     const webhookWorld: typeof paymentsWebhook.LIVE = {
       retrieve: async () => ({ id: 'unused' }),
       confirm: (order_id) => emailService.sendOrderPlacedConfirmation(order_id, t),
+      retrieveIntent: async () => event,
     }
-    await paymentsWebhook.applyIntentEvent(
-      { id: pi, status: 'succeeded', amount: cents, amount_received: cents },
-      undefined,
-      webhookWorld
-    )
+    await paymentsWebhook.applyIntentEvent(event, undefined, webhookWorld)
 
     assert.equal((await orderRead.view(placed.order.id, c))?.state, 'Preparing')
     assert.equal(t.sent.length, 1, 'expected the confirmation once the webhook landed')

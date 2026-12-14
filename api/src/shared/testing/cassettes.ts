@@ -224,6 +224,9 @@ function applyMatchers(def: RecordedDefinition): void {
 
 export const SYNTHETIC = new Set([
   'stripe/cancel-intent-transient-error.json',
+  'stripe/live-intent-event.json',
+  'stripe/live-intent-none.json',
+  'stripe/live-intent-read.json',
   'stripe/self-heal-stale-intent.json',
 ])
 

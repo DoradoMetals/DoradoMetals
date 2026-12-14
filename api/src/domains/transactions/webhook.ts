@@ -26,18 +26,25 @@ import type {
   Instruments,
 } from '#providers/stripe/stripe.ts'
 
-export const LIVE: Instruments & { confirm: (order_id: string) => Promise<void> } = {
+export const LIVE: Instruments & {
+  confirm: (order_id: string) => Promise<void>
+  retrieveIntent: (provider_ref: string) => Promise<StripeIntentLike>
+} = {
   retrieve: stripe.retrievePaymentMethod,
   confirm: (order_id: string) => emailService.sendOrderPlacedConfirmation(order_id),
+  retrieveIntent: stripe.retrieveIntent,
 }
 
 const PLACED = ['purchase_order_created'] as const
 
+// The event says an intent changed. The state stored is the one Stripe holds when the
+// event is read, so a late or repeated event writes the same state as the newest one.
 export async function applyIntentEvent(
-  paymentIntent: StripeIntentLike,
+  event: StripeIntentLike,
   payment_method_ref?: unknown,
   world: typeof LIVE = LIVE
 ): Promise<void> {
+  const paymentIntent = await world.retrieveIntent(event.id)
   const prior = await findIntentByRef(paymentIntent.id)
   assertWebhookMatched(
     paymentIntent.id,
@@ -46,13 +53,24 @@ export async function applyIntentEvent(
 
   const order_id = prior?.direction === 'sale' ? prior.order_id : null
   if (paymentIntent.status === 'succeeded' && order_id) {
-    const owed = (await ordersRepo.getOne(order_id))?.totals?.post_charges_amount
+    const order = await ordersRepo.getOne(order_id)
+    const owed = order?.totals?.post_charges_amount
     if (settlementCovers(toDollars(paymentIntent.amount_received), owed)) {
       await withTransaction(async (tx) => {
         await rails.settleCardCharge(order_id, paymentIntent.id, tx)
         await credit.settleReservation(order_id, tx)
       })
-      if (!(await emails.hasSent(order_id, PLACED))) await world.confirm(order_id)
+      if (order?.cancelled_at) {
+        reportError({
+          at: 'stripe.webhook',
+          message:
+            `stripe settled ${toDollars(paymentIntent.amount_received)} against a cancelled ` +
+            `order - no order placed email was sent and the payment is refundable`,
+          extra: { order_id, provider_ref: paymentIntent.id },
+        })
+      } else if (!(await emails.hasSent(order_id, PLACED))) {
+        await world.confirm(order_id)
+      }
     } else {
       reportError({
         at: 'stripe.webhook',

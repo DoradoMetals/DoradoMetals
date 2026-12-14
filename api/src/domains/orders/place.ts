@@ -388,7 +388,7 @@ async function placeSale(
     return id
   })
 
-  if (intent && !intent.settled) await world.authorize(intent.payment_intent_id, cents)
+  if (intent && !intent.amount_fixed) await world.authorize(intent.payment_intent_id, cents)
   if (settled) await world.confirm(order_id)
   return order_id
 }
@@ -396,7 +396,7 @@ async function placeSale(
 async function openIntentFor(
   user_id: string,
   cents: number
-): Promise<{ payment_intent_id: string; settled: boolean }> {
+): Promise<{ payment_intent_id: string; settled: boolean; amount_fixed: boolean }> {
   rules.assertAboveStripeMinimum(cents)
   const intent = await intentsRepo.findOpenForUser(user_id)
   rules.assertOpenIntent(intent)
@@ -413,11 +413,11 @@ async function openIntentFor(
   }
 
   if (!rules.isSettled(intent.payment_status)) {
-    return { payment_intent_id: intent.payment_intent_id, settled: false }
+    return { payment_intent_id: intent.payment_intent_id, settled: false, amount_fixed: false }
   }
   rules.assertRepairable(intent, cents)
   const settled = intent.payment_status === 'succeeded'
-  return { payment_intent_id: intent.payment_intent_id, settled }
+  return { payment_intent_id: intent.payment_intent_id, settled, amount_fixed: true }
 }
 
 async function authorize(payment_intent_id: string, cents: number): Promise<void> {

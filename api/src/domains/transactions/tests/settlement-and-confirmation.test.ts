@@ -10,13 +10,9 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
 import query from '#shared/db/query.ts'
+import type { StripeIntentLike } from '#providers/stripe/stripe.ts'
 
-async function aSale(
-  c: PoolClient,
-  user_id: string,
-  owed: number,
-  reserved = 0
-): Promise<string> {
+async function aSale(c: PoolClient, user_id: string, owed: number, reserved = 0): Promise<string> {
   const { rows } = await query<{ id: string }>(
     `INSERT INTO orders.orders (direction, number, user_id)
      VALUES ('sale', nextval('orders.sale_number_seq'), $1) RETURNING id`,
@@ -69,10 +65,15 @@ const ledgerTypeOf = async (c: PoolClient, order_id: string): Promise<string | u
 const cancel = async (c: PoolClient, order_id: string) =>
   await query(`UPDATE orders.orders SET cancelled_at = now() WHERE id = $1`, [order_id], c)
 
-const silent: typeof webhook.LIVE = {
+const worldReading = (
+  live: StripeIntentLike,
+  over: Partial<typeof webhook.LIVE> = {}
+): typeof webhook.LIVE => ({
   retrieve: async () => ({ id: 'unused' }),
   confirm: async () => {},
-}
+  retrieveIntent: async () => live,
+  ...over,
+})
 
 test('settlementCovers refuses a short payment and ignores an order that owes nothing', () => {
   assert.equal(settlementCovers(100, 100), true)
@@ -93,10 +94,11 @@ test('a webhook that settled LESS than the order owes does not confirm it', asyn
       await anIntent(c, pi, order, 500)
 
       let sends = 0
+      const event = { id: pi, status: 'succeeded', amount: 50000, amount_received: 10000 }
       await webhook.applyIntentEvent(
-        { id: pi, status: 'succeeded', amount: 50000, amount_received: 10000 },
+        event,
         undefined,
-        { ...silent, confirm: async () => void (sends += 1) }
+        worldReading(event, { confirm: async () => void (sends += 1) })
       )
 
       assert.equal(
@@ -118,10 +120,11 @@ test('a webhook that settled the whole total does confirm it', async () => {
       await anIntent(c, pi, order, 500)
 
       let sends = 0
+      const event = { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 }
       await webhook.applyIntentEvent(
-        { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 },
+        event,
         undefined,
-        { ...silent, confirm: async () => void (sends += 1) }
+        worldReading(event, { confirm: async () => void (sends += 1) })
       )
 
       assert.equal(sends, 1, 'a fully settled card charge did not confirm the order')
@@ -243,15 +246,15 @@ test('the confirmation is NOT re-sent when one is already recorded as sent', asy
       )
 
       let sends = 0
+      const event = { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 }
       await webhook.applyIntentEvent(
-        { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 },
+        event,
         undefined,
-        {
-          retrieve: async () => ({ id: 'unused' }),
+        worldReading(event, {
           confirm: async () => {
             sends += 1
           },
-        }
+        })
       )
       assert.equal(sends, 0, 'the customer was told twice')
     },
@@ -268,17 +271,13 @@ test("the confirmation IS sent on the webhook's retry when the first send left n
       await anIntent(c, pi, order, 500, 'succeeded')
 
       let sends = 0
-      const counting: typeof webhook.LIVE = {
-        retrieve: async () => ({ id: 'unused' }),
+      const event = { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 }
+      const counting = worldReading(event, {
         confirm: async () => {
           sends += 1
         },
-      }
-      await webhook.applyIntentEvent(
-        { id: pi, status: 'succeeded', amount: 50000, amount_received: 50000 },
-        undefined,
-        counting
-      )
+      })
+      await webhook.applyIntentEvent(event, undefined, counting)
       assert.equal(
         sends,
         1,

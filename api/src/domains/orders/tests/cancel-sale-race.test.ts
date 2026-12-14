@@ -50,7 +50,7 @@ test('a settlement that lands after the first read is refused under the order lo
           order.id,
           { reason: 'customer changed their mind' },
           {
-            openIntentRefFor: async () => null,
+            liveIntentFor: async () => null,
             cancelIntent: async () => undefined,
             voidLabel: async () => undefined,
           }
@@ -84,7 +84,7 @@ test('a settlement that commits after the cancel still lands, and lands refundab
         order.id,
         { reason: 'customer changed their mind' },
         {
-          openIntentRefFor: async () => null,
+          liveIntentFor: async () => null,
           cancelIntent: async () => undefined,
           voidLabel: async () => undefined,
         }

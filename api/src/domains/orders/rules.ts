@@ -392,6 +392,22 @@ export function assertSaleCancellable(
   if (blocked) throw new Conflict(blocked)
 }
 
+export function assertIntentCancellable(
+  view: Pick<OrderActionFacts, 'order'>,
+  intent_status: string | null | undefined
+): void {
+  if (isSettled(intent_status)) {
+    const next =
+      intent_status === 'processing'
+        ? 'wait until it settles or fails, and when it has settled, refund the money first, then cancel'
+        : 'refund the money first, then cancel'
+    throw new Conflict(
+      `order ${view.order.number} has a payment that is ${intent_status} at Stripe - ` +
+        `${next} (ruling 133)`
+    )
+  }
+}
+
 export function assertReasonGiven(
   reason: string | null | undefined,
   what: string
