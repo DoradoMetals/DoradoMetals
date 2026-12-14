@@ -224,45 +224,46 @@ async function checkCode(
   })
 }
 
+async function sessionUser(session_id: string, required: boolean): Promise<User | undefined> {
+  const session = await authSessions.getOne(session_id)
+  if (required) rules.assertSession(session)
+  const user = session ? await users.getOne(session.userId) : undefined
+  if (required) rules.assertUser(user)
+  return user
+}
+
 async function verifyTarget(
   body: VerifyCodeBody,
   session_id: string | null
-): Promise<[OtpChannel, string]> {
-  if (session_id && !body.phone_number && !body.email) {
-    const session = await authSessions.getOne(session_id)
-    rules.assertSession(session)
-    const user = await users.getOne(session.userId)
-    rules.assertUser(user)
-    return [rules.stepUpChannel(user), rules.stepUpDestination(user)]
+): Promise<[OtpChannel, string, boolean]> {
+  const given =
+    body.phone_number || body.email
+      ? rules.destinationOf(body.channel, body.phone_number ?? null, body.email ?? null)
+      : null
+  const user = session_id ? await sessionUser(session_id, given === null) : undefined
+  if (user && rules.isStepUp(user, given)) {
+    return [rules.stepUpChannel(user), rules.stepUpDestination(user), true]
   }
-  return [
-    body.channel,
-    rules.destinationOf(body.channel, body.phone_number ?? null, body.email ?? null),
-  ]
+  return [body.channel, given ?? rules.destinationOf(body.channel, null, null), false]
 }
 
 export async function verifyCode(
   body: VerifyCodeBody,
   session_id: string | null
 ): Promise<[VerificationView, string[]]> {
-  const [channel, destination] = await verifyTarget(body, session_id)
+  const [channel, destination, stepUp] = await verifyTarget(body, session_id)
   const kind = rules.kindOf(channel)
   const subject = rules.subjectOf(kind, destination)
 
   const stepUpIdentifier = rules.identifierFor(rules.STEP_UP_OTP_TYPE, destination)
-  const stepUpOutstanding = session_id
-    ? await verifications.byIdentifier(stepUpIdentifier)
-    : undefined
+  const stepUpOutstanding = stepUp ? await verifications.byIdentifier(stepUpIdentifier) : undefined
 
-  const known =
-    channel === 'sms' ? await users.byPhone(destination) : await users.byEmail(destination)
   const pending =
     channel === 'sms'
       ? await pendingSignups.byPhone(destination)
       : await pendingSignups.byEmail(destination)
 
-  const stepping = Boolean(session_id && stepUpOutstanding)
-  const purpose = stepping ? 'step_up' : known || !pending ? 'sign_in' : 'sign_up'
+  const stepping = Boolean(stepUpOutstanding)
   const identifier = stepping
     ? stepUpIdentifier
     : channel === 'sms'
@@ -272,7 +273,8 @@ export async function verifyCode(
   const [row, status] = await checkCode(subject, kind, identifier, body.code)
   const now = Date.now()
   if (status !== 'verified') {
-    return [rules.verificationView(purpose, channel, destination, row, status, now), []]
+    const missed = stepping ? 'step_up' : pending ? 'sign_up' : 'sign_in'
+    return [rules.verificationView(missed, channel, destination, row, status, now), []]
   }
 
   if (stepping && session_id) {
@@ -282,9 +284,12 @@ export async function verifyCode(
       const stepped = await authSessions.update(session_id, { stepped_up_at: rules.stamp(now) }, tx)
       rules.assertApplied(stepped, 'the step-up stamp')
     })
-    return [rules.verificationView(purpose, channel, destination, row, status, now), []]
+    return [rules.verificationView('step_up', channel, destination, row, status, now), []]
   }
 
+  const known =
+    channel === 'sms' ? await users.byPhone(destination) : await users.byEmail(destination)
+  const purpose = known || !pending ? 'sign_in' : 'sign_up'
   const cookies = await mintSession(channel, destination, body.code, pending?.name)
 
   if (purpose === 'sign_up' && pending) {
@@ -515,6 +520,7 @@ export async function confirmChange(
     rules.assertApplied(closed, 'the pending change')
     const marked = await authSessions.update(session_id, { factor_changed: pending.factor }, tx)
     rules.assertApplied(marked, 'the one-factor-per-session mark')
+    await authSessions.removeOfUser(user.id, session_id, tx)
     const spent = await verifications.remove(identifier, tx)
     rules.assertApplied(spent, 'the confirmation code')
   })

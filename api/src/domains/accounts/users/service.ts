@@ -1,5 +1,6 @@
 import * as users from '#db/users/repo.ts'
 import * as authUsers from '#db/auth/users/repo.ts'
+import * as authSessions from '#db/auth/sessions/repo.ts'
 import * as assignmentsService from '#crm/assignments/service.ts'
 import * as employeesService from '#accounts/employees/service.ts'
 import * as rules from '#accounts/users/rules.ts'
@@ -48,6 +49,7 @@ export async function patch(id: string, body: UserPatch): Promise<AdminUser> {
     const written = await users.updateFacts(id, body, tx)
     rules.assertWritten(written, id)
     if (rules.namesBan(body)) await employeesService.assertAnOwnerCanSignIn(tx)
+    if (rules.setsBan(body)) await authSessions.removeOfUser(id, null, tx)
     if (body.role !== undefined) await employeesService.followRole(id, body.role, tx)
     if (rules.assignmentMoved(before, body)) {
       await assignmentsService.record(

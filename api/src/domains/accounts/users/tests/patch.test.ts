@@ -2,9 +2,11 @@ import { test, afterAll } from 'vitest'
 import assert from 'node:assert/strict'
 import request from 'supertest'
 import pool from '#pool'
+import type { PoolClient } from 'pg'
 import {
   mockSessions,
   restoreSessions,
+  as,
   asAdmin,
   asUser,
   anonymous,
@@ -14,6 +16,7 @@ import { LOCKS } from '#shared/testing/locks.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
 import { anOwner } from '#shared/testing/roles.ts'
+import { aSessionRow } from '#accounts/auth/tests/harness.ts'
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -170,6 +173,137 @@ test('the list and single-user reads carry the new fields', async () => {
       ]) {
         assert.ok(field in res.body[0], `the admin list is missing ${field}`)
       }
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+const REASON = 'banned by the session test'
+const DAY = 24 * 60 * 60 * 1000
+
+const sessionIdsOf = async (client: PoolClient, user_id: string): Promise<string[]> => {
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT id FROM auth.sessions WHERE "userId" = $1`,
+    [user_id]
+  )
+  return rows.map((row) => row.id).sort()
+}
+
+const patchAsAdmin = (id: string, body: object) =>
+  asAdmin(TEST_ACTOR, () => request(app).patch(`/api/users/${id}`).send(body))
+
+test('banning a user ends every session of theirs and no session of anyone else', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const customer = await aUser(client)
+      const bystander = await aUser(client)
+      await aSessionRow(client, customer.id)
+      await aSessionRow(client, customer.id, 30)
+      const kept = await aSessionRow(client, bystander.id)
+      assert.equal((await sessionIdsOf(client, customer.id)).length, 2)
+
+      const res = await patchAsAdmin(customer.id, { banned: true, ban_reason: REASON })
+
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      assert.deepEqual(await sessionIdsOf(client, customer.id), [])
+      assert.deepEqual(await sessionIdsOf(client, bystander.id), [kept])
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+test('a ban with an expiry that has not passed ends every session of the user', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const customer = await aUser(client)
+      await aSessionRow(client, customer.id)
+      await aSessionRow(client, customer.id, 30)
+
+      const res = await patchAsAdmin(customer.id, {
+        banned: true,
+        ban_reason: REASON,
+        ban_expires: new Date(Date.now() + DAY).toISOString(),
+      })
+
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      assert.deepEqual(await sessionIdsOf(client, customer.id), [])
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+test('banning a user who holds no session answers 200', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const customer = await aUser(client)
+
+      const res = await patchAsAdmin(customer.id, { banned: true, ban_reason: REASON })
+
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      assert.equal(res.body.banned, true)
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+test('a patch that sets banned to false ends no session', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const customer = await aUser(client)
+      await client.query(`UPDATE auth.users SET banned = true, "banReason" = $2 WHERE id = $1`, [
+        customer.id,
+        REASON,
+      ])
+      const first = await aSessionRow(client, customer.id)
+      const second = await aSessionRow(client, customer.id, 30)
+
+      const res = await patchAsAdmin(customer.id, { banned: false })
+
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      assert.deepEqual(await sessionIdsOf(client, customer.id), [first, second].sort())
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+test('a patch that does not set banned to true ends no session', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const customer = await aUser(client)
+      const staff = await anOwner(client)
+      const first = await aSessionRow(client, customer.id)
+      const second = await aSessionRow(client, customer.id, 30)
+
+      const assigned = await patchAsAdmin(customer.id, { assigned_to_id: staff.id })
+      assert.equal(assigned.status, 200, JSON.stringify(assigned.body))
+      const expiry = await patchAsAdmin(customer.id, { ban_expires: null })
+      assert.equal(expiry.status, 200, JSON.stringify(expiry.body))
+
+      assert.deepEqual(await sessionIdsOf(client, customer.id), [first, second].sort())
+    },
+    { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
+  )
+})
+
+test('a ban that the last-owner rule refuses leaves the sessions of the user', async () => {
+  await inPinnedTransaction(
+    async (client) => {
+      const only = await anOwner(client)
+      await client.query(`UPDATE auth.users SET role = 'user' WHERE role = 'owner' AND id <> $1`, [
+        only.id,
+      ])
+      const first = await aSessionRow(client, only.id)
+      const second = await aSessionRow(client, only.id, 30)
+
+      const res = await as(
+        only,
+        () =>
+          request(app).patch(`/api/users/${only.id}`).send({ banned: true, ban_reason: REASON }),
+        'owner'
+      )
+
+      assert.equal(res.status, 409, JSON.stringify(res.body))
+      assert.deepEqual(await sessionIdsOf(client, only.id), [first, second].sort())
     },
     { lock: LOCKS.USERS, actor: TEST_ACTOR.id }
   )

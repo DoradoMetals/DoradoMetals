@@ -284,10 +284,17 @@ export function nextSend(
 }
 
 export function nextAttempt(row: AuthOtpThrottle, now: number): Partial<AuthOtpThrottle> {
-  const attempts = row.attempts + 1
+  const until = ms(row.locked_until)
+  const lapsed = until !== null && until <= now
+  const attempts = (lapsed ? 0 : row.attempts) + 1
   return {
     attempts,
-    locked_until: attempts >= MAX_ATTEMPTS ? iso(now + LOCKOUT_SECONDS * 1000) : row.locked_until,
+    locked_until:
+      attempts >= MAX_ATTEMPTS
+        ? iso(now + LOCKOUT_SECONDS * 1000)
+        : lapsed
+          ? null
+          : row.locked_until,
   }
 }
 
@@ -390,10 +397,19 @@ export const detailsChangedLabel = (factor: Factor): string =>
 
 export const stepUpChannel = (user: User): OtpChannel => (user.emailVerified ? 'email' : 'sms')
 
+const stepUpValueOf = (user: User): string | null =>
+  stepUpChannel(user) === 'sms' ? user.phone_number : user.email
+
 export function stepUpDestination(user: User): string {
-  const value = stepUpChannel(user) === 'sms' ? user.phone_number : user.email
+  const value = stepUpValueOf(user)
   if (!value) throw new Forbidden('this account has no factor to send a code to')
   return value
+}
+
+// No destination named, or the session user's own.
+export function isStepUp(user: User, given: string | null): boolean {
+  if (given === null) return true
+  return given.toLowerCase() === stepUpValueOf(user)?.toLowerCase()
 }
 
 export function verificationView(
