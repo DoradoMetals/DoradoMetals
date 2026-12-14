@@ -140,3 +140,33 @@ test('parse is admin-only', async () => {
     })
   })
 })
+
+test('parse answers 422 for a statement whose text blocks pass the 4 MiB bound and 200 for an Elemetal statement', async () => {
+  const lines = ['Elemetal Refining LLC', 'ELM-88431 · 10.0 g · 92.5% 0.297 oz']
+  await inRefining(async (c) => {
+    const order = await anOrder(c, await aUser(c), { direction: 'purchase' }).withLots(1)
+    const refiner = await aRefiningOrder(c, order)
+    await asAdmin(TEST_ACTOR, async () => {
+      await imported(refiner.id, textPdf(lines, { filler: 5 * 1024 * 1024 }))
+      const refused = await parse(refiner.id)
+      assert.equal(refused.status, 422, refused.text)
+      assert.match(refused.text, new RegExp(refiner.id), 'the message does not name the order')
+    })
+  })
+  await inRefining(async (c) => {
+    const order = await anOrder(c, await aUser(c), { direction: 'purchase' }).withLots(1)
+    const refiner = await aRefiningOrder(c, order)
+    await asAdmin(TEST_ACTOR, async () => {
+      await imported(refiner.id, textPdf(lines))
+      const read = await parse(refiner.id)
+      assert.equal(read.status, 200, read.text)
+      const body = SettlementParse.parse(read.body)
+      assert.equal(body.format, 'elemetal')
+      assert.equal(body.supported, true)
+      assert.deepEqual(
+        body.lines.map((l) => l.line_reference),
+        ['ELM-88431']
+      )
+    })
+  })
+})

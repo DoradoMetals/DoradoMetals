@@ -12,24 +12,27 @@ const WORD_GAP = -200
 
 // Inflates one stream, counting the bytes as zlib gives them. The decode ends
 // when the count passes `limit` or zlib refuses the stream. The result is the
-// bytes only when the stream ended inside the limit, and the count of
-// what was decoded, whichever way it ended.
-const inflated = (data: Buffer, limit: number): Promise<[Buffer | null, number]> =>
+// bytes only when the stream ended inside the limit, the count of what was
+// decoded, whichever way it ended, and whether the count passed the limit.
+const inflated = (data: Buffer, limit: number): Promise<[Buffer | null, number, boolean]> =>
   new Promise((resolve) => {
     const inflater = createInflate({ chunkSize: INFLATE_CHUNK_BYTES })
     const chunks: Buffer[] = []
     let count = 0
     let settled = false
+    let over = false
     const settle = (complete: boolean): void => {
       if (settled) return
       settled = true
       inflater.destroy()
-      resolve([complete ? Buffer.concat(chunks, count) : null, count])
+      resolve([complete ? Buffer.concat(chunks, count) : null, count, over])
     }
     inflater.on('data', (chunk: Buffer) => {
       count += chunk.length
-      if (count > limit) settle(false)
-      else chunks.push(chunk)
+      if (count > limit) {
+        over = true
+        settle(false)
+      } else chunks.push(chunk)
     })
     inflater.on('end', () => settle(true))
     inflater.on('error', () => settle(false))
@@ -158,22 +161,26 @@ function keywordAt(src: string, word: string, from: number): number {
 // Each BT .. ET pair, found left to right in one pass. A BT with no ET after
 // it ends the scan. The bytes of a pair run from the B of its BT to the T of
 // its ET; at most `left` of them are scanned, and a pair that does not fit is
-// cut there, which ends the scan. Returns the text and the bytes scanned.
-function textBlocks(content: string, left: number): [string, number] {
+// cut there, which ends the scan. A pair that starts after the last of the
+// `left` bytes is not scanned and counts as cut. Returns the text, the bytes
+// scanned and whether a pair was cut.
+function textBlocks(content: string, left: number): [string, number, boolean] {
   const blocks: string[] = []
   let used = 0
   let from = 0
-  while (used < left) {
+  let cut = false
+  while (!cut) {
     const begin = keywordAt(content, 'BT', from)
     if (begin === -1) break
     const end = keywordAt(content, 'ET', begin + 2)
     if (end === -1) break
     const take = Math.min(end + 2 - begin, left - used)
-    blocks.push(shownText(content.slice(begin, begin + take)))
+    cut = take < end + 2 - begin
+    if (take > 0) blocks.push(shownText(content.slice(begin, begin + take)))
     used += take
     from = end + 2
   }
-  return [blocks.join('\n'), used]
+  return [blocks.join('\n'), used, cut]
 }
 
 // The /Filter value of a dictionary: a name, or an array from [ to the first
@@ -200,15 +207,20 @@ function filterOf(dict: string): string {
 // Streams are read in file order. The dictionary of a stream is looked for only
 // after the end of the stream before it. A stream with no endstream ends the
 // read. Three totals bound one document, and the text read up to the point one
-// is used up is returned:
+// is used up is returned, with `false` for whether the read is whole:
 //   - MAX_STREAMS streams, every stream found counting as one;
 //   - MAX_DOCUMENT_BYTES of decoded bytes, a stream counting what it decoded
 //     whether it is read or not; a decode stops at the smaller of
 //     MAX_STREAM_BYTES and what is left of that total, and a stream with no
 //     filter is read only when it fits in what is left;
 //   - MAX_BLOCK_BYTES of text blocks, taken in file order across streams.
+// The read is not whole when a total or the stream bound kept any byte from
+// being read: a stream that decodes past the bound, a stream the total cut or
+// kept out, a text block the total cut, or a stream found after a total is
+// used up. A stream the decoder refuses, a stream with a filter that is not
+// decoded, an image and a cross-reference stream leave the read whole.
 // After each stream scanned for text the event loop gets one turn.
-export async function pdfText(bytes: Uint8Array): Promise<string> {
+export async function pdfText(bytes: Uint8Array): Promise<[string, boolean]> {
   const buffer = Buffer.from(bytes)
   const raw = buffer.toString('latin1')
   const streams = new RegExp(STREAM)
@@ -217,8 +229,13 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
   let decodedBytes = 0
   let blockBytes = 0
   let streamCount = 0
+  let whole = true
   for (let match = streams.exec(raw); match; match = streams.exec(raw)) {
-    if (streamCount >= MAX_STREAMS) break
+    const spent = decodedBytes >= MAX_DOCUMENT_BYTES || blockBytes >= MAX_BLOCK_BYTES
+    if (spent || streamCount >= MAX_STREAMS) {
+      whole = false
+      break
+    }
     streamCount += 1
     const start = match.index + match[0].length
     const end = raw.indexOf('endstream', start)
@@ -235,18 +252,20 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
     if (filters === '') {
       decodedBytes += data.length
       if (data.length <= left) decoded = data
+      else whole = false
     } else if (filters.replace(/[[\]\s]/g, '') === '/FlateDecode') {
-      const [bytesOut, count] = await inflated(data, Math.min(MAX_STREAM_BYTES, left))
+      const [bytesOut, count, over] = await inflated(data, Math.min(MAX_STREAM_BYTES, left))
       decodedBytes += count
       decoded = bytesOut
+      if (over) whole = false
     }
     if (decoded) {
-      const [text, used] = textBlocks(decoded.toString('latin1'), MAX_BLOCK_BYTES - blockBytes)
+      const [text, used, cut] = textBlocks(decoded.toString('latin1'), MAX_BLOCK_BYTES - blockBytes)
       parts.push(text)
       blockBytes += used
+      if (cut) whole = false
       await turn()
     }
-    if (decodedBytes >= MAX_DOCUMENT_BYTES || blockBytes >= MAX_BLOCK_BYTES) break
   }
-  return parts.join('\n')
+  return [parts.join('\n'), whole]
 }
