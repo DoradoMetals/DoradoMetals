@@ -1,4 +1,4 @@
-import { Conflict } from '#shared/errors.ts'
+import { Conflict, Invalid } from '#shared/errors.ts'
 import { SettlementParseNotOnInvoice } from '@dorado/contracts'
 import type {
   OrderDocument,
@@ -18,6 +18,14 @@ export function assertSettlementImported(
   if (!document?.available || !document.pdf_id) {
     throw new Conflict(
       `refiner order ${refining_order_id} has no imported settlement - import the refiner's statement first`
+    )
+  }
+}
+
+export function assertWholeRead(whole: boolean, refining_order_id: string): void {
+  if (!whole) {
+    throw new Invalid(
+      `refiner order ${refining_order_id} has a settlement statement that is too large to read - enter the lines by hand`
     )
   }
 }

@@ -16,15 +16,18 @@ const shown = (line: string, kerned: boolean): string => {
   return `[${words.map((w) => `(${escaped(w)})`).join(' -250 ')}] TJ`
 }
 
+// `filler` is a count of spaces written inside the text block after the last
+// line, so the block runs that many bytes past the lines.
 export function textPdf(
   lines: string[],
-  options: { compress?: boolean; kerned?: boolean } = {}
+  options: { compress?: boolean; kerned?: boolean; filler?: number } = {}
 ): Buffer {
   const compress = options.compress ?? true
   const ops = lines.map(
     (line, i) => `${i === 0 ? '72 720 Td' : '0 -14 Td'} ${shown(line, !!options.kerned)}`
   )
-  const content = Buffer.from(`BT /F1 10 Tf ${ops.join('\n')} ET`, 'latin1')
+  const filler = ' '.repeat(options.filler ?? 0)
+  const content = Buffer.from(`BT /F1 10 Tf ${ops.join('\n')}${filler} ET`, 'latin1')
   const data = compress ? deflateSync(content) : content
   const filter = compress ? ' /Filter /FlateDecode' : ''
   const objects: Buffer[] = [
