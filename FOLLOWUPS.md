@@ -266,6 +266,29 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Left by gate 42 (ruling 177, 2026-12-13)
+
+Gate 42 is green and on UAT: migration 309 on dev, genesis baseline 002-309.
+One follow-up lane, tests first, not started:
+
+- `api/src/db/orders/sql/search.sql:53` titles a scrap lot "Gold Scrap"; it
+  becomes the ruling 177 name.
+- `api/src/db/media/emails/sql/content_order_received.sql:23` shows the bare
+  metal for a scrap line in the order-received email.
+- The three name lookups end `ORDER BY abs(...) LIMIT 1` with no tie-break. A
+  purity exactly half way between two standards (platinum 0.925, silver
+  0.9125) can read either label; the higher standard wins
+  (`, p.purity DESC`), with a test at each midpoint and one just outside the
+  reach (gold 0.5532).
+- `api/scripts/verify-backfill.mjs:572` says `metals.purity_labels` is seeded
+  by 175 and 176; 309 sets the reach now.
+- The refiner screens read `product_name ?? form ?? metal_id`, so a scrap
+  line there shows "Scrap" with no metal (`RefinerLots.tsx:87`,
+  `MatchLinesDrawer.tsx:51`). Not the bare metal, so not a ruling 177
+  break; noted.
+- The frontend `lint` script (`eslint .`) does not load: `typescript-eslint`
+  8.69 does not support TypeScript 7.0. No gate member runs it.
+
 ## D218 - the mailers are the Figma design, and the PDFs wear its system (ruling 95)
 
 Jacob, 2026-09-07: *"add a lane for updating our pdfs/mailers too."* Thirteen
