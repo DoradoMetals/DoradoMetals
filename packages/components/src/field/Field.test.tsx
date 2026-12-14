@@ -4,6 +4,12 @@ import * as React from 'react'
 
 import { FieldLabel, fieldOption, fieldPanel, fieldTrigger } from './Field'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLook,
+  expectNotAllowedCursor,
+  expectShowsNotAllowed,
+  shownCursor,
+} from '../test/disabledClasses'
 
 describe('Field chassis', () => {
   it('trigger wears the card border language and the invalid hook', () => {
@@ -51,5 +57,59 @@ describe('Field chassis', () => {
     )
     expect(getByText('Amount')).toBeTruthy()
     await expectNoAxeViolations(container)
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. The field trigger
+// and the field option are the one chassis behind Input, Select, Multiselect, Autocomplete, the
+// Popover trigger and the Chat composer. `pointer-events-none` on it hides the pointer from the
+// control, so the cursor of whatever lies beneath showed and no `not-allowed` could apply. The
+// trigger carries the cursor for both ways it is disabled (the `disabled` attribute, and Radix's or
+// a wrapper's `data-disabled`) and the option for Radix's `data-disabled`.
+describe('the Field chassis shows the not-allowed cursor when disabled', () => {
+  const tokens = (classes: string) => classes.split(' ')
+
+  it('the trigger carries the cursor for the disabled attribute and for data-disabled', () => {
+    expectNotAllowedCursor(tokens(fieldTrigger()), 'disabled:cursor-not-allowed', 'trigger')
+    expectNotAllowedCursor(tokens(fieldTrigger()), 'data-[disabled]:cursor-not-allowed', 'trigger')
+  })
+
+  it('the option carries the cursor for data-disabled and no pointer-events-none', () => {
+    expectNotAllowedCursor(tokens(fieldOption()), 'data-[disabled]:cursor-not-allowed', 'option')
+  })
+
+  it('the trigger and the option change nothing on hover while disabled', () => {
+    expectNoHoverLook(tokens(fieldTrigger()), 'trigger')
+    expectNoHoverLook(tokens(fieldOption()), 'option')
+  })
+
+  // The exact tokens: a guard turned inside out (`data-[disabled]:hover:bg-accent`) matches the
+  // same loose pattern.
+  it('an enabled option still shows the pointer and still lights on hover', () => {
+    const option = tokens(fieldOption())
+    expect(option).toContain('cursor-pointer')
+    expect(option).toContain('not-data-[disabled]:hover:bg-accent')
+    expect(option).toContain('not-data-[disabled]:hover:text-foreground')
+  })
+
+  // Disabled wins over read-only. `data-[readonly]:cursor-default` sorts after
+  // `data-[disabled]:cursor-not-allowed` at the same specificity, so a wrapper both disabled and
+  // read-only showed the plain arrow over its padding.
+  it('a trigger both disabled and read-only shows not-allowed', () => {
+    const { container } = render(<div data-disabled data-readonly className={fieldTrigger()} />)
+    expectShowsNotAllowed(container.firstElementChild!, 'disabled read-only trigger')
+  })
+
+  it('a read-only trigger that is not disabled keeps the default cursor', () => {
+    const { container } = render(<div data-readonly className={fieldTrigger()} />)
+    const trigger = container.firstElementChild!
+    expect(shownCursor(trigger, trigger)).toBe('cursor-default')
+  })
+
+  it('a disabled field is still dimmed and still reads as disabled text', () => {
+    const c = tokens(fieldTrigger())
+    expect(c).toContain('disabled:opacity-50')
+    expect(c).toContain('data-[disabled]:opacity-50')
+    expect(tokens(fieldOption())).toContain('data-[disabled]:opacity-50')
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import * as React from 'react'
 
 import { ArrowLeft } from '@dorado/icons'
@@ -537,5 +538,29 @@ describe('a disabled Button passes no pointer-down to a wrapper', () => {
     rerender(<Button onPointerDown={onPointerDown}>Go</Button>)
     fireEvent.pointerDown(getByRole('button', { name: 'Go' }), { button: 0 })
     expect(onPointerDown).toHaveBeenCalledTimes(1)
+  })
+})
+
+// docs/waves/disabled-cursor.md keeps one answer for every disabled control: a click on it does not
+// reach a clickable parent. A native disabled button is sent no click at all, so none bubbles; the
+// controls that are disabled by class only (Quantity Stepper, Link) must say the same by hand.
+describe('a click on a disabled Button does not reach a clickable parent', () => {
+  it('a disabled button inside a clickable parent leaves the parent alone; an enabled one reaches it', async () => {
+    const onParent = vi.fn()
+    const user = userEvent.setup()
+    const { getByRole, rerender } = render(
+      <div onClick={onParent}>
+        <Button disabled>Go</Button>
+      </div>
+    )
+    await user.click(getByRole('button', { name: 'Go' }))
+    expect(onParent).not.toHaveBeenCalled()
+    rerender(
+      <div onClick={onParent}>
+        <Button>Go</Button>
+      </div>
+    )
+    await user.click(getByRole('button', { name: 'Go' }))
+    expect(onParent).toHaveBeenCalledTimes(1)
   })
 })

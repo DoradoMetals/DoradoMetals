@@ -5,6 +5,7 @@ import * as React from 'react'
 import { DateRangePicker, formatRange, type DateRange } from './DateRangePicker'
 import { classList, setup } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import { expectNoHoverLook, expectNotAllowedCursor } from '../test/disabledClasses'
 
 function Controlled({ initial, month }: { initial?: DateRange; month: Date }) {
   const [value, setValue] = React.useState<DateRange | undefined>(initial)
@@ -46,7 +47,7 @@ describe('DateRangePicker state matrix', () => {
         "border",
         "border-border",
         "cursor-pointer",
-        "disabled:pointer-events-none",
+        "disabled:cursor-not-allowed",
         "flex",
         "focus-visible:border-primary",
         "focus-visible:outline-none",
@@ -217,5 +218,61 @@ describe('DateRangePicker across daylight saving time (America/Chicago)', () => 
       name: /November \d+(st|nd|rd|th), 2026/,
     })
     expect(days).toHaveLength(30)
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. The trigger is a
+// native button with `cursor-pointer` and `disabled:pointer-events-none`; with the pointer hidden
+// from it the cursor of whatever lay beneath showed. It carries `disabled:cursor-not-allowed` and
+// takes the pointer; the native `disabled` attribute stops the click.
+describe('a disabled DateRangePicker shows the not-allowed cursor', () => {
+  const disabled = () =>
+    setup(<DateRangePicker label="Received" value={undefined} onValueChange={() => {}} disabled />)
+
+  it('the trigger carries disabled:cursor-not-allowed and no own pointer-events-none', () => {
+    const { getByRole } = disabled()
+    expectNotAllowedCursor(classList(trigger(getByRole)), 'disabled:cursor-not-allowed', 'trigger')
+  })
+
+  it('the enabled trigger still shows the pointer, and the disabled one does not change on hover', () => {
+    const { getByRole } = disabled()
+    expect(classList(trigger(getByRole))).toContain('cursor-pointer')
+    expectNoHoverLook(classList(trigger(getByRole)), 'trigger')
+  })
+
+  it('a pointer press, a click and the open keys leave the panel closed', async () => {
+    const { user, getByRole, queryByRole } = disabled()
+    const button = trigger(getByRole)
+    await user.pointer({ keys: '[MouseLeft>]', target: button })
+    await user.pointer({ keys: '[/MouseLeft]', target: button })
+    await user.click(button)
+    await user.tab()
+    await user.keyboard('{Enter}{ }{ArrowDown}')
+    expect(queryByRole('dialog')).toBeNull()
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+// The two ends of a range keep the primary ground when hovered. The day button lights with
+// `enabled:hover:bg-accent` (0,3,0); `[&>button:hover]:bg-primary` on the end cell is only (0,2,1)
+// and loses, so a hovered end turned accent. `[&>button:enabled:hover]` is (0,3,1) and wins. The
+// exact token is the contract: jsdom computes no specificity.
+describe('a hovered end of the range in the DateRangePicker stays primary', () => {
+  it('the start and end cells restore the primary ground with a selector that outweighs the day hover', async () => {
+    const { user, getByRole } = setup(
+      <Controlled
+        month={new Date(2026, 9, 1)}
+        initial={{ from: new Date(2026, 9, 5), to: new Date(2026, 9, 9) }}
+      />
+    )
+    await user.click(trigger(getByRole))
+    const panel = getByRole('dialog')
+    for (const name of [/October 5th/, /October 9th/]) {
+      const button = within(panel).getByRole('button', { name })
+      const cell = Array.from(button.parentElement!.classList)
+      expect(Array.from(button.classList), String(name)).toContain('enabled:hover:bg-accent')
+      expect(cell, String(name)).toContain('[&>button:enabled:hover]:bg-primary')
+      expect(cell, String(name)).not.toContain('[&>button:hover]:bg-primary')
+    }
   })
 })

@@ -4,6 +4,12 @@ import { fireEvent } from '@testing-library/react'
 import { Upload, type UploadProps } from './Upload'
 import { classList, setup } from '../test/render'
 import { expectNoAxeViolations } from '../test/axe'
+import {
+  expectNoHoverLookWithin,
+  expectNotAllowedCursor,
+  expectNotAllowedEverywhere,
+  expectShowsNotAllowed,
+} from '../test/disabledClasses'
 
 const pdf = new File(['%PDF'], 'assay.pdf', { type: 'application/pdf' })
 const png = new File(['png'], 'Photo.PNG', { type: 'image/png' })
@@ -138,5 +144,121 @@ describe('Upload behaviour', () => {
     fireEvent.dragOver(container.querySelector('label') as HTMLElement)
     unmount()
     expect(container.innerHTML).toBe('')
+  })
+})
+
+// Jacob, 2026-12-13: "disabled button needs cursor disabled", for every control. A disabled Upload
+// is a wrapper disabled by class only: the root carried `pointer-events-none`, which the drop zone,
+// its "browse" link and the Clear all button inherited, so the pointer fell through to whatever lay
+// beneath. The root carries `cursor-not-allowed` and takes the pointer; what is inside it shows
+// not-allowed or lets the pointer through to the root, and does nothing.
+describe('a disabled Upload shows the not-allowed cursor', () => {
+  const disabled = () =>
+    setup(
+      <Upload
+        onFiles={() => {}}
+        disabled
+        hint="PDF only"
+        onClearAll={() => {}}
+        fileCount={1}
+        attachments={<p>assay.pdf</p>}
+      />
+    )
+  const rootOf = (container: HTMLElement) => container.firstElementChild as HTMLElement
+
+  it('the root carries cursor-not-allowed and no own pointer-events-none', () => {
+    const { container } = disabled()
+    expectNotAllowedCursor(classList(rootOf(container)), 'cursor-not-allowed', 'root')
+  })
+
+  it('a pointer over the drop zone, its browse link, the file list or Clear all shows not-allowed', () => {
+    const { container } = disabled()
+    expectNotAllowedEverywhere(rootOf(container), 'disabled upload')
+  })
+
+  it('nothing inside it changes on hover: the root, the zone, the browse link and Clear all', () => {
+    const { container } = disabled()
+    expectNoHoverLookWithin(rootOf(container), 'disabled upload')
+  })
+
+  it('an enabled upload does not say not-allowed, and still lights its border on hover', () => {
+    const { container } = setup(<Upload onFiles={() => {}} />)
+    expect(classList(rootOf(container))).not.toContain('cursor-not-allowed')
+    expect(classList(rootOf(container))).toContain('hover:border-border-strong')
+    expect(classList(container.querySelector('label'))).toContain('cursor-pointer')
+  })
+})
+
+// Decided after the census (docs/waves/disabled-cursor.md, 2026-12-13): a full Upload (`maxFiles`
+// reached) shows the not-allowed cursor on its drop zone. It already ignores a drop, and it is not
+// dimmed. The zone switched its own pointer events off and kept cursor-pointer, so the cursor of
+// whatever lay beneath showed.
+describe('a full Upload shows the not-allowed cursor on its drop zone', () => {
+  it('the zone shows not-allowed and takes the pointer', () => {
+    const { container } = setup(<Upload onFiles={() => {}} maxFiles={1} fileCount={1} />)
+    expectShowsNotAllowed(container.querySelector('label')!, 'full drop zone')
+  })
+})
+
+// No file dialog, no drop, and no Clear all by mouse or keyboard: pointer-events-none stopped only
+// the mouse, and a keyboard Enter on the Clear all button got through.
+describe('a disabled Upload does nothing', () => {
+  it('a click on the zone, its text or its browse link opens no file dialog', async () => {
+    const onClick = vi.fn()
+    const { user, container, getByText } = setup(
+      <Upload onFiles={() => {}} disabled hint="PDF only" />
+    )
+    input(container).addEventListener('click', onClick)
+    await user.click(container.querySelector('label')!)
+    await user.click(getByText('browse'))
+    await user.click(getByText('PDF only'))
+    expect(onClick).not.toHaveBeenCalled()
+    expect(input(container).disabled).toBe(true)
+  })
+
+  it('a drag over and a drop take no file and show no drop target', () => {
+    const onFiles = vi.fn()
+    const { container, queryByText } = setup(<Upload onFiles={onFiles} disabled />)
+    const zone = container.querySelector('label') as HTMLElement
+    fireEvent.dragOver(zone)
+    fireEvent.drop(zone, { dataTransfer: { files: [pdf] } })
+    expect(queryByText('Drop here!')).toBeNull()
+    expect(onFiles).not.toHaveBeenCalled()
+  })
+
+  // Button's answer, kept for every disabled control: the click does not reach a clickable parent.
+  // The root is disabled by class only, and its own surface takes the pointer.
+  it('a click on the disabled root itself does not reach a clickable parent', async () => {
+    const onParent = vi.fn()
+    const { user, container } = setup(
+      <div onClick={onParent}>
+        <Upload onFiles={() => {}} disabled />
+      </div>
+    )
+    await user.click(container.firstElementChild!.firstElementChild as HTMLElement)
+    expect(onParent).not.toHaveBeenCalled()
+  })
+
+  it('an enabled upload still lets a click on its root reach a clickable parent', async () => {
+    const onParent = vi.fn()
+    const { user, container } = setup(
+      <div onClick={onParent}>
+        <Upload onFiles={() => {}} />
+      </div>
+    )
+    await user.click(container.firstElementChild!.firstElementChild as HTMLElement)
+    expect(onParent).toHaveBeenCalledTimes(1)
+  })
+
+  it('Clear all fires nothing, by a click or from the keyboard, and takes no focus', async () => {
+    const onClearAll = vi.fn()
+    const { user, getByRole } = setup(
+      <Upload onFiles={() => {}} disabled onClearAll={onClearAll} fileCount={1} />
+    )
+    await user.click(getByRole('button', { name: 'Clear all' }))
+    await user.tab()
+    await user.keyboard('{Enter}{ }')
+    expect(onClearAll).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(document.body)
   })
 })

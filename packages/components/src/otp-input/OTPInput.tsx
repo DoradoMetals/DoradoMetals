@@ -115,7 +115,7 @@ export function OTPInput({
           autoComplete="one-time-code"
           inputMode="numeric"
           pattern="[0-9]*"
-          className="absolute inset-0 z-10 h-full w-full cursor-default opacity-0"
+          className="absolute inset-0 z-10 h-full w-full cursor-default opacity-0 disabled:cursor-not-allowed"
         />
         <div aria-hidden className="flex items-center justify-between gap-sm">
           {Array.from({ length }, (_, i) => {

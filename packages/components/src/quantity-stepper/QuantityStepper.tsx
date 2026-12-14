@@ -42,9 +42,10 @@ const QuantityStepper = React.forwardRef<HTMLDivElement, QuantityStepperProps>(
         ref={ref}
         role="group"
         aria-label={label ?? 'Quantity'}
+        onClick={disabled ? (event) => event.stopPropagation() : undefined}
         className={cn(
           'inline-flex min-h-(--control-sm-plus) items-center overflow-hidden rounded-lg border border-border bg-card transition-colors focus-within:border-primary',
-          disabled && 'pointer-events-none opacity-50',
+          disabled && 'cursor-not-allowed opacity-50',
           className
         )}
       >
@@ -54,7 +55,7 @@ const QuantityStepper = React.forwardRef<HTMLDivElement, QuantityStepperProps>(
           disabled={disabled || atMin}
           onClick={() => step(-1)}
           className={cn(
-            'flex w-(--control-sm) self-stretch items-center justify-center text-muted-foreground outline-none hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none',
+            'flex w-(--control-sm) self-stretch items-center justify-center text-muted-foreground outline-none enabled:hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed',
             !disabled && atMin && 'opacity-40'
           )}
         >
@@ -92,7 +93,7 @@ const QuantityStepper = React.forwardRef<HTMLDivElement, QuantityStepperProps>(
               if (value !== max) onChange(max)
             }
           }}
-          className="w-7 self-stretch cursor-text bg-transparent text-center text-small font-medium tabular-nums text-foreground outline-none disabled:text-foreground-disabled"
+          className="w-7 self-stretch cursor-text bg-transparent text-center text-small font-medium tabular-nums text-foreground outline-none disabled:cursor-not-allowed disabled:text-foreground-disabled"
         />
         <button
           type="button"
@@ -100,7 +101,7 @@ const QuantityStepper = React.forwardRef<HTMLDivElement, QuantityStepperProps>(
           disabled={disabled || atMax}
           onClick={() => step(1)}
           className={cn(
-            'flex w-(--control-sm) self-stretch items-center justify-center text-muted-foreground outline-none hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none',
+            'flex w-(--control-sm) self-stretch items-center justify-center text-muted-foreground outline-none enabled:hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed',
             !disabled && atMax && 'opacity-40'
           )}
         >

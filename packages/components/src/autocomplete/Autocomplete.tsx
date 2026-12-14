@@ -97,9 +97,13 @@ export function Autocomplete({
           {label}
         </FieldLabel>
       )}
-      <div data-disabled={disabled || undefined} className={fieldTrigger()}>
+      <div
+        onClick={disabled ? (event) => event.stopPropagation() : undefined}
+        data-disabled={disabled || undefined}
+        className={fieldTrigger()}
+      >
         {leading != null && (
-          <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4">
+          <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4 [[data-disabled]>&]:pointer-events-none">
             {leading}
           </span>
         )}
@@ -132,11 +136,12 @@ export function Autocomplete({
             onKeyDown(e)
             inputProps?.onKeyDown?.(e)
           }}
-          className="min-w-0 flex-1 bg-transparent text-field text-foreground outline-none placeholder:text-placeholder disabled:text-foreground-disabled"
+          className="min-w-0 flex-1 bg-transparent text-field text-foreground outline-none placeholder:text-placeholder disabled:cursor-not-allowed disabled:text-foreground-disabled"
           {...(({ onFocus: _f, onBlur: _b, onKeyDown: _k, ...rest }) => rest)(inputProps ?? {})}
+          onPointerDown={disabled ? undefined : inputProps?.onPointerDown}
         />
         {trailing != null && (
-          <span className="flex shrink-0 items-center text-muted-foreground [&>svg]:size-4">
+          <span className="flex shrink-0 items-center text-muted-foreground [&>svg]:size-4 [[data-disabled]>&]:pointer-events-none">
             {trailing}
           </span>
         )}

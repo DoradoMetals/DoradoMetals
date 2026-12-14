@@ -36,6 +36,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       readOnly,
       type,
       inputMode,
+      onPointerDown,
       'aria-describedby': describedBy,
       ...props
     },
@@ -61,18 +62,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </FieldLabel>
         )}
         <div
+          onClick={disabled ? (event) => event.stopPropagation() : undefined}
           data-invalid={invalid || undefined}
           data-disabled={disabled || undefined}
           data-readonly={readOnly || undefined}
           className={cn(fieldTrigger(), success && 'border-success')}
         >
           {leading != null && (
-            <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4">
+            <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4 [[data-disabled]>&]:pointer-events-none">
               {leading}
             </span>
           )}
           {leadingLabel != null && (
-            <span className="flex shrink-0 items-center text-field text-muted-foreground">
+            <span className="flex shrink-0 items-center text-field text-muted-foreground [[data-disabled]>&]:pointer-events-none">
               {leadingLabel}
             </span>
           )}
@@ -96,9 +98,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               inputClassName
             )}
             {...props}
+            onPointerDown={disabled ? undefined : onPointerDown}
           />
           {trailing != null && (
-            <span className="flex shrink-0 items-center text-small text-muted-foreground [&>svg]:size-4">
+            <span className="flex shrink-0 items-center text-small text-muted-foreground [&>svg]:size-4 [[data-disabled]>&]:pointer-events-none">
               {trailing}
             </span>
           )}

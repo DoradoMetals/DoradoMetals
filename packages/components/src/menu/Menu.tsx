@@ -42,7 +42,7 @@ const MenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       'flex min-h-(--control-sm-plus) cursor-default select-none items-center gap-xs rounded-md px-xs text-small outline-none',
-      'data-[highlighted]:bg-secondary data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'data-[highlighted]:bg-secondary data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
       '[&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground',
       intent === 'danger' && 'text-destructive [&_svg]:text-destructive',
       className

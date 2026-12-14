@@ -49,6 +49,7 @@ export function ValidatedField<T extends FieldValues>({
             size="iconXs"
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed}
+            disabled={disabled}
             onClick={() => setRevealed((prev) => !prev)}
           >
             {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
