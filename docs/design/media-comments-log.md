@@ -27,3 +27,5 @@
 Orchestrator check, pass 2026-12-14f: my own 2x render of 292:2136 shows "FINE TOZ" and no clipped cell; the loss audit shows no node gone.
 
 Pass 2026-12-14g (Media). WHAT: sample text only, 0 nodes added, moved, hidden, renamed or resized, every page keeps its node count. "Dana Whitlock" -> "Dana Whitfield" (3 nodes); "recognise" -> "recognize" (257:2163), "labelled" -> "labeled" (208:1516). WHY: audit F2-10, F2-17. LEFT: "180.1g" without a space and "22.9 grams" (not in this brief). Checked by the orchestrator: the loss audit (0 lines gone); the renders and the node counts are the worker's.
+
+Pass 2026-12-14h (Media). WHAT: sample text only, 0 nodes added, moved, hidden, renamed or resized, every page keeps its node count. "180.1g" and "1,198.2g" -> "180.1 g" and "1,198.2 g" (10 nodes; the PDF renderer writes the unit after a space). WHY: audit F2-25. LEFT: "22.9 grams" (2 nodes); "PO-000041" / "SO-000017" (PDFs print "PO-2481", emails "PO - 000041"); "Wire transfer", "ACH transfer", "ACH · direct deposit". Checked by the orchestrator: own render of 97:308 and the loss audit (0 lines gone); the node counts are the worker's.

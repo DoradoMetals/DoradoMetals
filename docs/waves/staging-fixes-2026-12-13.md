@@ -1179,6 +1179,30 @@ he can veto; none is a ruling until he reads it.
      a signal also ends a run that was given `--dump-out`, and that file is
      then left to the workflow's own clean-up step; one-line flow mappings
      stay allowed in a workflow file.
+163. **Figma pass 2026-12-14h is done; `roles-2` gets a seventh round** (06:20).
+     Pass 14h, text only, in Orders, Fulfillment, People and Media: button
+     labels in sentence case (Orders 104 texts, Fulfillment 52), the payout
+     method labels the code writes (ACH, Wire, Dorado balance), "Lot 2481-A",
+     "Walk-in", the PO-2481 card on the mobile list and the state-chips
+     frame, "5 lots", Renee Okonkwo, American spelling, weights with a space
+     ("180.1 g", as the PDF renderer writes them), and the People state
+     variant renamed "Awaiting Finalize" (no instance used the old name). My
+     loss audit of the four files shows no line gone; five pins carry the
+     choices left (the library card 1392:8098, whose defaults seven other
+     orders take; the ten drawer titles still in Title Case; "Check In",
+     "Headed to Pickup", "Headed to Refinery"; the refiner lot reference;
+     the order reference on documents). The pass also found that the code
+     writes the order reference two ways: `PO-2481` from the database, which
+     the PDFs print, and `PO - 002481` in emails (`formatOrderNumbers.ts`).
+     One form is right; mine, for Jacob's veto: the database's, in a small
+     lane. `roles-2`: the sixth review tried 54 changes to the code (51
+     failed a test) and asked for a seventh round, which is written as four
+     rules in the lane's spec: the read-back cookie carries the server's
+     HMAC; the database reads a ban's expiry text before the write, and the
+     shared mapping of two time SQLSTATEs to a 400 that round six added is
+     taken out again (mine: a provider's time must not turn into a 400); the
+     session read takes the ban from the database with the expression the
+     owner count uses; two more cases. Tests first; a seventh review follows.
 
 ## Parked
 
