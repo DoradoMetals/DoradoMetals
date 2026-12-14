@@ -266,6 +266,27 @@ stay aware of them. No lane starts from the tracker without his word.
 The Figma column of the catalogue is mostly "not recorded" or "unverified":
 that is the backfill queue for the Figma worker.
 
+### Left by gate 44 (`spot-header`, 2026-12-13)
+
+Gate 44 is green and on UAT (dev b8546257 plus this note): the spot entity
+header is the Figma Quote (Bid left, Ask right, `stat-sm` figures, the change
+under each), `Amount` draws the ramp's line box for every tag, and the Entity
+Header action column aligns to the bottom of the row. No migration.
+
+- Running: lane `chart-axis` (review round 2: non-finite values, no repeated
+  y label on the spot History chart, items 73 and 74); the Inventory
+  restore-all Figma pass (item 36).
+- Parked, built and reviewed: `sources-delete` (c65061ef, migration 310), on
+  Jacob's "ok" (item 43). `roles` rebases after it.
+- Next Figma passes, one worker at a time: the Library Entity Header show/hide
+  property for the action row (the one allowed Library edit); the Global
+  "Banners" page; a Pricing pass that resets the meta Tag override (item 68).
+- Waits on Jacob, Library: Table `Flush` property (item 69), plus the asks
+  under gate 43. Waits on Jacob to look once on staging: the digit roll clips
+  hard at the line box (item 70).
+- Recorded, no change: an untagged `Amount` clips a comma by about 0.5 px (no
+  caller has no tag); `Amount tag="micro"` is muted grey (item 76).
+
 ### Left by gate 43 (`orders-header`, 2026-12-13)
 
 Gate 43 is green and on UAT (dev 7b3c0c4c): breadcrumbs on mobile, no
