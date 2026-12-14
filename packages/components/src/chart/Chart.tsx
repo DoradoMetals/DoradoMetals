@@ -2,73 +2,59 @@
 
 import * as React from 'react'
 import {
-  ArcElement,
-  BarElement,
-  CategoryScale,
-  Chart as ChartJS,
-  Filler,
-  LinearScale,
-  LineElement,
-  PointElement,
-  Tooltip as ChartTooltip,
-} from 'chart.js'
-import { Bar, Doughnut, Line } from 'react-chartjs-2'
+  areaY,
+  barY,
+  defineChart,
+  dot,
+  group,
+  lineY,
+  type ChartPoint,
+  type ChartPositionScaleOptions,
+  type ChartTheme,
+  type ChartTooltipContent,
+} from '@tanstack/charts'
+import { d3Curve } from '@tanstack/charts/d3/shape'
+import { decorative } from '@tanstack/charts/mark/decorative'
+import { pie, polar, radialArc } from '@tanstack/charts/polar'
+import { scaleBand } from '@tanstack/charts/scales/band'
+import { scaleLinear } from '@tanstack/charts/scales/linear'
+import { scalePoint } from '@tanstack/charts/scales/point'
+import { tooltip } from '@tanstack/charts/tooltip'
+import { Chart } from '@tanstack/react-charts/tooltip'
+import { curveMonotoneX } from 'd3-shape'
 
 import { Chip } from '../chip/Chip'
 import { cn } from '../cn'
 import { rovingIndex, rovingKeyDown } from '../hooks/roving'
 
-ChartJS.register(
-  ArcElement,
-  BarElement,
-  CategoryScale,
-  Filler,
-  LinearScale,
-  LineElement,
-  PointElement,
-  ChartTooltip
-)
-
-function tokenColor(name: string, fallback: string): string {
-  if (typeof window === 'undefined') return fallback
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return v || fallback
-}
+// Theme tokens, painted as CSS variables: the SVG resolves them, so a theme
+// switch repaints without a rebuild and no hex value lives in this file.
 const C = {
-  get fg() {
-    return tokenColor('--color-foreground', '#f6f7f9')
-  },
-  get mutedForeground() {
-    return tokenColor('--color-muted-foreground', '#9499a4')
-  },
-  get subtle() {
-    return tokenColor('--color-subtle', '#b8bcc4')
-  },
-  get border() {
-    return tokenColor('--color-border', '#2c2f35')
-  },
-  get borderStrong() {
-    return tokenColor('--color-border-strong', '#3f434b')
-  },
-  get muted() {
-    return tokenColor('--color-muted', '#1e2024')
-  },
-  get highest() {
-    return tokenColor('--color-highest', '#191b1f')
-  },
-  get card() {
-    return tokenColor('--color-card', '#101114')
-  },
-  get primary() {
-    return tokenColor('--color-primary', '#fafafa')
-  },
-  get success() {
-    return tokenColor('--color-success', '#3ecc89')
-  },
-  get destructive() {
-    return tokenColor('--color-destructive', '#ec5165')
-  },
+  fg: 'var(--color-foreground)',
+  mutedForeground: 'var(--color-muted-foreground)',
+  border: 'var(--color-border)',
+  borderStrong: 'var(--color-border-strong)',
+  muted: 'var(--color-muted)',
+  card: 'var(--color-card)',
+  primary: 'var(--color-primary)',
+  success: 'var(--color-success)',
+  destructive: 'var(--color-destructive)',
+} as const
+
+const theme: Partial<ChartTheme> = {
+  foreground: C.fg,
+  muted: C.mutedForeground,
+  grid: C.border,
+  background: 'transparent',
+  palette: [C.primary, C.mutedForeground, C.muted],
+  // The hovered value (1102:10): a solid 6 px dot in the series colour. The
+  // ring takes one fill for every series and strokes in the series colour, so
+  // a 3 px radius under a 6 px stroke paints the solid dot; without it the
+  // fill falls back to the system Canvas colour, not a token.
+  focusRing: { radius: 3, strokeWidth: 6, fill: C.card },
 }
+
+const smooth = d3Curve(curveMonotoneX)
 
 export type ChartDomain = {
   x: number[]
@@ -77,82 +63,151 @@ export type ChartDomain = {
   format?: (value: number) => string
 }
 
+export type Series = { label: string; data: number[] }
+
+// One plotted value. `x` is the index into `labels`, or the domain x; `slot`
+// is the series position, which picks the paint.
+type Row = { series: string; slot: number; index: number; x: number; y: number }
+
+function seriesRows(series: Series[], domain?: ChartDomain): Row[][] {
+  return series.map((s, slot) =>
+    s.data.map((y, index) => ({
+      series: s.label,
+      slot,
+      index,
+      x: domain ? domain.x[index] : index,
+      y,
+    }))
+  )
+}
+
+function seriesColor(slot: number): string {
+  return slot === 0 ? C.primary : C.mutedForeground
+}
+
+// The x tick labels: the label at a category index, or the domain's format.
+function xLabel(labels: string[], domain?: ChartDomain): (x: number) => string {
+  if (domain) return domain.format ?? String
+  return (x) => labels[x] ?? ''
+}
+
+const tickLabels = { fontSize: 12, opacity: 1 } as const
+
+// One x label per this many pixels of chart width: three at a 390 px phone,
+// eight at a 1440 px desktop, never so close that two labels touch.
+const X_TICK_PITCH = 160
+const X_TICK_MIN = 3
+const X_TICK_MAX = 8
+
+/**
+ * The x tick values for a domain chart of the given width: evenly spaced
+ * across the domain, each centred in its own slice so no label sits on the
+ * plot edge. TanStack's own ticks on an epoch domain thin to one label at
+ * phone width.
+ */
+export function xTickValues(domain: Pick<ChartDomain, 'min' | 'max'>, width: number): number[] {
+  const span = domain.max - domain.min
+  if (!(span > 0)) return [domain.min]
+  const count = Math.min(X_TICK_MAX, Math.max(X_TICK_MIN, Math.floor(width / X_TICK_PITCH)))
+  return Array.from({ length: count }, (_, i) => domain.min + (span * (i + 0.5)) / count)
+}
+
+/**
+ * The y tick labels paint in the subtle token, the x labels in muted (57:60).
+ * TanStack 1.5.0 has one tick label colour for every axis, so this reaches its
+ * `data-ts-key` hooks with CSS; the `Chart.test.tsx` y-label test guards it.
+ */
+export const Y_TICK_LABELS = "[&_[data-ts-key^='y-tick-label']]:fill-subtle"
+
+/**
+ * The positional scales. x carries labels and no grid; y carries the grid
+ * and, when `yAxis`, its labels. TanStack measures the y labels and sizes the
+ * margin to them; a hidden axis takes no margin (57:60 Y axis 1036:2548).
+ */
 export function axisScales(
   yAxis: boolean,
   yFormat?: (value: number) => string,
-  domain?: ChartDomain
+  domain?: ChartDomain,
+  labels: string[] = [],
+  width?: number
 ) {
-  return {
-    x: {
-      ...(domain ? { type: 'linear' as const, min: domain.min, max: domain.max } : {}),
-      grid: { display: false },
-      ticks: {
-        color: C.mutedForeground,
-        font: { size: 12 },
-        ...(domain?.format
-          ? { callback: (value: string | number) => domain.format?.(Number(value)) }
-          : {}),
-      },
-      border: { display: false },
+  // Category x is the label index; a domain x formats through the domain.
+  const xFormat = domain ? domain.format : xLabel(labels)
+  const xValues = domain && width ? { values: xTickValues(domain, width) } : {}
+  const x = {
+    scale: domain
+      ? scaleLinear().domain([domain.min, domain.max])
+      : () => scalePoint<number>().padding(0.5),
+    axis: {
+      line: false,
+      ticks: { line: false as const, ...xValues, ...(xFormat ? { format: xFormat } : {}) },
+      tickLabels,
     },
-    y: {
-      grid: { color: C.border },
-      ticks: {
-        display: yAxis,
-        color: C.subtle,
-        font: { size: 12 },
-        ...(yFormat ? { callback: (value: string | number) => yFormat(Number(value)) } : {}),
-      },
-      border: { display: false },
-      // The y axis hugs its labels (57:60, 2026-10-16): chart.js measures the
-      // ticks; only a hidden axis is pinned to zero.
-      afterFit: (scale: { width: number }) => {
-        if (!yAxis) scale.width = 0
-      },
-    },
+  }
+  const y = {
+    scale: scaleLinear,
+    grid: { stroke: C.border, strokeOpacity: 1 },
+    axis: yAxis
+      ? {
+          line: false,
+          ticks: { line: false as const, ...(yFormat ? { format: yFormat } : {}) },
+          tickLabels,
+        }
+      : (false as const),
+  }
+  return { x, y } satisfies {
+    x: ChartPositionScaleOptions<number>
+    y: ChartPositionScaleOptions<number>
   }
 }
 
-const baseOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
-} as const
-
-export type Series = { label: string; data: number[] }
-
-type TooltipItem = {
-  parsed: { x: number | null; y: number | null }
-  dataset: { label?: string }
+/** The tooltip: the formatted x as its title, one row per series. */
+export function tooltipContent(title: (x: number) => string, value: (y: number) => string) {
+  return (points: readonly ChartPoint<Row>[]): ChartTooltipContent => {
+    const first = points[0]
+    // Series order, the primary first: TanStack hands the points over in
+    // visual (value) order, which reshuffles the rows as the lines cross.
+    const ordered = [...points].sort((a, b) => a.datum.slot - b.datum.slot)
+    return {
+      title: first ? title(Number(first.xValue)) : '',
+      rows: ordered.map((p) => ({
+        label: p.datum.series,
+        value: value(Number(p.yValue)),
+        color: seriesColor(p.datum.slot),
+      })),
+    }
+  }
 }
 
-export function tooltipOptions(title: (x: number) => string, value: (y: number) => string) {
-  return {
-    backgroundColor: C.highest,
-    borderColor: C.border,
-    borderWidth: 1,
-    cornerRadius: 4,
-    padding: { x: 12, y: 8 },
-    titleColor: C.mutedForeground,
-    titleFont: { size: 12, weight: 'normal' as const },
-    titleMarginBottom: 2,
-    bodyColor: C.fg,
-    bodyFont: { size: 13 },
-    bodySpacing: 2,
-    usePointStyle: true,
-    boxWidth: 8,
-    boxHeight: 8,
-    callbacks: {
-      title: (items: TooltipItem[]) => {
-        const x = items[0]?.parsed.x
-        return x == null ? '' : title(x)
-      },
-      label: (item: TooltipItem) =>
-        item.parsed.y == null
-          ? (item.dataset.label ?? '')
-          : `${item.dataset.label ?? ''} · ${value(item.parsed.y)}`,
-    },
-  }
+// The tooltip surface (57:60): the highest token, a 1 px border, 4 px corners,
+// 12 by 8 padding. A custom body makes TanStack drop its own card styling
+// (transparent, unpadded), so the surface lives on the body itself.
+const TOOLTIP_SURFACE = 'rounded-sm border border-border bg-highest px-sm py-xs'
+
+export function ChartTooltipBody({ content }: { content: ChartTooltipContent | string }) {
+  if (typeof content === 'string')
+    return <p className={cn(TOOLTIP_SURFACE, 'text-small text-foreground')}>{content}</p>
+  return (
+    <div className={cn(TOOLTIP_SURFACE, 'flex flex-col gap-0.5')}>
+      {content.title ? <p className="text-micro text-muted-foreground">{content.title}</p> : null}
+      <ul className="flex flex-col gap-0.5">
+        {content.rows.map((row) => (
+          <li key={row.label} className="flex items-center gap-xs text-small text-foreground">
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full"
+              style={{ background: row.color }}
+            />
+            {row.value ? `${row.label} · ${row.value}` : row.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function renderTooltipBody({ content }: { content: ChartTooltipContent | string }) {
+  return <ChartTooltipBody content={content} />
 }
 
 type ChartBaseProps = {
@@ -178,6 +233,13 @@ type AxisChartProps = ChartBaseProps & {
   points?: boolean
 }
 
+/**
+ * Chart Point radii (1102:10): with `points`, every value gets a 4 px point
+ * ringed in the card, 6 px on hover; without, only the primary series' latest
+ * value is marked.
+ */
+const POINT_HOVER_RADIUS = 6
+
 export function linePoints({
   points,
   primary,
@@ -190,7 +252,7 @@ export function linePoints({
   if (points) {
     return {
       pointRadius: Array.from({ length: count }, () => 4),
-      pointHoverRadius: 6,
+      pointHoverRadius: POINT_HOVER_RADIUS,
       pointBorderWidth: 2,
       pointHoverBorderWidth: 2,
       pointBorderColor: C.card,
@@ -295,6 +357,65 @@ function rangeSlot({
   )
 }
 
+// The plot box: fills the card, never shorter than the 200 px Figma plot. The
+// chart takes its height from it.
+function Plot({ children }: { children: React.ReactNode }) {
+  return <div className="relative min-h-50 w-full flex-1">{children}</div>
+}
+
+const fill = { height: '100%' } as const
+
+function lineMarks(
+  rows: Row[],
+  { area, points, floor }: { area: boolean; points: boolean; floor: number }
+) {
+  const slot = rows[0]?.slot ?? 0
+  const color = seriesColor(slot)
+  const radii = linePoints({ points, primary: slot === 0, count: rows.length })
+  const radius = (d: Row) =>
+    Array.isArray(radii.pointRadius) ? (radii.pointRadius[d.index] ?? 0) : radii.pointRadius
+  const line = lineY(rows, {
+    id: `line-${slot}`,
+    x: 'x',
+    y: 'y',
+    z: 'series',
+    stroke: color,
+    strokeWidth: area ? 1.5 : 2,
+    curve: smooth,
+  })
+  const marker = dot(rows, {
+    id: `points-${slot}`,
+    x: 'x',
+    y: 'y',
+    z: 'series',
+    r: radius,
+    fill: color,
+    stroke: C.card,
+    strokeWidth: radii.pointBorderWidth,
+    states: points
+      ? [{ when: { focus: 'primary' as const }, style: { r: POINT_HOVER_RADIUS } }]
+      : undefined,
+  })
+  const shade = area
+    ? [
+        decorative(
+          areaY(rows, {
+            id: `area-${slot}`,
+            x: 'x',
+            y1: floor,
+            y2: 'y',
+            z: 'series',
+            fill: C.primary,
+            fillOpacity: 0.08,
+            curve: smooth,
+          })
+        ),
+      ]
+    : []
+  // With points on, the points own focus and grow on hover; otherwise the line does.
+  return [...shade, ...(points ? [decorative(line), marker] : [line, decorative(marker)])]
+}
+
 function LineSeriesChart({
   labels,
   series,
@@ -313,44 +434,43 @@ function LineSeriesChart({
   tooltipValue,
   points = false,
 }: AxisChartProps & { area: boolean }) {
-  const tooltip = tooltipTitle
-    ? {
-        interaction: { mode: 'index' as const, intersect: false },
-        plugins: {
-          ...baseOptions.plugins,
-          tooltip: tooltipOptions(tooltipTitle, tooltipValue ?? String),
-        },
-      }
-    : {}
+  const definition = React.useMemo(() => {
+    const rows = seriesRows(series, domain)
+    const values = rows.flat().map((r) => r.y)
+    const floor = values.length ? Math.min(...values) : 0
+    const marks = rows.flatMap((r) => lineMarks(r, { area, points, floor }))
+    return defineChart({
+      // Responsive: the x tick values follow the rendered width.
+      chart: ({ width }) => ({
+        marks,
+        scales: axisScales(yAxis, yFormat, domain, labels, width),
+        theme,
+      }),
+      // A titled tooltip reads every series at the hovered x (index mode).
+      ...(tooltipTitle
+        ? { focus: 'group-x' as const, maxFocusDistance: Number.POSITIVE_INFINITY }
+        : {}),
+      tooltip: {
+        use: tooltip,
+        content: tooltipContent(tooltipTitle ?? xLabel(labels, domain), tooltipValue ?? String),
+      },
+    })
+  }, [series, domain, labels, area, points, yAxis, yFormat, tooltipTitle, tooltipValue])
   return (
     <ChartCard
       title={title}
       className={className}
       range={rangeSlot({ range, onRangeChange, rangeOptions, rangeDisabled })}
     >
-      <div className="relative min-h-50 w-full flex-1">
-        <Line
-          aria-label={label}
-          role="img"
-          options={{ ...baseOptions, ...tooltip, scales: axisScales(yAxis, yFormat, domain) }}
-          data={{
-            labels: domain ? undefined : labels,
-            datasets: series.map((s, i) => ({
-              ...s,
-              data: domain ? s.data.map((y, idx) => ({ x: domain.x[idx], y })) : s.data,
-              borderColor: i === 0 ? C.primary : C.mutedForeground,
-              backgroundColor: area
-                ? 'color-mix(in srgb, var(--color-primary) 8%, transparent)'
-                : 'transparent',
-              fill: area,
-              borderWidth: area ? 1.5 : 2,
-              pointBackgroundColor: i === 0 ? C.primary : C.mutedForeground,
-              ...linePoints({ points, primary: i === 0, count: s.data.length }),
-              tension: 0.25,
-            })),
-          }}
+      <Plot>
+        <Chart
+          definition={definition}
+          ariaLabel={label}
+          className={Y_TICK_LABELS}
+          style={fill}
+          renderTooltipBody={renderTooltipBody}
         />
-      </div>
+      </Plot>
     </ChartCard>
   )
 }
@@ -361,6 +481,11 @@ export function LineChart(props: AxisChartProps) {
 
 export function AreaChart(props: ChartBaseProps) {
   return <LineSeriesChart {...props} area />
+}
+
+function barFill(d: Row, count: number): string {
+  if (d.slot !== 0) return C.mutedForeground
+  return d.index === count - 1 ? C.primary : C.borderStrong
 }
 
 export function BarChart({
@@ -374,33 +499,52 @@ export function BarChart({
   onRangeChange,
   rangeOptions,
 }: AxisChartProps) {
+  const definition = React.useMemo(() => {
+    const rows = seriesRows(series).flat()
+    const count = series[0]?.data.length ?? 0
+    const scales = axisScales(yAxis, undefined, undefined, labels)
+    return defineChart({
+      marks: [
+        barY(rows, {
+          x: 'x',
+          y: 'y',
+          z: 'series',
+          fill: (d) => barFill(d, count),
+          radius: [4, 4, 0, 0],
+          layout: group(),
+        }),
+      ],
+      scales: {
+        ...scales,
+        x: { ...scales.x, scale: () => scaleBand<number>().paddingInner(0.47).paddingOuter(0.235) },
+      },
+      theme,
+      tooltip: {
+        use: tooltip,
+        content: tooltipContent(xLabel(labels), String),
+      },
+    })
+  }, [series, labels, yAxis])
   return (
     <ChartCard
       title={title}
       className={className}
       range={rangeSlot({ range, onRangeChange, rangeOptions })}
     >
-      <div className="relative min-h-50 w-full flex-1">
-        <Bar
-          aria-label={label}
-          role="img"
-          options={{ ...baseOptions, scales: axisScales(yAxis) }}
-          data={{
-            labels,
-            datasets: series.map((s, i) => ({
-              ...s,
-              backgroundColor:
-                i === 0
-                  ? s.data.map((_, idx) => (idx === s.data.length - 1 ? C.primary : C.borderStrong))
-                  : C.mutedForeground,
-              borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
-            })),
-          }}
+      <Plot>
+        <Chart
+          definition={definition}
+          ariaLabel={label}
+          className={Y_TICK_LABELS}
+          style={fill}
+          renderTooltipBody={renderTooltipBody}
         />
-      </div>
+      </Plot>
     </ChartCard>
   )
 }
+
+const DONUT_PALETTE = [C.primary, C.mutedForeground, C.muted] as const
 
 export function DonutChart({
   labels,
@@ -413,17 +557,48 @@ export function DonutChart({
   label: string
   className?: string
 }) {
-  const palette = [C.primary, C.mutedForeground, C.muted]
+  const definition = React.useMemo(() => {
+    const slices = pie(
+      data.map((value, slot) => ({ name: labels[slot] ?? '', slot, value })),
+      { value: 'value' }
+    )
+    return defineChart({
+      marks: [
+        polar({
+          marks: [
+            radialArc(slices, {
+              innerRadius: ({ radius }) => radius * 0.72,
+              fill: (d) => DONUT_PALETTE[d.slot] ?? C.muted,
+              key: 'name',
+            }),
+          ],
+          scales: { angle: null, radius: null },
+        }),
+      ],
+      scales: { x: null, y: null },
+      theme,
+      tooltip: {
+        use: tooltip,
+        content: (points) => ({
+          rows: points.map((p) => {
+            const slice = slices[p.datumIndex]
+            return {
+              label: slice?.name ?? '',
+              value: String(slice?.value ?? ''),
+              color: DONUT_PALETTE[slice?.slot ?? 2] ?? C.muted,
+            }
+          }),
+        }),
+      },
+    })
+  }, [labels, data])
   return (
     <div className={cn('relative h-48 w-full', className)}>
-      <Doughnut
-        aria-label={label}
-        role="img"
-        options={{ ...baseOptions, cutout: '72%' }}
-        data={{
-          labels,
-          datasets: [{ data, backgroundColor: palette.slice(0, data.length), borderWidth: 0 }],
-        }}
+      <Chart
+        definition={definition}
+        ariaLabel={label}
+        style={fill}
+        renderTooltipBody={renderTooltipBody}
       />
     </div>
   )
@@ -443,34 +618,33 @@ export function Sparkline({
   className?: string
 }) {
   const up = direction ? direction === 'up' : data.length > 1 && data[data.length - 1] >= data[0]
+  const definition = React.useMemo(() => {
+    const [rows = []] = seriesRows([{ label, data }], domain)
+    return defineChart({
+      marks: [
+        lineY(rows, {
+          x: 'x',
+          y: 'y',
+          stroke: up ? C.success : C.destructive,
+          strokeWidth: 1.5,
+          curve: smooth,
+        }),
+      ],
+      // No axes, no grid; without a domain the points sit evenly by index.
+      scales: {
+        x: { scale: domain ? scaleLinear().domain([domain.min, domain.max]) : scaleLinear },
+        y: { scale: scaleLinear },
+      },
+      guides: false,
+      margin: 1,
+      pointer: false,
+      keyboard: false,
+      tooltip: false,
+    })
+  }, [data, domain, label, up])
   return (
     <div className={cn('relative h-10 w-30', className)}>
-      <Line
-        aria-label={label}
-        role="img"
-        options={{
-          ...baseOptions,
-          scales: {
-            x: domain
-              ? { type: 'linear' as const, display: false, min: domain.min, max: domain.max }
-              : { display: false },
-            y: { display: false },
-          },
-          plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        }}
-        data={{
-          labels: domain ? undefined : data.map((_, i) => String(i)),
-          datasets: [
-            {
-              data: domain ? data.map((y, idx) => ({ x: domain.x[idx], y })) : data,
-              borderColor: up ? C.success : C.destructive,
-              borderWidth: 1.5,
-              pointRadius: 0,
-              tension: 0.3,
-            },
-          ],
-        }}
-      />
+      <Chart definition={definition} ariaLabel={label} initialWidth={120} style={fill} />
     </div>
   )
 }

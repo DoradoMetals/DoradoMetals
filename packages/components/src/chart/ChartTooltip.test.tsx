@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import * as React from 'react'
 
-import { LineChart, tooltipOptions } from './Chart'
+import { ChartTooltipBody, LineChart, tooltipContent } from './Chart'
 
 describe('Chart range chips with no data', () => {
   it('disables the ranges named and keeps the others choosable', () => {
@@ -46,25 +46,52 @@ describe('Chart range chips with no data', () => {
   })
 })
 
+type Point = Parameters<ReturnType<typeof tooltipContent>>[0][number]
+
+function point(x: number, y: number, series: string, slot: number): Point {
+  return { xValue: x, yValue: y, datum: { series, slot, index: 0, x, y } } as Point
+}
+
 describe('Chart tooltip', () => {
   it('titles the point with the formatted x and lists one line per series', () => {
-    const options = tooltipOptions(
+    const content = tooltipContent(
       (x) => `at ${x}`,
       (y) => `$${y.toFixed(2)}`
     )
     const items = [
-      { parsed: { x: 1_765_000_000_000, y: 2000 }, dataset: { label: 'Gold bid' } },
-      { parsed: { x: 1_765_000_000_000, y: 2010.5 }, dataset: { label: 'Gold ask' } },
+      point(1_765_000_000_000, 2000, 'Gold bid', 0),
+      point(1_765_000_000_000, 2010.5, 'Gold ask', 1),
     ]
-    expect(options.callbacks.title(items)).toBe('at 1765000000000')
-    expect(items.map((item) => options.callbacks.label(item))).toEqual([
+    const tip = content(items)
+    expect(tip.title).toBe('at 1765000000000')
+    expect(tip.rows.map((r) => `${r.label} · ${r.value}`)).toEqual([
       'Gold bid · $2000.00',
       'Gold ask · $2010.50',
     ])
-    expect(options.usePointStyle).toBe(true)
-    expect(options.boxWidth).toBe(8)
-    expect(options.cornerRadius).toBe(4)
-    expect(options.padding).toEqual({ x: 12, y: 8 })
-    expect(options.callbacks.title([])).toBe('')
+    expect(tip.rows.map((r) => r.color)).toEqual([
+      'var(--color-primary)',
+      'var(--color-muted-foreground)',
+    ])
+    expect(content([]).title).toBe('')
+    // Rows keep series order whatever order the points arrive in.
+    expect(content([...items].reverse()).rows.map((r) => r.label)).toEqual(['Gold bid', 'Gold ask'])
+
+    const { getAllByRole, getByText } = render(<ChartTooltipBody content={tip} />)
+    expect(getByText('at 1765000000000').className).toContain('text-muted-foreground')
+    const rows = getAllByRole('listitem')
+    expect(rows.map((r) => r.textContent)).toEqual(['Gold bid · $2000.00', 'Gold ask · $2010.50'])
+    const swatch = rows[0].querySelector('span[aria-hidden="true"]')!
+    expect(swatch.className).toContain('size-2')
+    expect(swatch.className).toContain('rounded-full')
+  })
+
+  it('the body carries the surface: highest token, border, 4 px corners, 12 by 8 padding', () => {
+    // TanStack strips its own card styling once a custom body renders, so the
+    // surface must be on the body or the tooltip floats bare over the plot.
+    const surface = ['bg-highest', 'border', 'border-border', 'rounded-sm', 'px-sm', 'py-xs']
+    const { container, rerender } = render(<ChartTooltipBody content={{ title: 't', rows: [] }} />)
+    for (const c of surface) expect(container.firstElementChild!.classList).toContain(c)
+    rerender(<ChartTooltipBody content="plain" />)
+    for (const c of surface) expect(container.firstElementChild!.classList).toContain(c)
   })
 })
