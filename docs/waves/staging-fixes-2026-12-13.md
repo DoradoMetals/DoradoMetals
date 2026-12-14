@@ -418,6 +418,11 @@ Asked again in plain words; all five answered in the fourth round (items 31 to 3
 61. **Lot row photos proposal: removed** (item 52), from a deletion list;
     the order screens render the same as before.
 
+62. **Loss audit after pass 2026-12-13c: clean.** `tools/history.mjs` (and
+    `tools/history-one.mjs orders`, after the API answered 500 once on one
+    Orders version): no Orders or People node is gone on 2026-12-13; the
+    only Pricing nodes gone are the five of item 44.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
