@@ -913,13 +913,17 @@ file named at the top of this file.
   "toz fine" for fine content); the weight unit lookup keeps its label
   "Troy Oz" where a unit is named, never abbreviated as "t oz" or "ozt".
   Code formatters match. Source: orchestrator, under ruling 154.
-- **174 — Cards that share a row share its height.** Cards laid out on one
-  row stretch to the tallest card in the row, content top-aligned, even when
-  one carries little. Cards stacked in a column, or on different rows, size
-  to their content; nothing gets a fixed height. In code the row container
-  is a grid or flex row with the default stretch, never `items-start`; in
-  Figma the cards in a row are "Fill container" tall. Jacob, 2026-12-13
-  (Spots page: Adjustments, Global Default and Sources).
+- **174 — Withdrawn as a rule: card height in a row is a per-layout choice
+  Jacob points out.** First written as "cards that share a row share its
+  height"; Jacob, the same day: *"this shouldn't be a hard and fast rule ...
+  it would look stupid on the leads card or any of the entity screens ...
+  Shouldn't even be a rule, only where visually I want that to be the case
+  which I will point out."* It holds on the Spots page only (the Adjustments
+  / Global Default / Sources row): there the cards stretch to the tallest,
+  content top-aligned, the grid carries no `items-start`, and in Figma the
+  cards are "Fill container" tall. Everywhere else the Figma frame decides,
+  and no worker or lane stretches a row of cards unless Jacob named that
+  row. Jacob, 2026-12-13.
 - **175 — Anything with many states is catalogued and drawn before it is
   built.** A banner, an activity kind, a status, a badge: every state, its
   wording, intent and icon, the table or enum that holds it and the Figma

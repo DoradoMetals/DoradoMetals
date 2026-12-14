@@ -63,11 +63,14 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
      bottom (the rows the list had, minus the metal name; "No adjustments
      yet" when empty).
 
-4. **Cards in a row share its height (ruling 174).** The Spots page's
-   Adjustments / Global Default / Sources row, and any other row of cards on
-   the pricing screens: the two grids in `SpotsScreen.tsx` set `items-start`,
-   which is what makes them content-sized; drop it. Figma: the cards in the
-   row are "Fill container" tall.
+4. **The Spots card row shares one height (ruling 174, narrowed).** The
+   Spots page's Adjustments / Global Default / Sources row: the two grids in
+   `SpotsScreen.tsx` set `items-start`, which is what makes them
+   content-sized; drop it. Figma: the cards in that row are "Fill container"
+   tall. Jacob narrowed this the same day: it is not a rule, it holds on the
+   Spots page only, and he points out any other row. The Rates page's metal
+   card grid also lost `items-start` in gate 41; it goes back to content
+   height in the next pricing lane, with its test.
 
 ## Documents
 
