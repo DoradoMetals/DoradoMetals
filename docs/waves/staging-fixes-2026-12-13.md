@@ -1474,6 +1474,17 @@ he can veto; none is a ruling until he reads it.
      open with a cancelled intent and a second cancel completes it.
      The side-effect scan also refuses the Stripe intent read and
      cancel inside a transaction. API only; no migration.
+176. **`reader-says-stop`.** The PDF reader says when a bound ended
+     the read (spec `docs/waves/reader-says-stop.md`). `pdfText`
+     resolves to `[text, whole]`; the read is not whole when a bound
+     of item 174 kept any byte from being read. `parseSettlement`
+     refuses a read that is not whole with 422 before the format test
+     and before it reads the lots: the statement is too large to read
+     and the admin enters the lines by hand. A settlement is a few
+     pages and is far below every bound. Decision I made, Jacob can
+     veto: a part of a statement is refused, not parsed (the other
+     choice shows a suggestion that lists the lots after the bound as
+     not on the invoice). API only; no migration.
 
 ## Parked
 

@@ -287,6 +287,11 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 58 (`reader-says-stop`, 2026-12-14)
+
+- **`reader-says-stop` is merged.** A new caller of `pdfText` takes
+  the tuple and decides what a read that is not whole means for it.
+
 ### Left by gate 57 (`stripe-truth`, 2026-12-14)
 
 - **`stripe-truth` is merged.** A new reader of a Stripe event reads
