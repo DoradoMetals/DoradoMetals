@@ -67,5 +67,99 @@ test('tiers group the rows by metal and label each band', () => {
   assert.equal(tiers.length, 1)
   assert.equal(tiers[0].bands.length, 2)
   assert.equal(tiers[0].top_pct, 0.96)
-  assert.equal(tiers[0].bands[1].label, '5+ oz')
+  assert.equal(tiers[0].bands[0].label, '0–5 toz')
+  assert.equal(tiers[0].bands[1].label, '5+ toz')
+})
+
+// Only a band in troy ounces prints "toz" in its label. A band in any other
+// unit prints that unit as it is.
+test('a band in grams keeps its label', () => {
+  const tiers = rules.tiers([
+    {
+      id: 'a',
+      metal_id: 'Gold',
+      unit: 'g',
+      min_qty: 0,
+      max_qty: 100,
+      scrap_pct: 0.9,
+      bullion_pct: 0.92,
+    },
+    {
+      id: 'b',
+      metal_id: 'Gold',
+      unit: 'g',
+      min_qty: 100,
+      max_qty: null,
+      scrap_pct: 0.94,
+      bullion_pct: 0.96,
+    },
+  ])
+  assert.equal(tiers[0].unit, 'g')
+  assert.equal(tiers[0].bands[0].label, '0–100 g')
+  assert.equal(tiers[0].bands[1].label, '100+ g')
+  assert.deepEqual(
+    tiers[0].bands.map((band) => band.key),
+    ['0-100-g', '100-inf-g']
+  )
+})
+
+// The dash in a closed band label is U+2013.
+test('a band in pennyweight keeps its label and its key', () => {
+  const tiers = rules.tiers([
+    {
+      id: 'a',
+      metal_id: 'Gold',
+      unit: 'dwt',
+      min_qty: 0,
+      max_qty: 5,
+      scrap_pct: 0.9,
+      bullion_pct: 0.92,
+    },
+    {
+      id: 'b',
+      metal_id: 'Gold',
+      unit: 'dwt',
+      min_qty: 5,
+      max_qty: null,
+      scrap_pct: 0.94,
+      bullion_pct: 0.96,
+    },
+  ])
+  assert.equal(tiers[0].unit, 'dwt')
+  assert.equal(tiers[0].bands[0].label, '0–5 dwt')
+  assert.equal(tiers[0].bands[1].label, '5+ dwt')
+  assert.deepEqual(
+    tiers[0].bands.map((band) => band.key),
+    ['0-5-dwt', '5-inf-dwt']
+  )
+})
+
+test('a band in pounds keeps its label and its key', () => {
+  const tiers = rules.tiers([
+    {
+      id: 'a',
+      metal_id: 'Gold',
+      unit: 'lb',
+      min_qty: 0,
+      max_qty: 5,
+      scrap_pct: 0.9,
+      bullion_pct: 0.92,
+    },
+    {
+      id: 'b',
+      metal_id: 'Gold',
+      unit: 'lb',
+      min_qty: 5,
+      max_qty: null,
+      scrap_pct: 0.94,
+      bullion_pct: 0.96,
+    },
+  ])
+  assert.equal(tiers[0].unit, 'lb')
+  assert.equal(tiers[0].bands[0].label, '0–5 lb')
+  assert.equal(tiers[0].bands[1].label, '5+ lb')
+  assert.deepEqual(
+    tiers[0].bands.map((band) => band.key),
+    ['0-5-lb', '5-inf-lb']
+  )
 })

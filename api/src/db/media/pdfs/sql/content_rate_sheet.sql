@@ -12,9 +12,9 @@ metal AS (
          jsonb_agg(b.bullion_pct ORDER BY b.rn) AS bullion_exact,
          jsonb_agg(b.scrap_pct ORDER BY b.rn) AS scrap_exact,
          jsonb_agg(CASE WHEN b.max_qty IS NULL
-                        THEN trim(to_char(b.min_qty, 'FM999,999,990')) || '+ oz'
+                        THEN trim(to_char(b.min_qty, 'FM999,999,990')) || '+ toz'
                         ELSE trim(to_char(b.min_qty, 'FM999,999,990'))
-                               || '–' || trim(to_char(b.max_qty, 'FM999,999,990')) || ' oz'
+                               || '–' || trim(to_char(b.max_qty, 'FM999,999,990')) || ' toz'
                    END ORDER BY b.rn) AS columns,
          jsonb_agg(trim(to_char(round(b.bullion_pct * 100), 'FM990')) || '%' ORDER BY b.rn)
            AS bullion_values,

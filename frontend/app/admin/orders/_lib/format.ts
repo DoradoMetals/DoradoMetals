@@ -35,10 +35,12 @@ export const formatToz = (oz: number | null): string | undefined =>
 export const formatLotValue = (value: number | null): string | undefined =>
   value == null ? undefined : cents.format(value)
 
+export const unitSymbol = (unit: string): string => (unit === 't oz' ? 'toz' : unit)
+
 export const formatWeight = (weight: number | null, unit: string): string | undefined =>
   weight == null
     ? undefined
-    : `${unit === 'g' ? grams.format(weight) : ounces.format(weight)} ${unit}`
+    : `${unit === 'g' ? grams.format(weight) : ounces.format(weight)} ${unitSymbol(unit)}`
 
 export const formatPurity = (purity: number | null): string | undefined =>
   purity == null ? undefined : `${percent.format(purity <= 1 ? purity * 100 : purity)}%`

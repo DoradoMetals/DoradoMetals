@@ -271,7 +271,8 @@ describe('RefinerOrderScreen money and documents', () => {
     wrap(<RefinerOrderScreen orderId={ORDER} />)
     const totals = (await screen.findAllByRole('region', { name: 'Totals' }))[0]!
     expect(within(totals).getByText('Gold credited')).toBeTruthy()
-    expect(within(totals).getByText('4.500 oz')).toBeTruthy()
+    expect(within(totals).getByText('4.500 toz')).toBeTruthy()
+    expect(within(totals).getByText('0.003 toz')).toBeTruthy()
     expect(within(totals).getByText('Silver credited')).toBeTruthy()
     expect(within(totals).getAllByText('-$726.00').length).toBeGreaterThan(0)
   })

@@ -48,6 +48,26 @@ describe('AddingLot', () => {
     expect(onAdd).toHaveBeenCalledWith(stock.id)
   })
 
+  test('a lot weighed in troy ounces is described with toz and never t oz', () => {
+    const onQueryChange = vi.fn()
+    const troy = { ...stock, unit: 't oz', post_melt: 10 } as InventoryLotView
+    render(
+      <AddingLot
+        mode="stock"
+        enabled
+        query=""
+        onQueryChange={onQueryChange}
+        results={[troy]}
+        onAdd={() => {}}
+      />
+    )
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Find lot' }))
+    expect(screen.getByRole('option').textContent).not.toMatch(/t oz/)
+    fireEvent.mouseDown(screen.getByRole('option'))
+    fireEvent.click(screen.getByRole('option'))
+    expect(onQueryChange).toHaveBeenCalledWith('Lot 2481-A · Gold · 10 toz · Whitfield')
+  })
+
   test('the add stays off when the action is not offered', () => {
     render(
       <AddingLot

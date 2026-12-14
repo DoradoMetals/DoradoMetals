@@ -23,6 +23,7 @@ import type {
 } from '@dorado/contracts'
 
 import { formatPurity, formatWeight } from '../../_lib'
+import { formatOunces } from '../_lib'
 
 export type MatchLinesPick = Pick<RefiningSettlementLot, 'lot_id' | 'line_reference'>
 
@@ -39,13 +40,8 @@ export type MatchLinesDrawerProps = {
 
 const NONE = '__none__'
 
-const fineOz = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3,
-})
-
 const ounces = (value: number | null, estimate = false): string =>
-  value == null ? '—' : `${fineOz.format(value)} oz${estimate ? ' est.' : ''}`
+  value == null ? '—' : `${formatOunces(value)}${estimate ? ' est.' : ''}`
 
 const lotLabel = (lot: RefiningLotView): string =>
   [lot.lot.reference, lot.lot.product_name ?? lot.lot.metal_id].filter(Boolean).join(' · ')

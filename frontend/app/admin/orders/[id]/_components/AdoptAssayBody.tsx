@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Divider, Link, Text } from '@dorado/components'
 import type { AdoptAssayCandidate, OrderLotPatch } from '@dorado/contracts'
 
+import { unitSymbol } from '../../_lib'
 import {
   WEIGHT_LABELS,
   formatDecimal,
@@ -23,7 +24,7 @@ export type AdoptAssayBodyProps = {
 }
 
 const weightOf = (figures: OrderLotPatch | null, unit: string | null | undefined) =>
-  figures?.post_melt == null ? '—' : `${formatFixed(figures.post_melt)} ${unit ?? 'g'}`
+  figures?.post_melt == null ? '—' : `${formatFixed(figures.post_melt)} ${unitSymbol(unit ?? 'g')}`
 
 const nameOf = (candidate: AdoptAssayCandidate) => candidate.name
 
@@ -90,7 +91,7 @@ function CandidateRow({
       ariaLabel={mobile ? undefined : `${WEIGHT_LABELS.net} weight, ${nameOf(candidate)}`}
       value={figures.post_melt}
       format={formatFixed}
-      unit={unit ?? 'g'}
+      unit={unitSymbol(unit ?? 'g')}
       message={mobile ? `Ours: ${weightOf(candidate.current, unit)}` : undefined}
       onCommit={onFiguresChange ? (post_melt) => set({ post_melt }) : undefined}
     />

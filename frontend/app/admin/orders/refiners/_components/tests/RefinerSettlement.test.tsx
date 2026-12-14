@@ -90,8 +90,8 @@ describe('RefinerSettlement (742:20760 desktop, 743:20841 mobile)', () => {
     expect((pooled as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(pooled)
     expect(onSettlementTypeChange).toHaveBeenCalledWith('pooled')
-    expect(value('Estimated fine oz')).toBe('4.241 oz gold38.921 oz silver')
-    expect(value('Settled fine oz')).toBe('Pending')
+    expect(value('Estimated fine toz')).toBe('4.241 toz gold38.921 toz silver')
+    expect(value('Settled fine toz')).toBe('Pending')
     expect(value('Variance')).toBe('Pending')
     expect(value('Assay lab')).toBe('Elemetal · Dallas')
     expect(value('Expected settlement')).toBe('$14,120.00')
@@ -99,7 +99,7 @@ describe('RefinerSettlement (742:20760 desktop, 743:20841 mobile)', () => {
 
   it('never sums ounces across metals', () => {
     show({ order: order('Settled'), pricing })
-    expect(screen.queryByText(/43\.\d{3} oz/)).toBeNull()
+    expect(screen.queryByText(/43\.\d{3} toz/)).toBeNull()
   })
 
   it('Pending, Pooled, Loaded (742:20529): Credited to pool reads — before settle', () => {
@@ -122,13 +122,13 @@ describe('RefinerSettlement (742:20760 desktop, 743:20841 mobile)', () => {
     expect((screen.getByRole('button', { name: 'Pooled' }) as HTMLButtonElement).disabled).toBe(
       true
     )
-    expect(value('Settled fine oz')).toBe('4.300 oz gold39.323 oz silver')
-    expect(value('Variance')).toBe('0.059 oz gold0.402 oz silver')
+    expect(value('Settled fine toz')).toBe('4.300 toz gold39.323 toz silver')
+    expect(value('Variance')).toBe('0.059 toz gold0.402 toz silver')
   })
 
   it('Settled, Pooled (742:20621): credited to pool per metal', () => {
     show({ order: order('Settled', { settlement_type: 'pooled' }) })
-    expect(value('Credited to pool')).toBe('4.100 oz gold37.500 oz silver')
+    expect(value('Credited to pool')).toBe('4.100 toz gold37.500 toz silver')
   })
 
   it('Partial (1204:26123): "3 of 5 settled", Pending on 2 lots, Settled of $14,120.00', () => {
@@ -154,7 +154,7 @@ describe('RefinerSettlement (742:20760 desktop, 743:20841 mobile)', () => {
     expect(screen.queryByRole('button', { name: 'Record settlement' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Resolve dispute' }))
     expect(onResolveDispute).toHaveBeenCalled()
-    expect(value('Settled fine oz')).toBe('Pending')
+    expect(value('Settled fine toz')).toBe('Pending')
   })
 
   it('Cancelled (1204:26235): lots back on hand, dashes, chips disabled', () => {
@@ -164,7 +164,7 @@ describe('RefinerSettlement (742:20760 desktop, 743:20841 mobile)', () => {
     expect(
       screen.getByText('RS-2493 was cancelled before it shipped. Its 5 lots are back on hand.')
     ).toBeTruthy()
-    expect(value('Settled fine oz')).toBe('—')
+    expect(value('Settled fine toz')).toBe('—')
     expect(value('Variance')).toBe('—')
     expect(value('Expected settlement')).toBe('—')
     expect(

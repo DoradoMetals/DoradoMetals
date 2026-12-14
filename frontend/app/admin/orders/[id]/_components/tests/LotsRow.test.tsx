@@ -181,4 +181,37 @@ describe('LotsRow selection does not change the row box', () => {
     expect(mobile(true).box).toEqual(mobile(false).box)
     expect([mobile(false).flag, mobile(true).flag]).toEqual([null, 'true'])
   })
+
+  // The screen never prints the stored unit value 't oz'. A weight field shows
+  // toz. An edit sends the number only.
+  describe('a scrap lot in troy ounces', () => {
+    const troy = { ...scrapLot, lot: { ...scrapLot.lot, unit: 't oz' } } as OrderLotRow
+
+    test('Desktop: the gross and net fields end in toz', () => {
+      inTable(<LotsRow lot={troy} kind="scrap" />)
+      expect(screen.getAllByText(/^(?:toz|t oz)$/).map((el) => el.textContent)).toEqual([
+        'toz',
+        'toz',
+      ])
+      expect(screen.queryByText(/\bt oz\b/)).toBeNull()
+    })
+
+    test('Mobile: the gross and net fields end in toz', () => {
+      render(<LotsRow lot={troy} kind="scrap" layout="mobile" />)
+      expect(screen.getAllByText(/^(?:toz|t oz)$/).map((el) => el.textContent)).toEqual([
+        'toz',
+        'toz',
+      ])
+      expect(screen.queryByText(/\bt oz\b/)).toBeNull()
+    })
+
+    test('a weight edit sends the number and no unit', () => {
+      const onEdit = vi.fn()
+      inTable(<LotsRow lot={troy} kind="scrap" editable onEdit={onEdit} />)
+      const net = screen.getByLabelText('Net, 14 Karat Gold')
+      fireEvent.change(net, { target: { value: '140' } })
+      fireEvent.blur(net)
+      expect(onEdit).toHaveBeenCalledWith(troy.id, { post_melt: 140 })
+    })
+  })
 })

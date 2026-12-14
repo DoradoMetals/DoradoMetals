@@ -23,6 +23,7 @@ import {
   parseWeight,
   percentToFraction,
 } from '../_lib'
+import { unitSymbol } from '../../_lib'
 import { RefinerCardShell, type RefinerCardContent } from './RefinerCardShell'
 import { RefinerLotCell } from './RefinerLotCell'
 
@@ -123,7 +124,7 @@ function lotColumns({
                 <RefinerLotCell
                   label={`Post melt, ${name(row.original)}`}
                   value={formatWeight(row.original.lot.post_melt)}
-                  unit={row.original.lot.unit}
+                  unit={unitSymbol(row.original.lot.unit)}
                   editable={editableRow(row.original)}
                   onCommit={(text) => commit(row.original, { post_melt: parseWeight(text) })}
                 />

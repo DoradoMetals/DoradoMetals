@@ -58,7 +58,7 @@ function scrapRow(
             weight,
             labelled('Purity', percent(line.lot.purity)),
             labelled(`${line.lot.metal_id} weight`, ounces(price?.fine)),
-            priceFact(price?.oz_price, 'per oz', price?.premium ?? line.lot.premium),
+            priceFact(price?.oz_price, 'per toz', price?.premium ?? line.lot.premium),
           ]
         : [
             weight,
