@@ -165,6 +165,36 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
     statement that names a line from its purity follows. Tests first. Lane
     `purity-label`.
 
+## Decided by Jacob, 2026-12-13 (second round)
+
+13. **Kitco and LBMA are deleted.** Jacob: "Delete kitco and LBMA. From
+    database and frontend. Those were just placeholder examples." Checked
+    read-only on dev before anything is written
+    (`tools/kitco-refs-dev.txt`): both rows are disabled, never the default,
+    never ticked, and no row in any table that references `spots.sources`
+    names them (ticks, candles, current, active sources, adjustments and
+    their history, source events: all 0). The lane, after the purity lane
+    merges: a migration that asserts no row references either id and then
+    deletes the two `spots.sources` rows; the provider filter in the
+    sources read goes if it exists only to hide them (delete, do not
+    neuter); the tests that pin the two rows are replaced by one that pins
+    their absence. Figma: every Kitco and LBMA sample in the Pricing file
+    becomes nFusion or goes.
+14. **Leads mobile row keeps selection.** A checkbox in its own column,
+    upper left of the row. The only other mobile selection drawn is the
+    Orders card, whose checkbox sits top right of the card header; it stays
+    unless Jacob says to match.
+15. **Lead activity: one "Became a lead from {source}" row.** Jacob: not
+    every source drawn out. One row in the Activity component; the source
+    is a component property whose options are the `leads.sources` labels.
+    The section `655:3436` proposal is redrawn to that.
+16. **Unused Pricing components are deleted.** Jacob: "yeah can delete."
+    The worker counts instances, writes
+    `tools/pricing/snapshots/deletion-list-unused-2026-12-13.json`, and
+    deletes only proven zero-instance components; never a screen.
+17. **Response rate tile: deferred.** Jacob works on it himself later; the
+    four options (661:3319) stay as drawn and nothing is built.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
