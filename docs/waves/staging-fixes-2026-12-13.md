@@ -231,11 +231,7 @@ open). Every UI change lands in Figma first (ruling 154); tests first (153).
 27. **Later:** lane keys (Twilio, Moov, Plaid, Google Places, Railway staging
     token) and production day.
 
-Asked again in plain words, no answer yet: the chart line and rest point
-(Figma: straight segments, grey rest point; code: smoothed, series colour),
-the three icon buttons on the customer screen's Orders card, the roles lane,
-the Oct 9 Inventory restores, the Library Entity Header's "Assign and
-buttons" row.
+Asked again in plain words; all five answered in the fourth round (items 31 to 37).
 
 ## From the order screen on staging, 2026-12-13
 
@@ -254,6 +250,51 @@ buttons" row.
     `orders-header` lane.
 30. **A disabled button shows the disabled cursor.** Button and Icon Button
     in `@dorado/components`. In the `orders-header` lane.
+
+## Decided by Jacob, 2026-12-13 (fourth round)
+
+31. **The chart line stays smooth.** "Smoothness is fine. I like it." Code
+    keeps the monotone curve and the rest point in the series colour; the
+    Figma Chart is redrawn to that (it has straight segments and a grey
+    rest point), so the two agree.
+32. **The y axis holds the whole line.** "We probably need the chart axes
+    increased so the line doesn't go out of bounds." On the gold 1Y chart
+    the line runs above the top gridline ($4,100) and below the bottom one
+    ($3,600). The y domain is rounded outward to the tick step, so a
+    gridline and its label sit at or beyond the lowest and the highest
+    value. In `packages/components/src/chart/Chart.tsx`, for every chart,
+    never a per-page fix. Tests first.
+33. **The spot chart card is an accordion named "Timeline".** "This chart
+    doesn't seem to have an accordion? It needs one. Title should just be
+    'Timeline' and when closed it can show total velocity within selected
+    range." The card collapses like every other card; the title is
+    "Timeline" (the range chips already say the range, so "Gold spot, this
+    year" goes); closed, the header shows the movement over the selected
+    range. Read as: the change in the bid from the first to the last point
+    of the range, amount and percent, signed and coloured. Jacob corrects
+    this if "velocity" means something else. The number comes from the
+    pricing API (the frontend computes no money). Figma first (Pricing
+    file, spot entity screen), then code (`HistoryChart.tsx`).
+34. **Customer screen: New order moves to the header.** "We should go ahead
+    and add new order button to the customer entity header, and remove all
+    of those action buttons for the customer entity orders card." The
+    orchestrator had said the header already held New order; it did not.
+    People file: the customer Entity Header row reads Assigned to, New
+    order, Ban; the Orders card loses Export, Delete and New order. The
+    customer screen is not in code yet, so this is Figma only.
+35. **Roles: go.** "Ah right. Go." The `roles` lane (ruling 155, spec
+    `docs/waves/roles-and-assignment.md`) is rebased on dev (145 commits
+    behind), reviewed again, merged; migrations 296 to 298 then run on dev,
+    genesis is re-baselined, gate, push.
+36. **Inventory file: restore all.** "Restore all of it for now. We'll work
+    on inventory later." Everything `docs/design/audit-2026-10-20.md` lists
+    as still missing comes back from version `2408194016944016515`: the
+    four lot screens, the Pool and On hand drilldowns, the Lots list state
+    screens, the eight sets.
+37. **Library Entity Header: the action row gets a show/hide property.**
+    "Yes def need that one." One named Library edit by a worker; Jacob
+    publishes; the override on the Pricing spot screen is then replaced by
+    the property, and the code header follows.
 
 ## Parked
 
