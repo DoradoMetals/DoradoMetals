@@ -1126,7 +1126,7 @@ he can veto; none is a ruling until he reads it.
      sign (40 texts). American spelling in Media and Payments. Orders grams
      show one decimal (161 texts, the number fields too: the worker's
      reading, listed apart in the pass log so it can be put back). The
-     Customers empty state needed no change. Sixteen choices are left for
+     Customers empty state needed no change. Eighteen choices are left for
      Jacob (the brief lists them); nine pins carry them in the files.
 160. **Lane `roles-2`: fifth review, sixth round** (review 05:23, round
      written 05:26). The review confirmed round five and its tests (41
@@ -1146,6 +1146,23 @@ he can veto; none is a ruling until he reads it.
      wider than dev gives today; a route that dev also leaves open to every
      staff account goes to a `roles-gaps` lane. Three questions go to Jacob:
      product premiums, the stock-lot case, the company-wide staff lists.
+161. **Figma pass 2026-12-14g is closed; pass 14h has started** (05:36). My
+     own loss audit of the eight files ended 05:32 with no line gone, and
+     nine pins carry the eighteen choices (Orders `168:2022` and `620:5115`,
+     People `37:2248`, Pricing `1:556`, Media `257:2163`, Fulfillment
+     `8:14827`, Admin `18:763`, Global `12:302`, Payments `3:1312`). The
+     check line in each design log now says who checked what: my own renders
+     cover Orders, People, Pricing and Global; the node counts are the
+     worker's. Pass 14h is text only, in Orders, Fulfillment, People and
+     Media: button labels in sentence case, the payout method labels the
+     code uses (ACH, eCheck, Wire, Dorado balance) in Orders, "Lot 2481-A",
+     "Walk-in", the points left by 14g that carry a default (the three other
+     PO-2481 cards, "5 lots", Renee Okonkwo, American spelling), and the
+     People state variant "Awaiting Finalize" (ruling 143) if no instance
+     uses the old one. Not in 14h, because the code decides otherwise or the
+     choice is Jacob's: the sign of a spot change (the code signs the header
+     and not the card), "Unowned" (the code says it too), the zone suffix,
+     the document row names, apostrophes.
 
 ## Parked
 
