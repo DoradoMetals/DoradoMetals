@@ -28,7 +28,6 @@ import * as rules from '#orders/rules.ts'
 import * as shippingRules from '#logistics/shipping/rules.ts'
 import * as pricing from '#pricing/index.ts'
 import * as accounts from '#accounts/auth/step-up.ts'
-import * as refiningService from '#refining/service.ts'
 import * as inventoryService from '#inventory/service.ts'
 
 import withTransaction from '#shared/db/withTransaction.ts'
@@ -51,7 +50,6 @@ import type {
   PayoutMethodsPutBody,
   LotUnlinkBody,
   LotView,
-  Lot,
 } from '@dorado/contracts'
 
 export async function patch(
@@ -173,10 +171,10 @@ export async function editLot(
   expected_updated_at: string | null = null,
   override_reason: string | null = null,
   session_id: string | null = null
-): Promise<OrderLotView | Lot> {
+): Promise<OrderLotView> {
   rules.assertNamesAField(changes)
   const link = await orderLots.getOne(id)
-  if (!link) return await refiningService.recordAssay(id, changes)
+  rules.assertLot(link, id)
   const overridden = await guardChargedSale(
     link.order_id,
     override_reason,

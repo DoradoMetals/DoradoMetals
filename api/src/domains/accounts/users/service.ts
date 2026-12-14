@@ -4,6 +4,7 @@ import * as assignmentsService from '#crm/assignments/service.ts'
 import * as employeesService from '#accounts/employees/service.ts'
 import * as rules from '#accounts/users/rules.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
+import { readBanExpiry } from '#shared/db/read-ban-expiry.ts'
 import type { AdminUser, UserCreateFacts, UserName, UserPatch } from '@dorado/contracts'
 import type { Executor } from '#shared/db/executor.ts'
 import type { PoolClient } from 'pg'
@@ -30,20 +31,23 @@ export async function exists(id: string, executor?: Executor): Promise<boolean> 
 
 export async function patch(id: string, body: UserPatch): Promise<AdminUser> {
   rules.assertBanReasonGiven(body)
+  // The database reads a named expiry in a statement of its own, before the
+  // transaction that writes it opens.
+  const expiry = rules.expiryTextOf(body)
+  if (expiry !== null) rules.assertExpiryRead(await readBanExpiry(expiry))
   return withTransaction(async (tx) => {
+    // A ban fact is judged against the stored values, with the owners locked
+    // before the user's row is read.
+    if (rules.namesBan(body)) await employeesService.lockOwners(tx)
     const before = await users.getOne(id, tx)
     rules.assertUser(before, id)
-    await employeesService.assertAnOwnerRemains(
-      id,
-      body.role,
-      rules.bannedAfter(before, body, Date.now()),
-      tx
-    )
+    await employeesService.assertAnOwnerRemains(id, body.role, tx)
     if (rules.assignmentMoved(before, body)) {
       await assignmentsService.assertAssignable(body.assigned_to_id, 'customer', id, tx)
     }
     const written = await users.updateFacts(id, body, tx)
     rules.assertWritten(written, id)
+    if (rules.namesBan(body)) await employeesService.assertAnOwnerCanSignIn(tx)
     if (body.role !== undefined) await employeesService.followRole(id, body.role, tx)
     if (rules.assignmentMoved(before, body)) {
       await assignmentsService.record(

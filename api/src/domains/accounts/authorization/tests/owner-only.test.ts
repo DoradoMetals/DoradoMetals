@@ -1,6 +1,7 @@
-import { test, afterAll } from 'vitest'
+import { test, vi, afterAll } from 'vitest'
 import assert from 'node:assert/strict'
 import request from 'supertest'
+import type { PoolClient } from 'pg'
 import pool from '#pool'
 import { mockSessions, restoreSessions, as } from '#shared/testing/session.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
@@ -8,6 +9,10 @@ import { LOCKS } from '#shared/testing/locks.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { aLead, aUser, anUnknownId } from '#shared/testing/builders/index.ts'
 import { anEmployee, anOwner, assignTo } from '#shared/testing/roles.ts'
+
+vi.mock('#providers/nfusion/feed.ts', () => ({ SOURCE_ID: 'nfusion', fetchQuotes: vi.fn() }))
+
+import { fetchQuotes } from '#providers/nfusion/feed.ts'
 
 // Ruling 155: the owner-only set. An employee gets 403 on every one; an owner
 // is never refused by the guard (404 means the endpoint does not exist yet).
@@ -87,6 +92,9 @@ const probes = (target: string, metal: string, source: string): Probe[] => [
   // Round 5: the staff list that carries contact details is the owner's; the
   // names an employee needs come from GET /api/employees.
   { name: 'staff list with contact details', method: 'get', url: '/api/users/admins' },
+  // Freeze all writes spots.adjustments, which the owner alone sets and
+  // removes. The empty body is enough to tell a guard from a missing endpoint.
+  { name: 'freeze all', method: 'post', url: '/api/spots/freeze' },
 ]
 
 test('every owner-only endpoint returns 403 to an employee', async () => {
@@ -251,5 +259,98 @@ test("the staff list with contact details is the owner's: an employee is refused
       )
     },
     { actor: TEST_ACTOR.id, lock: [LOCKS.USERS] }
+  )
+})
+
+// Freeze all writes spots.adjustments, so it is the owner's;
+// refreshing the spots from the feed stays open to all staff.
+const adjustmentsOf = async (c: PoolClient): Promise<string> =>
+  JSON.stringify(
+    (await c.query(`SELECT * FROM spots.adjustments ORDER BY metal_id, source_id`)).rows
+  )
+
+const SPOT_LOCKS = [LOCKS.FULFILLMENTS, LOCKS.ORDERS, LOCKS.USERS, LOCKS.SPOTS_SETTINGS]
+
+test("freeze all is the owner's: an employee is refused and no adjustment is written or changed", async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const employee = await anEmployee(c)
+      const before = await adjustmentsOf(c)
+      await as(
+        employee,
+        async () => {
+          const res = await request(app).post('/api/spots/freeze').send({ reason: 'feed down' })
+          assert.equal(
+            res.status,
+            403,
+            `an employee answered ${res.status}: ${res.text.slice(0, 120)}`
+          )
+        },
+        'employee'
+      )
+      assert.equal(
+        await adjustmentsOf(c),
+        before,
+        'a refused freeze wrote or changed an adjustment'
+      )
+    },
+    { actor: TEST_ACTOR.id, lock: SPOT_LOCKS }
+  )
+})
+
+test('freeze all by an owner freezes every metal, as before', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const owner = await anOwner(c)
+      const before = await adjustmentsOf(c)
+      await as(
+        owner,
+        async () => {
+          const res = await request(app).post('/api/spots/freeze').send({ reason: 'feed down' })
+          assert.equal(
+            res.status,
+            200,
+            `an owner answered ${res.status}: ${res.text.slice(0, 120)}`
+          )
+          assert.ok(
+            res.body.spots.every((s: { state: string }) => s.state === 'frozen'),
+            'a metal is not frozen'
+          )
+        },
+        'owner'
+      )
+      assert.notEqual(await adjustmentsOf(c), before, 'no adjustment was written')
+    },
+    { actor: TEST_ACTOR.id, lock: SPOT_LOCKS }
+  )
+})
+
+test('refreshing the spots stays open to an employee and to an owner', async () => {
+  await inPinnedTransaction(
+    async (c) => {
+      const employee = await anEmployee(c)
+      const owner = await anOwner(c)
+      for (const [who, role] of [
+        [employee, 'employee'],
+        [owner, 'owner'],
+      ] as const) {
+        vi.mocked(fetchQuotes).mockResolvedValueOnce([
+          { metal_id: 'Gold', ask: 2345.67, bid: 2344.56, dollar_change: 1, percent_change: 0.1 },
+        ])
+        await as(
+          who,
+          async () => {
+            const res = await request(app).post('/api/spots/refresh')
+            assert.equal(
+              res.status,
+              200,
+              `${role} answered ${res.status}: ${res.text.slice(0, 120)}`
+            )
+          },
+          role
+        )
+      }
+    },
+    { actor: TEST_ACTOR.id, lock: SPOT_LOCKS }
   )
 })

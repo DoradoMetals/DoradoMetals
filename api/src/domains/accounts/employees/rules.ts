@@ -25,20 +25,26 @@ export function enabledFor(role: Role | undefined, enabled: boolean | undefined)
   return enabled ?? null
 }
 
+const NO_OWNER_MESSAGE = 'there must always be an owner who can sign in - name another owner first'
+
 // There is always an owner who can sign in. `owner_ids` is the owners who can
 // sign in, as the writing transaction reads them (every owner row locked); a
-// change that takes the only one of them out of that set leaves none. A role
-// other than owner does, and so does a ban that is in force afterwards
-// (`banned`). Ids are the same id in either case.
+// role other than owner takes the only one of them out of that set. Ids are
+// the same id in either case.
 export function assertAnOwnerRemains(
   owner_ids: string[],
   user_id: string,
-  role: Role | undefined,
-  banned = false
+  role: Role | undefined
 ): void {
-  const leaves = (role !== undefined && role !== 'owner') || banned
+  const leaves = role !== undefined && role !== 'owner'
   if (!leaves) return
   if (owner_ids.length === 1 && owner_ids[0]!.toLowerCase() === user_id.toLowerCase()) {
-    throw new Conflict('there must always be an owner who can sign in - name another owner first')
+    throw new Conflict(NO_OWNER_MESSAGE)
   }
+}
+
+// The owners who can sign in, read after a write in the same transaction: none
+// means the write took the last one out, and the transaction rolls back.
+export function assertAnOwnerCanSignIn(owner_ids: string[]): void {
+  if (owner_ids.length === 0) throw new Conflict(NO_OWNER_MESSAGE)
 }

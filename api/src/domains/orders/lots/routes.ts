@@ -1,5 +1,5 @@
 import express from 'express'
-import { requireAssigned, requireParentAssigned } from '#crm/assignments/guard.ts'
+import { requireAssigned, requireOwnUpload, requireParentAssigned } from '#crm/assignments/guard.ts'
 
 import {
   createOrderLot,
@@ -17,9 +17,11 @@ import { requireOwnOrderParam } from '#shared/middleware/ownership.ts'
 const assignedOrder = requireAssigned('order')
 
 const lotAssigned = requireParentAssigned('lot')
+// A cover image an employee names is an image they uploaded.
+const ownUpload = requireOwnUpload()
 const router = express.Router()
 
-router.patch('/lots/:id', requireEmployee, lotAssigned, patchOrderLot)
+router.patch('/lots/:id', requireEmployee, lotAssigned, ownUpload, patchOrderLot)
 router.post('/lots/:id/unlink', requireEmployee, lotAssigned, unlinkOrderLot)
 router.post('/lots/:id/split', requireEmployee, lotAssigned, splitOrderLot)
 

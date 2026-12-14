@@ -1,4 +1,4 @@
-import { Conflict, Invalid, NotFound } from '#shared/errors.ts'
+import { BadRequest, Conflict, Invalid, NotFound } from '#shared/errors.ts'
 import { SmsConsentMethod } from '@dorado/contracts'
 import type { AdminUser, User, UserPatch } from '@dorado/contracts'
 
@@ -18,14 +18,19 @@ export function assertBanReasonGiven(patch: UserPatch): void {
   }
 }
 
-// Whether the user is banned once the patch is written: the ban flag and the
-// expiry are each the patch's value when it names one, else the stored one, and
-// a ban with no expiry, or an expiry still ahead, is in force.
-export function bannedAfter(before: AdminUser, patch: UserPatch, now: number): boolean {
-  const banned = 'banned' in patch ? patch.banned : before.banned
-  const expires = 'ban_expires' in patch ? patch.ban_expires : before.ban_expires
-  if (!banned) return false
-  return !expires || new Date(expires).getTime() > now
+// The text of the expiry a patch names, or null when it names none or names null.
+export const expiryTextOf = (patch: UserPatch): string | null => patch.ban_expires ?? null
+
+// The database's reading of that text (null: it does not read it) is the answer
+// before anything is written.
+export function assertExpiryRead(read: string | null): asserts read is string {
+  if (read === null) throw new BadRequest('the expiry is not a time the database reads')
+}
+
+// Whether the patch names a ban fact. The database judges what is stored, so
+// such a patch is checked by reading the owners who can sign in after the write.
+export function namesBan(patch: UserPatch): boolean {
+  return 'banned' in patch || 'ban_expires' in patch
 }
 
 export function assignmentMoved(user: AdminUser, patch: UserPatch): boolean {

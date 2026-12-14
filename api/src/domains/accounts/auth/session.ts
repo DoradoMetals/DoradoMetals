@@ -8,7 +8,7 @@ export const sessions = {
     if (!cached?.user || !cached.session) return { session: null, reason: 'unauthenticated' }
 
     const fresh = await authSessions.freshnessOf(cached.session.id)
-    const verdict = sessionVerdict(fresh, Date.now())
+    const verdict = sessionVerdict(fresh)
     if (verdict !== 'live') return { session: null, reason: verdict }
 
     cached.user.role = sessionRole(fresh)

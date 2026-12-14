@@ -29,6 +29,7 @@
 --                  payments.intents id          (a row with NULL), never a pass
 --   fulfillment    fulfillments.fulfillments id its order or refiner order, or
 --                                               for a draft, its checkout's customer
+--   checkout       checkout.checkouts id        its customer
 -- No row: no such child (or a child with no parent at all, as above). A row
 -- with a NULL assigned_to_id: nobody's - an unknown number, an unassigned
 -- parent - which an employee may not reach.
@@ -134,6 +135,10 @@ child AS (
          NULL, f.order_id, f.refining_order_id, NULL
     FROM fulfillments.fulfillments f
    WHERE $1::text = 'fulfillment' AND f.id = $3::uuid
+  UNION ALL
+  SELECT ck.user_id, NULL, NULL, NULL, NULL
+    FROM checkout.checkouts ck
+   WHERE $1::text = 'checkout' AND ck.id = $3::uuid
 )
 SELECT coalesce(u.assigned_to_id, l.assigned_to_id, o.assigned_to_id, ro.assigned_to_id,
                 pl.assigned_to_id) AS assigned_to_id

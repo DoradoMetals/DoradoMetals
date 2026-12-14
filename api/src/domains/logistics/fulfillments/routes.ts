@@ -23,6 +23,9 @@ const fulfillmentAssigned = requireParentAssigned('fulfillment', 'fulfillment_id
 // employee makes one only for a subject assigned to them (ruling 155).
 const bodyOrder = requireAssigned('order', 'order_id', 'query-and-body')
 const bodyRefiningOrder = requireAssigned('refining_order', 'refining_order_id', 'query-and-body')
+// A fulfillment for a checkout is judged by the checkout's customer, as the
+// routes under /api/checkout are.
+const bodyCheckout = requireParentAssigned('checkout', 'checkout_id', 'query-and-body')
 const router = express.Router()
 
 router.use('/methods', methodRoutes)
@@ -35,7 +38,7 @@ router.post('/cancel_schedule', requireEmployee, fulfillmentAssigned, cancelSche
 router.post('/set_method', requireEmployee, fulfillmentAssigned, setMethod)
 router.post('/set_status', requireEmployee, fulfillmentAssigned, setStatus)
 
-router.post('/', requireUser, bodyOrder, bodyRefiningOrder, createFulfillment)
+router.post('/', requireUser, bodyOrder, bodyRefiningOrder, bodyCheckout, createFulfillment)
 router.get('/:id', requireUser, getFulfillment)
 router.get('/:id/rates', requireUser, getFulfillmentRates)
 router.patch('/:id', requireUser, patchFulfillment)

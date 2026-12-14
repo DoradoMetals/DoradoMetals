@@ -61,6 +61,7 @@ export const AssignmentParentKind = z.enum([
   'refining_lot',
   'spot_lock',
   'fulfillment',
+  'checkout',
 ])
 export type AssignmentParentKind = z.infer<typeof AssignmentParentKind>
 

@@ -213,3 +213,128 @@ Not in this round (each waits on Jacob): which bank link a refiner order may
 name (a refiner needs links of its own); whether the driver schedule
 (`GET /api/fulfillments/schedule`) is shared by all staff, as it is now; and
 the three points listed under round four.
+
+## Rules added in the sixth round
+
+Each rule is a test first (ruling 153). The lane now holds dev's
+`auth-surface` (merged in before this round), so every rule is tested on the
+tree that lands.
+
+1. **A refiner lot is edited at its own route.**
+   `PATCH /api/orders/lots/:id` edits a lot that is on an order. An id that
+   is not on `orders.lots` answers 404 and nothing is written: `editLot` no
+   longer hands it to the refining service. `PATCH /api/refining/lots/:id` is
+   the one route for a refiner lot (one endpoint per resource), with its
+   guard as it is. An employee who names a refiner lot at the orders route
+   answers 404 and the lot's row is unchanged, whoever holds its refiner
+   order; the case is in the probe list of
+   `crm/assignments/tests/child-scoping.test.ts`.
+2. **An image id in a body is judged like an image id in a link route.**
+   `image_id` on `PATCH /api/orders/lots/:id` carries `requireOwnUpload`, as
+   `POST /api/lots/:id/images` does. Each item of `image_ids` on
+   `POST /api/sms` carries `requireImageHeld`: an employee sends their own
+   upload, or an image on a subject assigned to them. Otherwise the answer is
+   403, no link row is written, the provider (a recorder in tests; no live
+   call) gets no media, and `GET /api/images/:id/url` answers for that
+   employee as it did before the request. A list is judged item by item: one
+   item that fails refuses the request. An owner's answers do not change.
+3. **A fulfillment for a checkout is scoped like the checkout.**
+   `POST /api/fulfillments` with a `checkout_id` carries the guard of
+   `/api/checkout/*`, judged by the checkout's customer. An employee whose
+   customer it is not answers 403 (the id in upper case answers the same;
+   with the hyphens removed, 400), `checkout.checkouts.fulfillment_id` is
+   unchanged and no fulfillment row is written. Their own customer answers as
+   before, and so do an owner and a customer on their own checkout. The route
+   is in the probe list.
+4. **The database is the one judge of a ban.** A patch to a user that names
+   `banned` or `ban_expires` takes the owner lock before it reads the user's
+   row. After the write, in the same transaction, it reads
+   `owners_who_can_sign_in` again and refuses when no row comes back (409,
+   the write rolled back). No TypeScript compares `ban_expires` with the
+   clock: `bannedAfter` is deleted. What is stored is what is judged, so on
+   the only owner each of these answers 409 and leaves the row unchanged:
+   `infinity`; `tomorrow`; a time with a zone name; a time with `+00`; a past
+   instant written with an offset that the column stores as a future time.
+   With a second owner who can sign in, each answers 200. A text the
+   database cannot read as a time (`''`, `garbage`) answers 400 and writes
+   nothing, on any user. A statement-order test (in the form of
+   `refining/tests/open-sell-lock.test.ts`) proves the lock read comes
+   before the row read and the second read comes after the write. A second
+   test replays this order in one transaction: a ban with a past expiry
+   lands on the only owner, then a patch `{ban_expires: null}` that read the
+   row first answers 409.
+5. **On a refiner order, payment details are the owner's to name.** Rule 3
+   of round five, for `details_id`: an employee's
+   `POST /api/payments/payouts` with a `refining_order_id` and a `details_id`
+   answers 403 and writes no `payments.transfers` row. An owner's answer does
+   not change. An employee's refiner-order payout with neither id does not
+   change. The check fails closed in the same way.
+6. **Freeze all is the owner's.** `POST /api/spots/freeze` is `requireOwner`:
+   it writes `spots.adjustments`, which "The model" lists as the owner's,
+   and only an owner can remove what it writes. `POST /api/spots/refresh`
+   stays open to staff. `accounts/tests/owner-only.test.ts` pins both. (Jacob
+   may open the button to all staff; the test then flips with the guard.)
+7. **A code read-back for a named number or email is the owner's.**
+   `GET /api/account/last_code` with a `number` or an `email` query is
+   `requireOwner` (an employee 403, an owner as before); with neither query
+   the route answers as before. The route exists only where the providers
+   are fakes. The comment in `accounts/auth/controller.ts` names the guard
+   that is there. The e2e helpers that read a code back sign in as the seeded
+   owner or use no query; if one signs in as an employee, the lane agent
+   stops and says so.
+
+Not in this round (each waits on Jacob): whether an employee writes a
+product's premiums (`POST /api/products`, `PATCH /api/products/:id`); the
+stock-lot case; the company-wide staff lists (pool entries, the driver
+schedule, unmatched inbound payments); and the points listed under rounds
+four and five.
+
+## Rules added in the seventh round
+
+Each rule is a test first (ruling 153).
+
+1. **The read-back cookie is the server's.** `dorado.last_code_to` holds the
+   destination and an HMAC of it under a key the server always holds (made
+   from the auth secret under a label of its own; it does not depend on
+   `READBACK_KEY`, so the loopback form carries it too). The three routes
+   that read the cookie (`GET /api/account/last_code` with no query,
+   `GET /api/account/messages`, `GET /api/account/messages/:message_id`)
+   take a destination from it only when the HMAC is the server's, compared
+   in constant time; any other value reads as no cookie. Cases, each for an
+   owner, an employee and a caller with no session: the cookie the server
+   set when a code was asked for answers as before; that cookie with another
+   destination, a value with no HMAC, and a value signed under another key
+   each get the answer of a caller with no cookie. A test that wrote the
+   cookie by hand takes the server's cookie, with every assertion kept.
+2. **The database reads a ban's expiry before the write.** When a patch to a
+   user names `ban_expires` with a text, the database reads that text as the
+   column's type in a statement of its own, before the transaction opens. A
+   text it does not read answers 400 and nothing is written, whatever the
+   SQLSTATE: `''`, `garbage`, `2026-02-30`, an offset of `+25:00`, a zone
+   name the database does not know, a text that holds a NUL. A text it reads
+   goes on as rule 4 of the sixth round says. The reader is one helper under
+   `shared/db/`; the users service and rules hold no `try`. With it, the map
+   of SQLSTATE 22007 and 22008 leaves `shared/db/pg-error.ts`: on every
+   other route a time the database cannot read answers as it does on dev,
+   and a provider's time is not turned into a 400.
+3. **The session read takes the ban from the database.**
+   `db/auth/sessions/sql/freshness.sql` returns one flag, with the
+   expression `owners_who_can_sign_in.sql` uses; `sessionVerdict` reads the
+   flag and takes no clock. No file under `api/src` outside a test compares
+   `ban_expires` with a clock. Cases through the real session read, for a
+   customer and for an employee: banned with no expiry, with a future
+   expiry and with `infinity` are refused; banned with a past expiry and
+   not banned are answered. One test holds the two statements together: for
+   the same five rows, an owner is out of `owners_who_can_sign_in` exactly
+   when the session read refuses them.
+4. **Two cases the sixth round did not pin.** On
+   `PATCH /api/orders/lots/:id`, an employee who names a photo of their own
+   customer that another lot holds, and that they did not upload, answers
+   403 and the lot's `image_id` is unchanged. `usePatchOrderLot` in
+   `@dorado/client` types its answer as `OrderLotView`.
+
+Not in this round: a limit on the number of `image_ids`; `image_id` on
+`POST /api/orders/:id/lots`, which the body takes and the service does not
+use; one wire form for `ban_expires` (it takes any text the database reads;
+the People ban dialog decides the form).
+

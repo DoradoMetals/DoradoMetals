@@ -1,10 +1,11 @@
-export type ErrorKind = 'not_found' | 'forbidden' | 'conflict' | 'invalid'
+export type ErrorKind = 'not_found' | 'forbidden' | 'conflict' | 'invalid' | 'bad_request'
 
 export const STATUS_OF_KIND: Record<ErrorKind, number> = {
   not_found: 404,
   forbidden: 403,
   conflict: 409,
   invalid: 422,
+  bad_request: 400,
 }
 
 export class DomainError extends Error {
@@ -52,6 +53,14 @@ export class StaleWrite extends Conflict {
 export class Invalid extends DomainError {
   constructor(message: string) {
     super('invalid', message)
+  }
+}
+
+// A value in the request that the database does not read (a time it has no form
+// for). 400, as a body that fails its contract is.
+export class BadRequest extends DomainError {
+  constructor(message: string) {
+    super('bad_request', message)
   }
 }
 

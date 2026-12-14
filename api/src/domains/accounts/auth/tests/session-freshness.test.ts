@@ -80,20 +80,22 @@ test('a ban bites at once, and a ban that has elapsed does not bite at all', asy
           'nothing but this read refuses a banned user mid-session'
       )
 
-      await c.query('UPDATE auth.users SET "banExpires" = $2 WHERE id = $1', [
-        user.id,
-        hoursAway(-1),
-      ])
+      // The expiry is written with the database's own clock: the column has no
+      // time zone, and the database reads its digits in its own zone.
+      await c.query(
+        `UPDATE auth.users SET "banExpires" = now() - interval '1 hour' WHERE id = $1`,
+        [user.id]
+      )
       assert.equal(
         (await answerFor(cookie())).reason,
         null,
         'a ban whose expiry has passed is not a ban'
       )
 
-      await c.query('UPDATE auth.users SET "banExpires" = $2 WHERE id = $1', [
-        user.id,
-        hoursAway(1),
-      ])
+      await c.query(
+        `UPDATE auth.users SET "banExpires" = now() + interval '1 hour' WHERE id = $1`,
+        [user.id]
+      )
       assert.equal((await answerFor(cookie())).reason, 'banned', 'a ban still running is a ban')
     },
     { actor: TEST_ACTOR.id, lock: LOCKS.USERS }

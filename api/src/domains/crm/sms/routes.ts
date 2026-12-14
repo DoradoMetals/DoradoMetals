@@ -1,5 +1,5 @@
 import express from 'express'
-import { requireAssigned, requireParentAssigned } from '#crm/assignments/guard.ts'
+import { requireAssigned, requireImageHeld, requireParentAssigned } from '#crm/assignments/guard.ts'
 import { requireEmployee } from '#shared/middleware/authMiddleware.ts'
 import * as controller from '#crm/sms/controller.ts'
 
@@ -12,10 +12,13 @@ const subjectAssigned = [
   requireParentAssigned('phone', 'number', 'query-and-body'),
 ]
 const messageAssigned = requireParentAssigned('sms')
+// Each image a text sends is the sender's own upload, or hangs off a subject
+// assigned to them.
+const imagesHeld = requireImageHeld('image_ids', 'query-and-body')
 
 const router = express.Router()
 router.get('/', requireEmployee, ...subjectAssigned, controller.getConversation)
-router.post('/', requireEmployee, ...subjectAssigned, controller.send)
+router.post('/', requireEmployee, ...subjectAssigned, imagesHeld, controller.send)
 router.post('/consent_request', requireEmployee, ...subjectAssigned, controller.requestConsent)
 router.get('/:id', requireEmployee, messageAssigned, controller.getOne)
 

@@ -41,6 +41,7 @@ export const CHANGE_OTP_TYPE = 'change-email'
 
 export const LAST_CODE_COOKIE = 'dorado.last_code_to'
 export const LAST_CODE_COOKIE_MAX_AGE_MS = 10 * 60 * 1000
+const LAST_CODE_LABEL = 'dorado.last_code.cookie.v1'
 
 // The read-back gate. A fake provider keeps the last code it "sent" so a person
 // can sign in on a machine that sends nothing. Off loopback, a browser reads one
@@ -188,16 +189,46 @@ export function destinationOf(
 export const maskFor = (channel: OtpChannel, value: string): string =>
   channel === 'sms' ? maskPhone(value) : maskEmail(value)
 
-export const lastCodeCookieValue = (channel: OtpChannel, destination: string): string =>
-  `${channel}:${destination}`
+// The key of the last-code cookie: the auth secret, under a label of its own. It
+// does not depend on READBACK_KEY, so the loopback form holds a key too.
+const lastCodeKey = (env: NodeJS.ProcessEnv): Buffer =>
+  createHmac('sha256', env.BETTER_AUTH_SECRET || env.AUTH_SECRET || '')
+    .update(LAST_CODE_LABEL)
+    .digest()
 
-export function lastCodeCookieQuery(value: string | null): { number?: string; email?: string } {
+// base64url has no `.`, so the last `.` of a value starts its MAC.
+const lastCodeMac = (destination: string, env: NodeJS.ProcessEnv): string =>
+  createHmac('sha256', lastCodeKey(env)).update(destination).digest('base64url')
+
+// The one writer of the cookie value: the channel and the destination, a `.`,
+// and the MAC of those two.
+export function lastCodeCookieValue(
+  channel: OtpChannel,
+  destination: string,
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  const named = `${channel}:${destination}`
+  return `${named}.${lastCodeMac(named, env)}`
+}
+
+// The one reader of the cookie value. A value whose MAC is not the server's
+// reads as no cookie: the same `{}` as a request with no cookie.
+export function lastCodeCookieQuery(
+  value: string | null,
+  env: NodeJS.ProcessEnv = process.env
+): { number?: string; email?: string } {
   if (!value) return {}
-  const sep = value.indexOf(':')
+  const dot = value.lastIndexOf('.')
+  if (dot === -1) return {}
+  const named = value.slice(0, dot)
+  const offered = Buffer.from(value.slice(dot + 1))
+  const expected = Buffer.from(lastCodeMac(named, env))
+  if (offered.length !== expected.length || !timingSafeEqual(offered, expected)) return {}
+  const sep = named.indexOf(':')
   if (sep === -1) return {}
-  const destination = value.slice(sep + 1)
+  const destination = named.slice(sep + 1)
   if (!destination) return {}
-  return value.slice(0, sep) === 'sms' ? { number: destination } : { email: destination }
+  return named.slice(0, sep) === 'sms' ? { number: destination } : { email: destination }
 }
 
 export function isLocked(row: AuthOtpThrottle, now: number): boolean {
@@ -423,16 +454,12 @@ export function sessionView(user: User, session: Session, now: number): SessionV
   }
 }
 
-type FreshnessRow = Pick<User, 'banned' | 'role'> & { ban_expires: Date | string | null }
+type FreshnessRow = Pick<User, 'role'> & { ban_in_force: boolean }
 
-export function sessionVerdict(
-  row: FreshnessRow | undefined,
-  now: number
-): 'revoked' | 'banned' | 'live' {
+// The database says whether the ban is in force; the row holds a flag, not a time.
+export function sessionVerdict(row: FreshnessRow | undefined): 'revoked' | 'banned' | 'live' {
   if (!row) return 'revoked'
-  if (!row.banned) return 'live'
-  if (!row.ban_expires) return 'banned'
-  return new Date(row.ban_expires).getTime() > now ? 'banned' : 'live'
+  return row.ban_in_force ? 'banned' : 'live'
 }
 
 export function sessionRole(row: FreshnessRow | undefined): string | null {

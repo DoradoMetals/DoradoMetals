@@ -190,6 +190,17 @@ export function assertOwnerUsesRefinerLink(
   throw new Forbidden('only an owner names or uses a bank link on a refiner order')
 }
 
+// The same for payment details: a refiner order has no customer whose details
+// they could be, so naming details on a refiner-order payout is the owner's.
+export function assertOwnerNamesRefinerDetails(
+  is_owner: boolean,
+  refining_order_id: string | null | undefined,
+  details_id: string | null | undefined
+): void {
+  if (is_owner || !refining_order_id || !details_id) return
+  throw new Forbidden('only an owner names payment details on a refiner order')
+}
+
 export function assertInbound(id: string, row: InboundTransaction | undefined): InboundTransaction {
   if (!row) throw new NotFound(`no inbound transaction ${id}`)
   return row

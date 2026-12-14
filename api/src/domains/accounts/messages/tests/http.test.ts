@@ -15,6 +15,7 @@ import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
+import { askForCode, type Destination } from '#shared/testing/readback-cookie.ts'
 
 await mockSessions()
 const { default: app } = await import('#app')
@@ -22,7 +23,11 @@ const { default: app } = await import('#app')
 const PHONE = '+15125550199'
 const OTHER_PHONE = '+15125550142'
 
-const pendingCookie = (value: string): string => `dorado.last_code_to=${encodeURIComponent(value)}`
+// The cookie the server sets when a code is asked for at the destination. The
+// send writes a throttle row, so it runs in a transaction of its own that is
+// rolled back.
+const pendingCookie = (to: Destination): Promise<string> =>
+  inPinnedTransaction(() => askForCode(app, to), { actor: TEST_ACTOR.id, lock: LOCKS.USERS })
 
 const sendMail = async (to: string, subject: string, html: string): Promise<string> => {
   const sent = (await fakeEmail.transport().sendMail({ to, subject, html })) as {
@@ -61,10 +66,9 @@ test('a signed-in caller lists the email sent to them, newest first, and nobody 
 
 test('a signed-in caller also sees the message sent to the pending verification', async () => {
   await sendMail('new-address@example.com', 'Confirm your new email', '<p>123456</p>')
+  const cookie = await pendingCookie({ channel: 'email', destination: 'new-address@example.com' })
   const res = await asUser(TEST_CUSTOMER, () =>
-    request(app)
-      .get('/api/account/messages')
-      .set('Cookie', pendingCookie('email:new-address@example.com'))
+    request(app).get('/api/account/messages').set('Cookie', cookie)
   )
   assert.equal(res.status, 200)
   assert.equal(res.body.length, 1)
@@ -86,11 +90,8 @@ test('an anonymous caller lists the sms sent to the pending number in the cookie
   await fakeSms.send(OTHER_PHONE, 'Your Dorado code is 111111.')
   await sendMail(TEST_CUSTOMER.email, 'Not for the cookie', '<p>no</p>')
 
-  const res = await anonymous(() =>
-    request(app)
-      .get('/api/account/messages')
-      .set('Cookie', pendingCookie(`sms:${PHONE}`))
-  )
+  const cookie = await pendingCookie({ channel: 'sms', destination: PHONE })
+  const res = await anonymous(() => request(app).get('/api/account/messages').set('Cookie', cookie))
   assert.equal(res.status, 200)
   assert.equal(res.body.length, 1)
   assert.equal(res.body[0].channel, 'sms')
@@ -101,10 +102,9 @@ test('an anonymous caller lists the sms sent to the pending number in the cookie
 
 test('an anonymous caller opens the sms as a phone-style page with the code', async () => {
   const sent = await fakeSms.send(PHONE, 'Your Dorado code is 481920.')
+  const cookie = await pendingCookie({ channel: 'sms', destination: PHONE })
   const res = await anonymous(() =>
-    request(app)
-      .get(`/api/account/messages/${sent.provider_sid}`)
-      .set('Cookie', pendingCookie(`sms:${PHONE}`))
+    request(app).get(`/api/account/messages/${sent.provider_sid}`).set('Cookie', cookie)
   )
   assert.equal(res.status, 200)
   assert.match(res.headers['content-type'] ?? '', /text\/html/)
@@ -114,11 +114,8 @@ test('an anonymous caller opens the sms as a phone-style page with the code', as
 
 test('an anonymous caller lists the email sent to the pending address in the cookie', async () => {
   await sendMail('pending@example.com', 'Your sign-in code', '<p>222222</p>')
-  const res = await anonymous(() =>
-    request(app)
-      .get('/api/account/messages')
-      .set('Cookie', pendingCookie('email:pending@example.com'))
-  )
+  const cookie = await pendingCookie({ channel: 'email', destination: 'pending@example.com' })
+  const res = await anonymous(() => request(app).get('/api/account/messages').set('Cookie', cookie))
   assert.equal(res.status, 200)
   assert.equal(res.body.length, 1)
   assert.equal(res.body[0].subject, 'Your sign-in code')
@@ -140,10 +137,9 @@ test('a message addressed to someone else is a 404, signed in or not', async () 
   )
   assert.equal(signedIn.status, 404)
 
+  const cookie = await pendingCookie({ channel: 'sms', destination: PHONE })
   const pending = await anonymous(() =>
-    request(app)
-      .get(`/api/account/messages/${text.provider_sid}`)
-      .set('Cookie', pendingCookie(`sms:${PHONE}`))
+    request(app).get(`/api/account/messages/${text.provider_sid}`).set('Cookie', cookie)
   )
   assert.equal(pending.status, 404)
 

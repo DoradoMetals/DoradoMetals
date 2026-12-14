@@ -10,6 +10,7 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import {
+  aCart,
   aLead,
   aPaymentIntent,
   aPayout,
@@ -149,17 +150,21 @@ async function side(c: PoolClient, assignee: string) {
       `INSERT INTO crm.notes (refining_order_id, body) VALUES ($1, 'a refiner note') RETURNING id`,
       [refiner.id]
     ),
+    checkout: (await aCart(c, customer, { direction: 'purchase' })).id,
   }
 }
 
 type Side = Awaited<ReturnType<typeof side>>
 
-// Each probe names one child kind, reached through a side's subject.
+// Each probe names one child kind, reached through a side's subject. An
+// employee who names a colleague's gets 403, unless the probe says `refused`:
+// a route that does not know the id at all answers 404 to everyone.
 const PROBES: {
   kind: string
   method: Method
   url: (s: Side, mine: Side) => string
   body?: (s: Side) => object
+  refused?: number
 }[] = [
   { kind: 'lot', method: 'patch', url: (s) => `/api/orders/lots/${s.link}`, body: () => ({}) },
   {
@@ -426,6 +431,22 @@ const PROBES: {
     url: () => '/api/shipping/cancel_label',
     body: (s) => ({ shipment_id: s.shipment.id }),
   },
+  // A refiner lot is edited at its own route, so the orders
+  // route answers 404 for the id of one, whoever holds its refiner order. A
+  // fulfillment for a checkout is judged by the checkout's customer.
+  {
+    kind: 'refiner lot at the orders route',
+    method: 'patch',
+    url: (s) => `/api/orders/lots/${s.refinerLot}`,
+    body: () => ({ purity: 0.5 }),
+    refused: 404,
+  },
+  {
+    kind: 'fulfillment create (body checkout)',
+    method: 'post',
+    url: () => '/api/fulfillments',
+    body: (s) => ({ checkout_id: s.checkout }),
+  },
 ]
 
 const send = (method: Method, url: string, body?: object) =>
@@ -454,7 +475,7 @@ for (const probe of PROBES) {
             const refused = await send(probe.method, probe.url(theirs, mine), probe.body?.(theirs))
             assert.equal(
               refused.status,
-              403,
+              probe.refused ?? 403,
               `${probe.kind} of a colleague's answered ${refused.status}`
             )
           },
@@ -531,7 +552,7 @@ for (const probe of PROBES) {
           const refused = await send(probe.method, colleague.url, colleague.body)
           assert.equal(
             refused.status,
-            403,
+            probe.refused ?? 403,
             `${probe.kind} of a colleague's, in upper case, answered ${refused.status}`
           )
         },

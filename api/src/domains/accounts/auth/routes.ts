@@ -18,14 +18,16 @@ import {
   stepUp,
   verifyCode,
 } from '#accounts/auth/controller.ts'
-import { requireEmployee, requireUser } from '#shared/middleware/authMiddleware.ts'
+import { requireOwner, requireUser } from '#shared/middleware/authMiddleware.ts'
 import { readsBackCodes as serviceReadsBackCodes } from '#accounts/auth/service.ts'
 import * as rules from '#accounts/auth/rules.ts'
 
 const router = express.Router()
 
-const adminWhenQueried: RequestHandler = (req: Request, res: Response, next: NextFunction) =>
-  req.query.number || req.query.email ? requireEmployee(req, res, next) : next()
+// Reading back the code for a named number or email is the owner's; with
+// neither named, the route answers for the browser's own cookie.
+const ownerWhenQueried: RequestHandler = (req: Request, res: Response, next: NextFunction) =>
+  req.query.number || req.query.email ? requireOwner(req, res, next) : next()
 
 router.post('/send_code', sendCode)
 router.post('/verify_code', verifyCode)
@@ -40,7 +42,7 @@ router.patch('/me', requireUser, patchAccount)
 router.delete('/', requireUser, deleteAccount)
 
 export const readsBackCodes = serviceReadsBackCodes()
-if (readsBackCodes) router.get('/last_code', requireReadbackMarker, adminWhenQueried, lastCode)
+if (readsBackCodes) router.get('/last_code', requireReadbackMarker, ownerWhenQueried, lastCode)
 
 if (rules.readbackGate() === 'keyed') router.get('/readback_key', readbackKey)
 

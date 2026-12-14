@@ -16,6 +16,7 @@ import {
   assertOpenable,
   assertOwned,
   assertOverrideReason,
+  assertOwnerNamesRefinerDetails,
   assertOwnerUsesRefinerLink,
   assertPayable,
   assertOneOrder,
@@ -53,6 +54,7 @@ export async function openPayout(
   assertOneOrder(body.order_id, body.refining_order_id)
   assertRail(body.rail, 'payout')
   assertOwnerUsesRefinerLink(is_owner, body.refining_order_id, body.bank_link_id)
+  assertOwnerNamesRefinerDetails(is_owner, body.refining_order_id, body.details_id)
   if (body.refining_order_id) return await openRefiningPayout(body, body.refining_order_id)
 
   const order_id = body.order_id as string
