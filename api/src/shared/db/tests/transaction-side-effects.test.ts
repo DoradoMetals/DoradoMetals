@@ -13,6 +13,11 @@ const EXTERNAL = [
   { name: 'email', pattern: /\bsendEmail\(|\bemailService\.\w+\(/ },
   { name: 'stripe', pattern: /\bstripeClient\.\w+|\bstripe\.(charges|paymentIntents|refunds)\b/ },
   {
+    name: 'stripe-intent',
+    pattern:
+      /(?<![\w$])(retrieveIntent|cancelIntent|cancelIntentByRef|cancelPaymentIntent|liveIntentFor)\(/,
+  },
+  {
     name: 'carrier',
     pattern: /\bprovider\.\w+\(|\bfedex\w*\.\w+\(|\bshippingOps\.\w+\(|\bshippingHandler\.\w+\(/,
   },
@@ -32,19 +37,34 @@ const walk = (dir: string, out: string[] = []): string[] => {
   return out
 }
 
-function sideEffectsInTransactions(file: string): string[] {
-  const lines = fs.readFileSync(file, 'utf8').split('\n')
+const COMMENT = /^\s*(\/\/|\*|\/\*)/
+
+function sideEffectsInLines(lines: string[], where: string): string[] {
   const hits: string[] = []
   let depth = 0
   let openedAt = 0
 
+  const scan = (text: string, lineNo: number): void => {
+    for (const { name, pattern } of EXTERNAL) {
+      if (pattern.test(text)) {
+        hits.push(
+          `${where}:${lineNo} sends ${name} inside the ` +
+            `transaction opened at line ${openedAt} - ${text.trim()}`
+        )
+      }
+    }
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (depth === 0) {
-      if (/withTransaction\(/.test(line)) {
-        depth = 1
-        openedAt = i + 1
-      }
+      const at = line.search(/withTransaction\(/)
+      if (at === -1) continue
+      openedAt = i + 1
+      const opening = line.slice(at)
+      if (!COMMENT.test(line)) scan(opening, i + 1)
+      const unclosed = (opening.match(/\(/g) ?? []).length - (opening.match(/\)/g) ?? []).length
+      if (unclosed > 0) depth = 1
       continue
     }
 
@@ -53,19 +73,14 @@ function sideEffectsInTransactions(file: string): string[] {
       depth = 0
       continue
     }
-    if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue
-
-    for (const { name, pattern } of EXTERNAL) {
-      if (pattern.test(line)) {
-        hits.push(
-          `${path.relative(FEATURES, file)}:${i + 1} sends ${name} inside the ` +
-            `transaction opened at line ${openedAt} - ${line.trim()}`
-        )
-      }
-    }
+    if (COMMENT.test(line)) continue
+    scan(line, i + 1)
   }
   return hits
 }
+
+const sideEffectsInTransactions = (file: string): string[] =>
+  sideEffectsInLines(fs.readFileSync(file, 'utf8').split('\n'), path.relative(FEATURES, file))
 
 test('there are transactions to check', () => {
   const withTx = walkAll().filter((f) => /withTransaction\(/.test(fs.readFileSync(f, 'utf8')))
@@ -125,4 +140,89 @@ test('the carrier rule matches every real carrier call shape', () => {
     !carrierRule!.pattern.test('await ordersRepo.update(id, patch, tx)'),
     'carrier rule matched an unrelated repo call'
   )
+})
+
+test('the stripe-intent rule knows each door by its name, through any receiver or none', () => {
+  const intentRule = EXTERNAL.find((rule) => rule.name === 'stripe-intent')
+  assert.ok(intentRule, 'no stripe-intent rule in EXTERNAL')
+
+  const intentCalls = [
+    'const live = await stripe.retrieveIntent(provider_ref)',
+    'const live = await stripeProvider.retrieveIntent(provider_ref)',
+    'const canceled = await stripe.cancelIntent(provider_ref)',
+    'const paymentIntent = await world.retrieveIntent(event.id)',
+    'if (live && live.status !== "canceled") await world.cancelIntent(live.id)',
+    'const live = await world.liveIntentFor(order_id)',
+    'const live = await paymentsService.liveIntentFor(order_id)',
+    'await paymentsService.cancelIntentByRef(provider_ref)',
+    'await stripeService.cancelPaymentIntent(payment_intent_id)',
+    'const live = await liveIntentFor(order_id)',
+    'await cancelIntentByRef(provider_ref)',
+    'return retrieveIntent(id)',
+  ]
+  for (const line of intentCalls) {
+    assert.ok(intentRule!.pattern.test(line), `stripe-intent rule did not match: ${line}`)
+  }
+
+  const otherCalls = [
+    'await world.confirm(order_id)',
+    'await world.voidLabel(shipment.id)',
+    'await world.buyLabel(placed.shipment_id)',
+    'const updated = await stripe.updateIntent(payment_intent_id, { amount: cents })',
+    'await paymentsService.cancelIntentByRefs(provider_ref)',
+    'await myRetrieveIntent(provider_ref)',
+    'await xretrieveIntent(provider_ref)',
+    'await retrieveIntentCache(provider_ref)',
+    'await ordersRepo.update(order_id, patch, {}, tx)',
+  ]
+  for (const line of otherCalls) {
+    assert.ok(
+      !intentRule!.pattern.test(line),
+      `stripe-intent rule matched an unrelated call: ${line}`
+    )
+  }
+})
+
+test('the scan reports an intent read or cancel written inside a transaction', () => {
+  const multiLine = [
+    'await withTransaction(async (tx) => {',
+    '  const live = await world.liveIntentFor(order_id)',
+    '  await stripe.cancelIntent(live.id)',
+    '})',
+  ]
+  const hits = sideEffectsInLines(multiLine, 'sample.ts')
+  assert.equal(hits.length, 2)
+  assert.ok(hits.every((hit) => hit.includes('sends stripe-intent inside')))
+
+  const oneLine = [
+    'await withTransaction(async (tx) => updateFromProvider(await stripe.retrieveIntent(ref), tx))',
+  ]
+  assert.equal(sideEffectsInLines(oneLine, 'sample.ts').length, 1)
+
+  const throughService = [
+    'await withTransaction(async (tx) => {',
+    '  await paymentsService.cancelIntentByRef(live.id)',
+    '})',
+  ]
+  assert.equal(sideEffectsInLines(throughService, 'sample.ts').length, 1)
+})
+
+test('the scan does not report an intent call outside the transaction callback', () => {
+  const around = [
+    'const before = await stripe.retrieveIntent(ref)',
+    'await withTransaction(async (tx) => {',
+    '  await ordersRepo.lock(order_id, tx)',
+    '})',
+    'const after = await world.liveIntentFor(order_id)',
+  ]
+  assert.deepEqual(sideEffectsInLines(around, 'sample.ts'), [])
+
+  const afterOneLine = [
+    'async function refresh(ref: string) {',
+    '  await withTransaction((tx) => updateFromProvider(live, tx))',
+    '  const next = await stripe.retrieveIntent(ref)',
+    '  return next',
+    '}',
+  ]
+  assert.deepEqual(sideEffectsInLines(afterOneLine, 'sample.ts'), [])
 })

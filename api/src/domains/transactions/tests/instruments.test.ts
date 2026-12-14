@@ -8,6 +8,7 @@ import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { aUser } from '#shared/testing/builders/index.ts'
 import query from '#shared/db/query.ts'
+import type { StripeIntentLike } from '#providers/stripe/stripe.ts'
 
 const aCard = (provider_ref: string) => ({
   id: provider_ref,
@@ -15,9 +16,10 @@ const aCard = (provider_ref: string) => ({
   card: { last4: '4242', brand: 'visa' },
 })
 
-const instruments = (pm: { id: string }): typeof webhook.LIVE => ({
+const instruments = (pm: { id: string }, live: StripeIntentLike): typeof webhook.LIVE => ({
   retrieve: async () => aCard(pm.id),
   confirm: async () => {},
+  retrieveIntent: async () => live,
 })
 
 async function anIntentFor(c: PoolClient, user_id: string, provider_ref: string): Promise<string> {
@@ -60,11 +62,8 @@ test('a first-sighting instrument is recorded against the customer the intent na
       const pm = { id: `pm_instr_${Date.now()}` }
       await anIntentFor(c, customer.id, pi)
 
-      await webhook.applyIntentEvent(
-        { id: pi, status: 'succeeded', amount: 5178, amount_received: 5178 },
-        pm.id,
-        instruments(pm)
-      )
+      const event = { id: pi, status: 'succeeded', amount: 5178, amount_received: 5178 }
+      await webhook.applyIntentEvent(event, pm.id, instruments(pm, event))
 
       const row = await instrumentRow(c, pm.id)
       assert.ok(row, 'the instrument was not recorded at all - this used to throw instead')
@@ -85,8 +84,8 @@ test('a second delivery of the same instrument rewrites the row rather than mint
       await anIntentFor(c, customer.id, pi)
 
       const event = { id: pi, status: 'succeeded' as const, amount: 5178, amount_received: 5178 }
-      await webhook.applyIntentEvent(event, pm.id, instruments(pm))
-      await webhook.applyIntentEvent(event, pm.id, instruments(pm))
+      await webhook.applyIntentEvent(event, pm.id, instruments(pm, event))
+      await webhook.applyIntentEvent(event, pm.id, instruments(pm, event))
 
       const { rows } = await query(
         `SELECT id FROM payments.details WHERE provider = 'stripe' AND provider_ref = $1`,
@@ -145,10 +144,8 @@ test('the intent gets the instrument it was paid with, so the admin panel is not
       const pm = { id: `pm_link_${Date.now()}` }
       const intent_id = await anIntentFor(c, customer.id, pi)
 
-      await webhook.applyIntentEvent({ id: pi, status: 'requires_confirmation' }, pm.id, {
-        retrieve: async () => aCard(pm.id),
-        confirm: async () => {},
-      })
+      const event = { id: pi, status: 'requires_confirmation' }
+      await webhook.applyIntentEvent(event, pm.id, instruments(pm, event))
 
       const written = await instrumentRow(c, pm.id)
       assert.ok(written, 'the instrument was not recorded at all')
