@@ -7,6 +7,9 @@ name: deploy-staging
 # workflow_run is the mechanism GitHub gives for "after that OTHER workflow
 # finished successfully" across files, so it is the only reliable choice here,
 # not just the simpler one.
+#
+# The job runs in two cases only: a manual dispatch on dev, and a `check` run
+# that passed on a push to this repository's own dev branch.
 on:
   workflow_run:
     workflows: [check]
@@ -14,27 +17,41 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy-staging
   cancel-in-progress: false
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/dev') ||
+        (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'dev' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.conclusion == 'success')
+      }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       # workflow_run checks out the DEFAULT branch by default, not the commit
       # that triggered `check` - head_sha is what actually passed the gate.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
 
       - name: install the Railway CLI
-        run: npm i -g @railway/cli
+        run: npm i -g @railway/cli@5.81.1
 
       - name: deploy api
         run: railway up --service api --detach --ci

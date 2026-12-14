@@ -103,6 +103,7 @@ const GROUPS = [
       { name: 'api:lint:test-locks', cmd: pnpm('@dorado/api', 'lint:test-locks') },
       { name: 'api:lint:test-actor', cmd: pnpm('@dorado/api', 'lint:test-actor') },
       { name: 'api:audit:silent-mutations', cmd: pnpm('@dorado/api', 'audit:silent-mutations') },
+      { name: 'api:lint:workflows', cmd: pnpm('@dorado/api', 'lint:workflows') },
     ],
   },
   {
@@ -178,6 +179,9 @@ const FULL_ONLY_GROUPS = [
       { name: 'api:audit:constraints', cmd: pnpm('@dorado/api', 'audit:constraints') },
       { name: 'api:audit:non-finite', cmd: pnpm('@dorado/api', 'audit:non-finite') },
       { name: 'api:audit:nullability', cmd: pnpm('@dorado/api', 'audit:nullability') },
+      // The five --self-test runs that lint:script-guards defers because they
+      // need a database (REAL_NEEDS_DATABASE in scripts/lint-script-guards.mjs).
+      { name: 'api:lint:script-guards:db', cmd: pnpm('@dorado/api', 'lint:script-guards:db') },
     ],
   },
 ]

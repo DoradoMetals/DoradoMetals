@@ -5,6 +5,9 @@ on:
     - cron: '0 9 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: refresh-staging
   # A live refresh is mid pg_restore/migrate/encrypt against staging_next, or
@@ -19,8 +22,13 @@ jobs:
   # PROD_READONLY_DATABASE_URL is absent, and says so in one line instead of
   # failing. The real refresh then runs from an operator's machine instead:
   # pnpm uat:refresh --from <read-only production url> --commit.
+  #
+  # The production credential is read on master only: a dispatch from any
+  # other branch runs no job.
   guard:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       have-prod-url: ${{ steps.check.outputs.present }}
     steps:
@@ -38,19 +46,21 @@ jobs:
 
   refresh:
     needs: guard
-    if: needs.guard.outputs.have-prod-url == 'true'
+    if: github.ref == 'refs/heads/master' && needs.guard.outputs.have-prod-url == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           version: 10.29.3
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-          cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
@@ -74,9 +84,6 @@ jobs:
           sudo apt-get update -q > /dev/null
           sudo apt-get install -y -q postgresql-client-16 > /dev/null
 
-      - name: pick the dump's artifact filename
-        run: echo "DUMP_FILE=prod-backup-$(date -u +%Y%m%d).dump" >> "$GITHUB_ENV"
-
       # The only values this job needs beyond PROD_READONLY_DATABASE_URL -
       # STAGING_DATABASE_URL, PAYOUT_ENCRYPTION_KEY, PAYOUT_ENCRYPTION_KEY_ID -
       # are derived from Railway here rather than stored as their own GitHub
@@ -98,21 +105,29 @@ jobs:
       # secret and derived value that appears in any log line regardless.
       # STAGING_DATABASE_URL / PAYOUT_ENCRYPTION_KEY / PAYOUT_ENCRYPTION_KEY_ID
       # are already in this job's environment from the step above.
+      #
+      # The source connection string stays in the environment: --from-env names
+      # the variable, so no connection string is on a command line. The dump is
+      # written under the runner's temp directory, outside the work tree.
       - name: refresh staging from production
-        run: pnpm uat:refresh --from "$PROD_READONLY_DATABASE_URL" --dump-out "$DUMP_FILE" --commit
+        run: pnpm uat:refresh --from-env PROD_READONLY_DATABASE_URL --dump-out "$DUMP_FILE" --commit
         env:
+          DUMP_FILE: ${{ runner.temp }}/prod-backup.dump
           PROD_READONLY_DATABASE_URL: ${{ secrets.PROD_READONLY_DATABASE_URL }}
 
-      # Doubles as the off-site daily backup - production's own backup.mjs
-      # writes only to a Railway volume, which is still a single site.
-      - name: upload the production dump
+      # The dump is not uploaded anywhere. In CI the script prints step labels
+      # and exit codes only and keeps the output of its child processes under
+      # $RUNNER_TEMP/refresh-output. This step removes the dump and that
+      # directory on success, on failure and on cancel.
+      - name: delete the production dump and the child output
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.DUMP_FILE }}
-          path: ${{ env.DUMP_FILE }}
-          retention-days: 30
-          if-no-files-found: ignore
+        env:
+          DUMP_FILE: ${{ runner.temp }}/prod-backup.dump
+        run: |
+          if [ -n "${DUMP_FILE:-}" ]; then
+            rm -f -- "$DUMP_FILE"
+          fi
+          rm -rf -- "$RUNNER_TEMP/refresh-output"
 
       # Migrations already ran, inside the script, against staging_next before
       # it became staging - this is not a deploy. It is only here so the api

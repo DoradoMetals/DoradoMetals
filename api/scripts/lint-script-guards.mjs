@@ -213,12 +213,46 @@ const REAL_NOT_EXECUTED_HERE = {
     'audit:test-leaks:self-test` deliberately.',
 }
 
+// Self-tests that need a database. They are real self-tests and they pass, but
+// only where DATABASE_URL names one: each imports the pool (which refuses to
+// start without it) or opens its own connection. The default run does not
+// execute them - it prints one `deferred` line each, so a gate with no database
+// still has a lint:script-guards that means something. `--db-only` executes
+// exactly these, and scripts/check.mjs runs that as `api:lint:script-guards:db`
+// in the dev-db group. An entry whose script is gone, has no --self-test, or no
+// longer reaches a database fails as STALE-DB.
+const REAL_NEEDS_DATABASE = {
+  'api/scripts/encrypt-payout-details.ts':
+    'imports the pool at load, and the pool throws without DATABASE_URL before the ' +
+    '--self-test branch is reached. The cases themselves only exercise refusals ' +
+    '(key checks, mode flags) and open no connection.',
+  'api/scripts/verify-backfill.mjs':
+    'imports the pool at load. The --self-test is a pure comparison of planted ' +
+    'differences; it exits before it reads or writes a row.',
+  'api/scripts/audit-query-paths.mjs':
+    'imports the pool at load, and its third case walks the real tree against the ' +
+    'index and column catalogue of the database (reads only).',
+  'api/scripts/audit-non-finite.mjs':
+    'reads DATABASE_URL and runs one SELECT over a VALUES list to prove a NaN is seen.',
+  'api/scripts/audit-plaintext-secrets.ts':
+    'its third case scans the database catalogue for candidate columns (reads only), ' +
+    'and the case before it points at an unreachable address on purpose.',
+}
+
 const EXCUSED = process.env.SCRIPT_GUARDS_EXCUSED
   ? JSON.parse(process.env.SCRIPT_GUARDS_EXCUSED)
   : REAL_EXCUSED
 const NOT_EXECUTED_HERE = process.env.SCRIPT_GUARDS_DEFERRED
   ? JSON.parse(process.env.SCRIPT_GUARDS_DEFERRED)
   : REAL_NOT_EXECUTED_HERE
+const NEEDS_DATABASE = process.env.SCRIPT_GUARDS_NEEDS_DATABASE
+  ? JSON.parse(process.env.SCRIPT_GUARDS_NEEDS_DATABASE)
+  : REAL_NEEDS_DATABASE
+const DB_ONLY = process.argv.includes('--db-only')
+
+// A lookup into one of the lists above: an entry exists only when the list holds
+// it as its own key. A script named like an inherited property is not listed.
+const listed = (list, key) => Object.hasOwn(list, key)
 
 const TS = /\.(m|c)?ts$/
 const isScript = (name) =>
@@ -252,11 +286,13 @@ if (scripts.length < SCRIPT_FLOOR) {
   process.exit(1)
 }
 
+const hasFloor = (src) => /\b[A-Z][A-Z0-9_]*FLOOR[A-Z0-9_]*\b/.test(src)
+
 if (process.argv.includes('--list')) {
   for (const f of scripts) {
     const src = fs.readFileSync(f, 'utf8')
     const has = /process\.argv[^\n]*--self-test|args\.(?:includes|has)\("--self-test"\)/.test(src)
-    const ex = EXCUSED[rel(f)]
+    const ex = listed(EXCUSED, rel(f)) ? EXCUSED[rel(f)] : undefined
     const tag = has ? 'self-test' : ex ? `excused:${ex.kind}`.padEnd(9) : 'NOTHING  '
     console.log(`${tag}  ${rel(f)}${!has && ex ? (hasFloor(src) ? '  [floor]' : '') : ''}`)
   }
@@ -264,7 +300,7 @@ if (process.argv.includes('--list')) {
 }
 
 if (process.argv.includes('--self-test')) {
-  const { selfTest } = await import('./lib/self-test-harness.ts')
+  const { selfTest, tree } = await import('./lib/self-test-harness.ts')
   const Q = String.fromCharCode(34)
   const good = (name) =>
     `if (process.argv.includes(${Q}--self-test${Q})) {\n` +
@@ -282,7 +318,156 @@ if (process.argv.includes('--self-test')) {
     SCRIPT_GUARDS_SUITE_FLOOR: '0',
     SCRIPT_GUARDS_EXCUSED: '{}',
     SCRIPT_GUARDS_DEFERRED: '{}',
+    SCRIPT_GUARDS_NEEDS_DATABASE: '{}',
   }
+  // A script whose --self-test needs a database. If it is ever executed it
+  // fails, so a run that passes proves it was deferred rather than run.
+  const needsDb = (selfTestExit) =>
+    `const url = process.env.DATABASE_URL;\n` +
+    `if (process.argv.includes(${Q}--self-test${Q})) {\n` +
+    `  console.log(${Q}self-test ${selfTestExit === 0 ? 'ok' : 'FAILED'}: needsdb${Q});\n` +
+    `  process.exit(${selfTestExit});\n}\n`
+  const NEEDS = {
+    SCRIPT_GUARDS_NEEDS_DATABASE: JSON.stringify({
+      'api/scripts/needsdb.mjs': 'reads DATABASE_URL',
+    }),
+  }
+
+  // The reason a NEEDS_DATABASE entry carries is a non-empty string. The finding
+  // names the script and says "reason".
+  const EMPTY_REASON = /^(?=[\s\S]*api\/scripts\/needsdb\.mjs)(?=[\s\S]*reason)/i
+  const needsWith = (reason) => ({
+    ...FLOOR,
+    SCRIPT_GUARDS_NEEDS_DATABASE: JSON.stringify({ 'api/scripts/needsdb.mjs': reason }),
+  })
+
+  // Cases that look at a file the fixture script writes when its main path runs.
+  // The harness reads an exit code and the output only, so these start the lint
+  // themselves; a failure here is carried to the end of the run.
+  const NO_FLAG = 'api/scripts/noflag.mjs'
+  const MAIN_RAN = 'main-path-ran.marker'
+  // It reads DATABASE_URL, so the only thing wrong with it as an entry in
+  // NEEDS_DATABASE is the missing --self-test flag; and it exits 1 when it is
+  // started with that variable empty, as these cases start it.
+  const mainPath =
+    `import fs from ${Q}node:fs${Q};\nimport path from ${Q}node:path${Q};\n` +
+    `const url = process.env.DATABASE_URL;\n` +
+    `fs.writeFileSync(path.join(process.env.SCRIPT_GUARDS_ROOT, ${Q}${MAIN_RAN}${Q}), ${Q}ran${Q});\n` +
+    `if (!url) {\n  console.error(${Q}DATABASE_URL is not set${Q});\n  process.exit(1);\n}\n` +
+    `console.log(${Q}main path ran${Q});\n`
+  let directFailed = 0
+  const direct = (name, { args = [], files, env, wants }) => {
+    const dir = tree(files)
+    const r = spawnSync(process.execPath, [import.meta.filename, ...args], {
+      env: { ...process.env, ...env, SCRIPT_GUARDS_ROOT: dir },
+      cwd: path.dirname(import.meta.filename),
+      encoding: 'utf8',
+      timeout: 120_000,
+    })
+    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+    const problems = wants({
+      code: r.status,
+      out,
+      ran: fs.existsSync(path.join(dir, MAIN_RAN)),
+    })
+    fs.rmSync(dir, { recursive: true, force: true })
+    if (problems.length === 0) {
+      console.log(`  ok   ${name}`)
+      return
+    }
+    directFailed += 1
+    console.error(`  FAIL ${name}`)
+    for (const p of problems) console.error(`       ${p}`)
+  }
+  const staleAndNotRun = ({ code, out, ran }) => [
+    ...(code === 0 ? ['expected a non-zero exit, got 0'] : []),
+    ...(out.includes('STALE-DB') ? [] : ['the output does not name STALE-DB']),
+    ...(out.includes('has no --self-test')
+      ? []
+      : ['the finding does not say the script has no --self-test']),
+    ...(ran ? ['the main path of the listed script ran'] : []),
+  ]
+  const listedWithoutFlag = {
+    files: base({ [NO_FLAG]: mainPath }),
+    env: {
+      ...FLOOR,
+      DATABASE_URL: '',
+      SCRIPT_GUARDS_NEEDS_DATABASE: JSON.stringify({ [NO_FLAG]: 'reads DATABASE_URL' }),
+    },
+    wants: staleAndNotRun,
+  }
+  direct(
+    '--db-only does not start a listed script that has no --self-test flag, and names STALE-DB',
+    {
+      ...listedWithoutFlag,
+      args: ['--db-only'],
+    }
+  )
+  direct(
+    'the default run does not start a listed script that has no --self-test flag, and names STALE-DB',
+    listedWithoutFlag
+  )
+  // The lookup the lists go through, called on its own. An entry exists only
+  // when the list holds the key as its own key, and a reason that is an empty
+  // string is still an entry.
+  const lookup = (name, want, list, key) => {
+    const got = listed(list, key)
+    if (got === want) {
+      console.log(`  ok   ${name}`)
+      return
+    }
+    directFailed += 1
+    console.error(`  FAIL ${name}`)
+    console.error(
+      `       listed(${JSON.stringify(list)}, ${JSON.stringify(key)}) gave ${got}, wanted ${want}`
+    )
+  }
+  for (const key of ['toString', 'constructor', 'hasOwnProperty', '__proto__', 'valueOf']) {
+    lookup(
+      `the lookup does not list the inherited property ${key} of an empty list`,
+      false,
+      {},
+      key
+    )
+  }
+  lookup(
+    'the lookup lists a key the list holds as its own key',
+    true,
+    { 'api/scripts/a.mjs': 'why' },
+    'api/scripts/a.mjs'
+  )
+  lookup(
+    'the lookup lists a key whose reason is an empty string',
+    true,
+    { 'api/scripts/a.mjs': '' },
+    'api/scripts/a.mjs'
+  )
+  lookup(
+    'the lookup lists a key whose reason is null',
+    true,
+    { 'api/scripts/a.mjs': null },
+    'api/scripts/a.mjs'
+  )
+  lookup(
+    'the lookup does not list a key the list does not hold',
+    false,
+    { 'api/scripts/a.mjs': 'why' },
+    'api/scripts/b.mjs'
+  )
+  lookup(
+    'the lookup lists an entry named like an inherited property when the list holds it as its own key',
+    true,
+    JSON.parse('{"toString": "x"}'),
+    'toString'
+  )
+  process.on('exit', () => {
+    if (directFailed) {
+      console.error(
+        `\nself-test FAILED: ${directFailed} case(s) that are checked in this process did not behave`
+      )
+      process.exitCode = 1
+    }
+  })
   await selfTest({
     script: import.meta.filename,
     cases: [
@@ -453,12 +638,213 @@ if (process.argv.includes('--self-test')) {
         expect: 'fail',
         mustPrint: 'A guard census that cannot see its subject',
       },
+      {
+        name: '--list prints one line per script, including an excused one that names a floor',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: {
+          ...FLOOR,
+          SCRIPT_GUARDS_EXCUSED: JSON.stringify({
+            'api/scripts/counter.mjs': { kind: 'report', why: 'counts things, and has a floor' },
+          }),
+        },
+        args: ['--list'],
+        files: base({
+          'api/scripts/counter.mjs':
+            'const THING_FLOOR = 2;\nconst n = 3;\nif (n < THING_FLOOR) process.exit(1);\n',
+        }),
+        expect: 'pass',
+        mustPrint:
+          /^(?=[\s\S]*api\/scripts\/alpha\.mjs)(?=[\s\S]*api\/scripts\/beta\.mjs)(?=[\s\S]*api\/scripts\/delta\.ts)(?=[\s\S]*frontend\/scripts\/gamma\.mjs)(?=[\s\S]*excused:report\s+api\/scripts\/counter\.mjs\s+\[floor\])(?:[^\n]+\n){5}$/,
+      },
+      {
+        name: 'a script named in NEEDS_DATABASE is deferred and printed, not run',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: { ...FLOOR, ...NEEDS },
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(1) }),
+        expect: 'pass',
+        mustPrint: 'deferred  api/scripts/needsdb.mjs',
+      },
+      {
+        name: '--db-only runs the scripts named in NEEDS_DATABASE and no others',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: { ...FLOOR, ...NEEDS },
+        args: ['--db-only'],
+        files: base({
+          'api/scripts/needsdb.mjs': needsDb(0),
+          'api/scripts/liar.mjs': `if (process.argv.includes(${Q}--self-test${Q})) {\n  console.error(${Q}self-test FAILED${Q});\n  process.exit(1);\n}\n`,
+        }),
+        expect: 'pass',
+        mustPrint: '1 --self-test(s) run',
+      },
+      {
+        name: '--db-only fails when a script named in NEEDS_DATABASE fails its self-test',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: { ...FLOOR, ...NEEDS },
+        args: ['--db-only'],
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(1) }),
+        expect: 'fail',
+        mustPrint: 'SELF-TEST',
+      },
+      {
+        name: 'a NEEDS_DATABASE entry for a script that does not exist is caught',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: { ...FLOOR, ...NEEDS },
+        files: base(),
+        expect: 'fail',
+        mustPrint: 'STALE-DB',
+      },
+      {
+        name: 'a NEEDS_DATABASE entry for a script that no longer reaches a database is caught',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: {
+          ...FLOOR,
+          SCRIPT_GUARDS_NEEDS_DATABASE: JSON.stringify({
+            'api/scripts/alpha.mjs': 'no longer true',
+          }),
+        },
+        files: base(),
+        expect: 'fail',
+        mustPrint: 'STALE-DB',
+      },
+      {
+        name: 'an empty reason in NEEDS_DATABASE is a finding, not a return to the default run',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: needsWith(''),
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(0) }),
+        expect: 'fail',
+        mustPrint: EMPTY_REASON,
+      },
+      {
+        name: '--db-only reports an empty reason in NEEDS_DATABASE instead of running no script',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: needsWith(''),
+        args: ['--db-only'],
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(0) }),
+        expect: 'fail',
+        mustPrint: EMPTY_REASON,
+      },
+      {
+        name: 'a null reason in NEEDS_DATABASE is a finding',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: needsWith(null),
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(0) }),
+        expect: 'fail',
+        mustPrint: EMPTY_REASON,
+      },
+      {
+        name: 'a reason in NEEDS_DATABASE that is not a string is a finding',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: needsWith(true),
+        files: base({ 'api/scripts/needsdb.mjs': needsDb(0) }),
+        expect: 'fail',
+        mustPrint: EMPTY_REASON,
+      },
+      {
+        name: 'NEEDS_DATABASE entries named like inherited properties are ordinary entries, stale when no such script exists',
+        rootEnv: 'SCRIPT_GUARDS_ROOT',
+        env: {
+          ...FLOOR,
+          SCRIPT_GUARDS_NEEDS_DATABASE: JSON.stringify({ toString: 'x', constructor: 'y' }),
+        },
+        files: base(),
+        expect: 'fail',
+        mustPrint: /^(?=[\s\S]*STALE-DB\s+toString)(?=[\s\S]*STALE-DB\s+constructor)/,
+      },
     ],
   })
 }
 
 const problems = []
 const note = (kind, file, detail) => problems.push({ kind, file: rel(file), detail })
+
+const SELF_TEST_FLAG = /(?:includes|has)\(\s*["']--self-test["']\s*\)/
+const REACHES_DATABASE = /from\s*["'](?:#pool|pg)["']|process\.env\.DATABASE_URL/
+const MARKER = /self[- ]test/i
+
+const finish = (okMessage) => {
+  if (!problems.length) {
+    console.log(okMessage)
+    process.exit(0)
+  }
+  console.error(`\n${problems.length} problem(s):\n`)
+  for (const p of problems) {
+    console.error(`  ${p.kind.padEnd(12)} ${p.file}`)
+    for (const line of p.detail.split('\n')) console.error(`               ${line}`)
+    console.error('')
+  }
+  process.exit(1)
+}
+
+const runSelfTest = (f) => {
+  const r = spawnSync(process.execPath, [f, '--self-test'], {
+    cwd: path.dirname(f),
+    encoding: 'utf8',
+    timeout: 180_000,
+  })
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+  if (r.status !== 0) {
+    note('SELF-TEST', f, `--self-test exited ${r.status}\n${out.split('\n').slice(-14).join('\n')}`)
+  } else if (!MARKER.test(out)) {
+    note(
+      'SELF-TEST',
+      f,
+      '--self-test exited 0 without saying it ran one. A script that ignores an ' +
+        'unknown flag exits 0 too; the run must announce itself.'
+    )
+  }
+}
+
+// The pin works both ways, as for the other maps: an entry whose script is
+// gone, lost its --self-test, or no longer reaches a database fails. Every
+// entry also carries a reason, a non-empty string; an entry without one is a
+// finding and stays listed, so its script is not run by the default run.
+const checkNeedsDatabase = () => {
+  for (const [key, reason] of Object.entries(NEEDS_DATABASE)) {
+    if (typeof reason !== 'string' || reason.trim() === '') {
+      note(
+        'NO-REASON',
+        path.join(REPO, key),
+        'is listed in NEEDS_DATABASE with no reason. The reason is a non-empty string ' +
+          'that says why its --self-test needs a database.'
+      )
+    }
+    const f = scripts.find((s) => rel(s) === key)
+    if (!f) {
+      note('STALE-DB', path.join(REPO, key), 'is listed in NEEDS_DATABASE but does not exist')
+      continue
+    }
+    const src = fs.readFileSync(f, 'utf8')
+    if (!SELF_TEST_FLAG.test(src)) {
+      note('STALE-DB', f, 'is listed in NEEDS_DATABASE but has no --self-test')
+    } else if (!REACHES_DATABASE.test(src)) {
+      note(
+        'STALE-DB',
+        f,
+        'is listed in NEEDS_DATABASE but no longer imports the pool or reads DATABASE_URL. ' +
+          'Delete its entry from NEEDS_DATABASE in scripts/lint-script-guards.mjs - its ' +
+          '--self-test belongs in the default run.'
+      )
+    }
+  }
+}
+
+if (DB_ONLY) {
+  checkNeedsDatabase()
+  let ranDb = 0
+  for (const f of scripts) {
+    if (!listed(NEEDS_DATABASE, rel(f))) continue
+    // A listed script with no --self-test flag is STALE-DB (noted above), and
+    // is not started: its main path is not a self-test.
+    if (!SELF_TEST_FLAG.test(fs.readFileSync(f, 'utf8'))) continue
+    runSelfTest(f)
+    ranDb += 1
+  }
+  console.log(
+    `--db-only: ${ranDb} --self-test(s) run, of ${Object.keys(NEEDS_DATABASE).length} ` +
+      'script(s) listed in NEEDS_DATABASE'
+  )
+  finish('\nevery script that needs a database ran its --self-test, and it passed')
+}
 
 const parseFailure = (f) => {
   if (TS.test(f)) {
@@ -515,18 +901,16 @@ if (viaLibrary < SUITE_LIBRARY_FLOOR) {
   )
 }
 
-const hasFloor = (src) => /\b[A-Z][A-Z0-9_]*FLOOR[A-Z0-9_]*\b/.test(src)
-
 const hasSelfTest = new Map()
 for (const f of scripts) {
   const src = fs.readFileSync(f, 'utf8')
-  hasSelfTest.set(rel(f), /(?:includes|has)\(\s*["']--self-test["']\s*\)/.test(src))
+  hasSelfTest.set(rel(f), SELF_TEST_FLAG.test(src))
 }
 
 for (const f of scripts) {
   const key = rel(f)
   const has = hasSelfTest.get(key)
-  const excused = EXCUSED[key]
+  const excused = listed(EXCUSED, key) ? EXCUSED[key] : undefined
   if (has && excused) {
     note(
       'STALE-EXCUSE',
@@ -584,33 +968,19 @@ for (const key of Object.keys(NOT_EXECUTED_HERE)) {
   }
 }
 
-const MARKER = /self[- ]test/i
+checkNeedsDatabase()
+
 let ran = 0
 const skipped = []
 for (const f of scripts) {
   const key = rel(f)
   if (!hasSelfTest.get(key)) continue
-  if (NOT_EXECUTED_HERE[key]) {
+  if (listed(NOT_EXECUTED_HERE, key) || listed(NEEDS_DATABASE, key)) {
     skipped.push(key)
     continue
   }
-  const r = spawnSync(process.execPath, [f, '--self-test'], {
-    cwd: path.dirname(f),
-    encoding: 'utf8',
-    timeout: 180_000,
-  })
-  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
+  runSelfTest(f)
   ran += 1
-  if (r.status !== 0) {
-    note('SELF-TEST', f, `--self-test exited ${r.status}\n${out.split('\n').slice(-14).join('\n')}`)
-  } else if (!MARKER.test(out)) {
-    note(
-      'SELF-TEST',
-      f,
-      '--self-test exited 0 without saying it ran one. A script that ignores an ' +
-        'unknown flag exits 0 too; the run must announce itself.'
-    )
-  }
 }
 
 const byKind = {}
@@ -624,20 +994,14 @@ console.log(
     `${skipped.length} deferred, ${Object.keys(EXCUSED).length} excused (${kinds}), ` +
     `${viaLibrary} reading the suite invocation from package.json`
 )
-for (const k of skipped) console.log(`  deferred  ${k}\n            ${NOT_EXECUTED_HERE[k]}`)
-
-if (!problems.length) {
-  console.log(
-    '\nevery script parses, every one is either self-tested here or excused by name, ' +
-      'and every script excused as a REPORT carries a floor'
-  )
-  process.exit(0)
+for (const k of skipped) {
+  const why = listed(NOT_EXECUTED_HERE, k)
+    ? NOT_EXECUTED_HERE[k]
+    : `needs a database; \`lint:script-guards -- --db-only\` runs it. ${NEEDS_DATABASE[k]}`
+  console.log(`  deferred  ${k}\n            ${why}`)
 }
 
-console.error(`\n${problems.length} problem(s):\n`)
-for (const p of problems) {
-  console.error(`  ${p.kind.padEnd(12)} ${p.file}`)
-  for (const line of p.detail.split('\n')) console.error(`               ${line}`)
-  console.error('')
-}
-process.exit(1)
+finish(
+  '\nevery script parses, every one is either self-tested here or excused by name, ' +
+    'and every script excused as a REPORT carries a floor'
+)
