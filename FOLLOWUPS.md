@@ -287,6 +287,31 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Jacob's answers of 2026-12-14 (evening)
+
+Rulings 179 to 194 hold the decisions. What they start:
+
+- **Lanes, in this order as slots free:** `band-boundary` (179: every
+  price read pays the upper band at a boundary); `auth-env`
+  (`BETTER_AUTH_URL` is required at boot, and the code read-back on a
+  deployment that is not production follows Jacob's answer);
+  `factor-proof` (191: a new email or phone only after its own code);
+  `visitor-and-limits` (191 and 188: visitor sessions, paid lookups, wrong
+  codes); `dead-routes` (the bank-link routes ruling 160 left with no
+  caller, and the duplicate priced mail; the bank reveal leaves an audit
+  row and answers `no-store`).
+- **Design first (175):** the insurance request and its admin approval
+  (187); the switch that shares an imported document with a customer
+  (185); the cancelled label on the shipment (186).
+- **Later, with the model:** a refiner's own bank links (194); the
+  permission configuration (`docs/model/permissions-questions.md`).
+- **Production day:** the old password rows in `auth.account` are deleted
+  after the dump; the refresh blanks the bank columns and deletes
+  sessions, codes and Google tokens in the staging copy.
+- **Still Jacob's:** where the off-site backup goes; whether Cloudflare
+  fronts the production API; a short wire; a reopened sale; a key of its
+  own for staging's sealed columns.
+
 ### Left by gate 60 (`auth-stepup`, 2026-12-14)
 
 - **`auth-stepup` is merged.** A new door that sets `banned`, or that

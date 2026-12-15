@@ -964,6 +964,102 @@ file named at the top of this file.
   have purity at the end? You pick and we can adjust later if we want.
   Update figmas though where needed."*
 
+- **179 — A basket that weighs exactly a band boundary pays the upper
+  band.** 10.000 toz on bands 0 to 10 and 10 to 50 pays the 10 to 50 band.
+  The table's constraint and every price read agree. Jacob, 2026-12-14:
+  *"Upper"*.
+
+- **180 — The parts of a split sum to the parent.** A split allows no
+  difference in weight between the parent and its parts. Jacob,
+  2026-12-14: *"Pretty sure the combined children should make up the
+  parent"*.
+
+- **181 — A scrap lot is one weighed lot: its quantity is 1.** Jacob,
+  2026-12-14: *"On legacy it just meant 1."* He is not sure the column
+  belongs on a scrap lot at all; that is a question for the model, not a
+  second meaning for the number.
+
+- **182 — Scrap is not sold to customers, and nothing refuses it.** A
+  scrap lot on a sale takes no default premium: staff name one. Jacob,
+  2026-12-14: *"We won't be selling scrap to customers. I guess
+  theoretically we shouldn't prevent it in our system, but not something
+  we really need to default"*.
+
+- **183 — The server is the source of a payout's amount.** The request
+  that opens a payout carries ids and no amount (ids in, data out).
+  Jacob, 2026-12-14: *"server should prob be source of truth right?"*
+
+- **184 — Admin impersonation stays.** A write made while impersonating
+  is stamped as the admin. Jacob, 2026-12-14: *"Prob keep? Was useful on
+  legacy at the very least"*.
+
+- **185 — An imported document is internal until staff share it.** An
+  import comes from a refiner to the business. A customer sees one only
+  when staff make that document available, one document at a time. The
+  customer's own invoice is the generated one. Jacob, 2026-12-14:
+  *"customers shouldn't see those unless we choose to make them available
+  (which we should be able to selectively do)"*.
+
+- **186 — A cancelled label stays on record and in view.** Its tracking
+  number is kept as a tracking event and staff can see it: a parcel can
+  travel on a cancelled label. Jacob, 2026-12-14: *"we cancelled a label
+  and the customer dropped it off in a drop off container ... Got
+  delivered to us anyway"*.
+
+- **187 — A customer chooses the pickup location on a sales order and not
+  on a purchase order; a customer requests insurance and never sets it.**
+  A checkout that requests insurance creates no label: the request goes
+  to an admin, and the label is created on approval. Additional coverage
+  and bill-return-to-customer are staff choices. Jacob, 2026-12-14. The
+  approval is a state: it is catalogued and drawn before it is built
+  (175).
+
+- **188 — A paid lookup is limited per session.** Places suggestions,
+  FedEx rates, address validation, locations and PDF renders: 60 an hour
+  for one session until other numbers are given. A wrong sign-in code is
+  limited to 20 an hour for one address. Gives 94 its first numbers.
+  Jacob, 2026-12-14: *"Yes, probably want to limit it"*.
+
+- **189 — No rule stops an admin for good: every admin action can be
+  reversed, within reason.** A block on the admin side needs a reason a
+  person would accept, and an owner can pass it. Jacob, 2026-12-14: *"In
+  general, we don't like rules preventing us from doing things on the
+  admin side. At very least, every action should be able to be reversed
+  (within reason)"*.
+
+- **190 — Sales tax is collected in a state from the day the business
+  passes that state's threshold, and not before.** Jacob, 2026-12-14:
+  *"When we've hit the threshold in that state where we have to start
+  collecting sales tax. We're a long way off from that"*.
+
+- **191 — An email or a phone becomes the account's own only after a code
+  sent to it is entered in that account's session.** This holds at
+  sign-up and at a factor change, and it changes the flow of 91. A
+  sign-up is finished in the browser that started it. A visitor session
+  reaches the cart and the checkout routes and no other route that needs
+  a user. Jacob, 2026-12-14.
+
+- **192 — Staging stays on `uat.doradometals.com`.** Jacob, 2026-12-14:
+  *"keep where it is"*.
+
+- **193 — Figma is the source for styling; a state the code has and Figma
+  lacks is added to Figma.** Each difference between a frame and the code
+  is judged on its own. Jacob, 2026-12-14: *"lets generally add extra
+  states/things to the figma if they come from code, and in general
+  styling should be coming from figma. But again I imagine each case
+  could be different"*.
+
+- **194 — Roles so far; the permission model is open.** Reviews are
+  shared by all staff. The driver schedule is shared by all staff. An
+  employee attaches a customer's own upload to a lot when the order or
+  the customer is assigned to them. A lead an employee creates stays
+  unassigned. An employee puts a stock lot on their own order. A refiner
+  gets bank links of its own. Everything else about what an employee may
+  see or change waits for one permission configuration, not one rule per
+  route: `docs/model/permissions-questions.md`. Jacob, 2026-12-14: *"a
+  general perms configuration so this whole roles thing doesn't become a
+  minefield"*.
+
 ## Numbering
 
 Every number from 1 to 157 has an entry, plus 26b and 26c. Two rulings carry the
