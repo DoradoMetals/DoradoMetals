@@ -73,6 +73,18 @@ export const FulfillmentShipmentChoices = Shipment.pick({
   .strict()
 export type FulfillmentShipmentChoices = z.infer<typeof FulfillmentShipmentChoices>
 
+export const FulfillmentCustomerShipmentChoices = Shipment.pick({
+  shipper_address_id: true,
+  recipient_address_id: true,
+  package_id: true,
+  carrier_service_id: true,
+  pickup_date: true,
+  pickup_time: true,
+})
+  .partial()
+  .strict()
+export type FulfillmentCustomerShipmentChoices = z.infer<typeof FulfillmentCustomerShipmentChoices>
+
 export const FulfillmentPickupChoices = FulfillmentPickup.pick({
   pickup_address_id: true,
   location_id: true,
@@ -83,6 +95,14 @@ export const FulfillmentPickupChoices = FulfillmentPickup.pick({
   .strict()
 export type FulfillmentPickupChoices = z.infer<typeof FulfillmentPickupChoices>
 
+export const FulfillmentCustomerPickupChoices = FulfillmentPickup.pick({
+  pickup_address_id: true,
+  start_time: true,
+})
+  .partial()
+  .strict()
+export type FulfillmentCustomerPickupChoices = z.infer<typeof FulfillmentCustomerPickupChoices>
+
 export const FulfillmentDirectChoices = FulfillmentDirect.pick({
   location_id: true,
   assigned_employee_id: true,
@@ -91,6 +111,14 @@ export const FulfillmentDirectChoices = FulfillmentDirect.pick({
   .partial()
   .strict()
 export type FulfillmentDirectChoices = z.infer<typeof FulfillmentDirectChoices>
+
+export const FulfillmentCustomerDirectChoices = FulfillmentDirect.pick({
+  location_id: true,
+  start_time: true,
+})
+  .partial()
+  .strict()
+export type FulfillmentCustomerDirectChoices = z.infer<typeof FulfillmentCustomerDirectChoices>
 
 export const FulfillmentDropoffChoices = FulfillmentDropoff.pick({
   refiner_id: true,
@@ -110,6 +138,13 @@ export const FulfillmentPatchBody = z.union([
   z.object({ dropoff: FulfillmentDropoffChoices }).strict(),
 ])
 export type FulfillmentPatchBody = z.infer<typeof FulfillmentPatchBody>
+
+export const FulfillmentCustomerPatchBody = z.union([
+  z.object({ shipment: FulfillmentCustomerShipmentChoices }).strict(),
+  z.object({ pickup: FulfillmentCustomerPickupChoices }).strict(),
+  z.object({ direct: FulfillmentCustomerDirectChoices }).strict(),
+])
+export type FulfillmentCustomerPatchBody = z.infer<typeof FulfillmentCustomerPatchBody>
 
 export const FulfillmentStep = z.enum([
   'shipper_address_id',
