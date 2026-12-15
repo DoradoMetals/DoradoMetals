@@ -1,14 +1,11 @@
 import query from '#shared/db/query.ts'
 import { buildUpdate } from '#shared/db/patch.ts'
 import { sqlFrom } from '#shared/db/sql.ts'
-import { ORDER_STATE } from '#db/orders/repo.ts'
 import { AddressWriteColumns } from '@dorado/contracts'
 import type { Address, AddressPatch } from '@dorado/contracts'
 import type { Executor } from '#shared/db/executor.ts'
 
 const sql = sqlFrom(import.meta.dirname)
-const IS_ACTIVE_SQL = sql('is_active').replace('/*__order_state__*/', ORDER_STATE)
-const ACTIVE_AMONG_SQL = sql('active_among').replace('/*__order_state__*/', ORDER_STATE)
 
 export const PATCHABLE = Object.keys(AddressWriteColumns.shape) as readonly string[]
 
@@ -65,33 +62,6 @@ export async function update(
 export async function isReferenced(id: string, executor?: Executor): Promise<boolean> {
   const { rows } = await query<{ referenced: boolean }>(sql('is_referenced'), [id], executor)
   return rows[0]?.referenced === true
-}
-
-export async function isActive(
-  address_id: string,
-  user_id: string,
-  executor?: Executor
-): Promise<boolean> {
-  const { rows } = await query<{ locked: boolean }>(
-    IS_ACTIVE_SQL,
-    [address_id, user_id],
-    executor
-  )
-  return rows[0]?.locked === true
-}
-
-export async function activeAmong(
-  ids: string[],
-  user_id: string,
-  executor?: Executor
-): Promise<string[]> {
-  if (ids.length === 0) return []
-  const { rows } = await query<{ source_address_id: string }>(
-    ACTIVE_AMONG_SQL,
-    [ids, user_id],
-    executor
-  )
-  return rows.map((r) => r.source_address_id)
 }
 
 export async function remove(id: string, executor?: Executor): Promise<boolean> {
