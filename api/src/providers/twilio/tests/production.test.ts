@@ -111,6 +111,7 @@ const startingEnv = (): NodeJS.ProcessEnv => {
   const env: NodeJS.ProcessEnv = {}
   for (const name of REQUIRED_ENV_NAMES) env[name] = 'x'
   for (const name of PRODUCTION_ONLY_ENV_NAMES) env[name] = 'x'
+  env.BETTER_AUTH_URL = 'https://api.example.com'
   return env
 }
 

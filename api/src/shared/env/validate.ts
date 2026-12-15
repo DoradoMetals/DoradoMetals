@@ -2,6 +2,7 @@ export const REQUIRED_ENV_NAMES = [
   'DATABASE_URL',
   'PAYOUT_ENCRYPTION_KEY',
   'BETTER_AUTH_SECRET',
+  'BETTER_AUTH_URL',
   'FRONTEND_URL',
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
@@ -67,12 +68,39 @@ export function readbackKeyTooShort(env: NodeJS.ProcessEnv = process.env): boole
   return key !== '' && key.length < READBACK_KEY_MIN_LENGTH
 }
 
+const AUTH_URL_ORIGIN = /^https?:\/\/(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?\/?$/
+
+// An empty value is "not set": missingEnvNames names that fault.
+function authUrlOrigin(env: NodeJS.ProcessEnv): URL | null {
+  const value = env.BETTER_AUTH_URL ?? ''
+  return AUTH_URL_ORIGIN.test(value) && URL.canParse(value) ? new URL(value) : null
+}
+
+export function authUrlNotAnOrigin(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.BETTER_AUTH_URL) && authUrlOrigin(env) === null
+}
+
+export function authUrlNotHttpsInProduction(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV === 'production' && authUrlOrigin(env)?.protocol === 'http:'
+}
+
 export function validateEnv(env: NodeJS.ProcessEnv = process.env): void {
   const missing = missingEnvNames(env)
   if (missing.length > 0) {
     console.error(
       `Refusing to start: missing required environment variable(s): ${missing.join(', ')}`
     )
+    process.exit(1)
+  }
+  if (authUrlNotAnOrigin(env)) {
+    console.error(
+      'Refusing to start: BETTER_AUTH_URL must be a plain origin: http or https, a host name ' +
+        'and an optional port.'
+    )
+    process.exit(1)
+  }
+  if (authUrlNotHttpsInProduction(env)) {
+    console.error('Refusing to start: BETTER_AUTH_URL must be an https URL in production.')
     process.exit(1)
   }
   if (mailRedirectUnsafe(env)) {
