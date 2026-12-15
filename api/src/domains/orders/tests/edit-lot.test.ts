@@ -87,7 +87,7 @@ const aGoldProductOffItsBand = async (c: PoolClient) => {
          SELECT r.bullion_pct FROM rates.rates r
           WHERE r.metal_id = b.metal_id
             AND b.content >= r.min_qty
-            AND (r.max_qty IS NULL OR b.content <= r.max_qty)
+            AND (r.max_qty IS NULL OR b.content < r.max_qty)
           ORDER BY r.min_qty LIMIT 1
        ) band
       WHERE b.metal_id = 'Gold' AND b.content IS NOT NULL
@@ -106,7 +106,7 @@ const bandFor = async (c: PoolClient, metal: string, total: number) => {
   const { rows } = await c.query(
     `SELECT r.scrap_pct, r.bullion_pct FROM rates.rates r
       WHERE r.metal_id = $1 AND $2::numeric >= r.min_qty
-        AND (r.max_qty IS NULL OR $2::numeric <= r.max_qty)
+        AND (r.max_qty IS NULL OR $2::numeric < r.max_qty)
       ORDER BY r.min_qty LIMIT 1`,
     [metal, total]
   )

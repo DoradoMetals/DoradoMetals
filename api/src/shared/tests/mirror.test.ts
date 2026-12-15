@@ -90,14 +90,16 @@ test('no second copy of an API calculation has come back to the frontend', () =>
 
 test("the rate resolution has exactly one copy, and it is the API's SQL", () => {
   const owner = path.join(ROOT, 'api/src/db/pricing/sql')
-  const bands = ['purchase_quote.sql', 'order_pricing.sql'].filter((name) =>
-    fs.readFileSync(path.join(owner, name), 'utf8').includes('FROM rates.rates r')
-  )
-  assert.equal(
-    bands.length,
-    2,
+  const picker = path.join(owner, 'rate_band.sql')
+  assert.ok(
+    fs.existsSync(picker) && fs.readFileSync(picker, 'utf8').includes('rates.rates'),
     "the API's rate resolution is gone from db/pricing/sql - ruling 78 put it there"
   )
+  for (const name of ['purchase_quote.sql', 'order_pricing.sql']) {
+    const text = fs.readFileSync(path.join(owner, name), 'utf8')
+    assert.ok(text.includes('/*__rate_band__*/'), `${name} does not take the rate picker`)
+    assert.ok(!text.includes('FROM rates.rates'), `${name} holds a rate resolution of its own`)
+  }
   assert.ok(
     !fs.existsSync(path.join(ROOT, 'frontend/features/rates/utils/resolveRate.ts')),
     'a second copy of the rate resolution is back in the frontend - either ' +

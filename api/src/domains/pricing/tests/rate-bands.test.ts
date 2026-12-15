@@ -24,7 +24,7 @@ beforeAll(async () => {
 })
 
 const bandFor = (total: number): Band => {
-  const hit = bands.find((b) => total >= b.min_qty && (b.max_qty == null || total <= b.max_qty))
+  const hit = bands.find((b) => total >= b.min_qty && (b.max_qty == null || total < b.max_qty))
   if (hit) return hit
   return total < bands[0]!.min_qty ? bands[0]! : bands[bands.length - 1]!
 }
@@ -98,6 +98,39 @@ test('scrap and bullion of one metal share the total but read different columns'
     },
     { actor: TEST_ACTOR.id, lock: ORDER_LOCKS }
   )
+})
+
+async function quotedScrapPremium(total: number): Promise<{ content: number; premium: number }> {
+  return await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const cart = await aCart(c, await aUser(c), { direction: 'purchase' }).withLots(1, {
+        metal_id: 'Gold',
+        pre_melt: total,
+        purity: 1,
+        unit: 't oz',
+      })
+      const line = (await purchaseQuote(cart.id)).items[0]!
+      return { content: Number(line.content), premium: Number(line.premium) }
+    },
+    { actor: TEST_ACTOR.id, lock: ORDER_LOCKS }
+  )
+}
+
+test("a total of exactly a band's min_qty earns that band", async () => {
+  const boundary = bands[1]!.min_qty
+  assert.equal(bandFor(boundary), bands[1])
+  assert.notEqual(Number(bands[1]!.scrap_pct), Number(bands[0]!.scrap_pct), 'the bands must differ')
+  const line = await quotedScrapPremium(boundary)
+  assert.equal(line.content, boundary)
+  assert.equal(line.premium, Number(bands[1]!.scrap_pct))
+})
+
+test("a total of 0.001 under a band's min_qty earns the band below", async () => {
+  const under = bands[1]!.min_qty - 0.001
+  assert.equal(bandFor(under), bands[0])
+  const line = await quotedScrapPremium(under)
+  assert.equal(line.content, under)
+  assert.equal(line.premium, Number(bands[0]!.scrap_pct))
 })
 
 test('a total below the lowest band still earns the lowest band', async () => {

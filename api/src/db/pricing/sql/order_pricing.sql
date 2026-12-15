@@ -60,23 +60,7 @@ tiered AS (
     FROM lines l
    CROSS JOIN ord
     LEFT JOIN by_metal t ON t.metal_id = l.metal_id
-    LEFT JOIN LATERAL (
-           SELECT r.scrap_pct, r.bullion_pct
-             FROM rates.rates r
-            WHERE r.metal_id = l.metal_id
-            ORDER BY (t.total >= r.min_qty
-                      AND (r.max_qty IS NULL OR t.total <= r.max_qty)) DESC,
-                     CASE WHEN t.total >= r.min_qty
-                               AND (r.max_qty IS NULL OR t.total <= r.max_qty)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     CASE WHEN t.total < (SELECT min(r2.min_qty)
-                                            FROM rates.rates r2
-                                           WHERE r2.metal_id = l.metal_id)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     r.min_qty DESC,
-                     r.id ASC
-            LIMIT 1
-         ) band ON TRUE
+    LEFT JOIN LATERAL /*__rate_band__*/ band ON TRUE
 ),
 priced AS (
   SELECT t.id,

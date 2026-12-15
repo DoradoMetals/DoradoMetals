@@ -34,23 +34,7 @@ tiered AS (
          CASE WHEN l.kind = 'bullion' THEN band.bullion_pct ELSE band.scrap_pct END AS band_pct
     FROM lines l
     LEFT JOIN by_metal t ON t.lead_id = l.lead_id AND t.metal_id = l.metal_id
-    LEFT JOIN LATERAL (
-           SELECT r.scrap_pct, r.bullion_pct
-             FROM rates.rates r
-            WHERE r.metal_id = l.metal_id
-            ORDER BY (t.total >= r.min_qty
-                      AND (r.max_qty IS NULL OR t.total <= r.max_qty)) DESC,
-                     CASE WHEN t.total >= r.min_qty
-                               AND (r.max_qty IS NULL OR t.total <= r.max_qty)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     CASE WHEN t.total < (SELECT min(r2.min_qty)
-                                            FROM rates.rates r2
-                                           WHERE r2.metal_id = l.metal_id)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     r.min_qty DESC,
-                     r.id ASC
-            LIMIT 1
-         ) band ON TRUE
+    LEFT JOIN LATERAL /*__rate_band__*/ band ON TRUE
 )
 SELECT asked.lead_id,
        coalesce(sum(t.content * (coalesce(t.bid, 0) * coalesce(t.band_pct, 0))), 0) AS total

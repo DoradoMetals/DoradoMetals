@@ -32,8 +32,8 @@ async function bandFor(c: PoolClient, metal_id: string, content: number): Promis
     `SELECT r.scrap_pct
        FROM rates.rates r
       WHERE r.metal_id = $1
-      ORDER BY ($2::numeric >= r.min_qty AND (r.max_qty IS NULL OR $2::numeric <= r.max_qty)) DESC,
-               CASE WHEN $2::numeric >= r.min_qty AND (r.max_qty IS NULL OR $2::numeric <= r.max_qty)
+      ORDER BY ($2::numeric >= r.min_qty AND (r.max_qty IS NULL OR $2::numeric < r.max_qty)) DESC,
+               CASE WHEN $2::numeric >= r.min_qty AND (r.max_qty IS NULL OR $2::numeric < r.max_qty)
                     THEN r.min_qty END ASC NULLS LAST,
                CASE WHEN $2::numeric < (SELECT min(r2.min_qty) FROM rates.rates r2
                                 WHERE r2.metal_id = $1)

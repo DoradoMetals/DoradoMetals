@@ -182,7 +182,7 @@ test("a scrap line with no premium of its own takes the band the order's ounces 
       const { rows } = await c.query<{ scrap_pct: number }>(
         `SELECT r.scrap_pct FROM rates.rates r
         WHERE r.metal_id = 'Gold'
-          AND 10 >= r.min_qty AND (r.max_qty IS NULL OR 10 <= r.max_qty)
+          AND 10 >= r.min_qty AND (r.max_qty IS NULL OR 10 < r.max_qty)
         ORDER BY r.min_qty ASC LIMIT 1`
       )
       const band = Number(rows[0]?.scrap_pct)
