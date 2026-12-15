@@ -3,7 +3,8 @@ import withTransaction from '#shared/db/withTransaction.ts'
 import * as rules from '#checkout/rules.ts'
 import { attempt } from '#shared/attempt.ts'
 import type { Executor } from '#shared/db/executor.ts'
-import type { CheckoutAdoption, CheckoutAdoptionResult } from '@dorado/contracts'
+import { Direction } from '@dorado/contracts'
+import type { Checkout, CheckoutAdoption, CheckoutAdoptionResult } from '@dorado/contracts'
 
 export async function adoptAnonymousCheckout(
   anonymousUserId: string,
@@ -29,6 +30,13 @@ async function adopt(
   userId: string,
   client: Executor
 ): Promise<CheckoutAdoptionResult> {
+  const visitors = await lockEach(anonymousUserId, Direction.options, client)
+  const accounts = await lockEach(
+    userId,
+    visitors.map((visitor) => visitor.direction),
+    client
+  )
+
   await checkouts.deferAddressOwnership(client)
   await shipments.deferAddressOwnership(client)
   await fulfillmentPickups.deferAddressOwnership(client)
@@ -39,8 +47,8 @@ async function adopt(
     (await fulfillmentPickups.reassignOwner(anonymousUserId, userId, client))
 
   const moved: CheckoutAdoption[] = []
-  for (const visitor of await checkouts.listFor(anonymousUserId, client)) {
-    const mine = await checkouts.findFor(userId, visitor.direction, client)
+  for (const visitor of visitors) {
+    const mine = accounts.find((row) => row.direction === visitor.direction)
 
     if (!mine) {
       const rekeyed = await checkouts.reassign(visitor.id, userId, client)
@@ -76,4 +84,17 @@ async function adopt(
   }
 
   return { adopted: moved, addresses, parcels }
+}
+
+async function lockEach(
+  user_id: string,
+  directions: readonly Direction[],
+  client: Executor
+): Promise<Checkout[]> {
+  const held: Checkout[] = []
+  for (const direction of directions) {
+    const row = await checkouts.lockFor(user_id, direction, client)
+    if (row) held.push(row)
+  }
+  return held
 }

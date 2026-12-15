@@ -31,7 +31,6 @@ import * as pricing from '#pricing/index.ts'
 import { linkAdminLots, retierPremiums } from '#orders/service.ts'
 
 import withTransaction from '#shared/db/withTransaction.ts'
-import { attempt } from '#shared/attempt.ts'
 import type {
   AdminOrderCreate,
   AdminPayout,
@@ -39,6 +38,8 @@ import type {
   Lot,
   OrderLot,
   OrderView,
+  PaymentIntentFacts,
+  SaleQuote,
   SoldLotPrice,
 } from '@dorado/contracts'
 
@@ -57,19 +58,23 @@ export async function place(
   stamp?: (order_id: string, tx: PoolClient) => Promise<void>,
   creator_id: string | null = null
 ): Promise<OrderView> {
-  const checkout = await checkoutService.getRowById(checkout_id)
-  rules.assertCheckout(checkout, checkout_id)
-  await checkoutService.assertRealAccount(checkout.user_id, 'place an order')
-  rules.assertPlaceable(await checkoutService.missingFor(checkout_id))
-  const cart = await checkoutService.lotsFor(checkout_id)
+  const placed = await withTransaction(async (tx) => {
+    const checkout = await checkoutService.lock(checkout_id, tx)
+    rules.assertCheckout(checkout, checkout_id)
+    await checkoutService.assertRealAccount(checkout.user_id, 'place an order', tx)
+    rules.assertPlaceable(await checkoutService.missingFor(checkout_id, tx))
+    const cart = await checkoutService.lotsFor(checkout_id, tx)
+    return checkout.direction === 'sale'
+      ? await placeSale(checkout, cart, stamp, creator_id, tx)
+      : await placePurchase(checkout, cart, stamp, creator_id, tx)
+  })
 
-  const order_id =
-    checkout.direction === 'sale'
-      ? await placeSale(checkout, cart, world, stamp, creator_id)
-      : await placePurchase(checkout, cart, world, stamp, creator_id)
+  if (placed.shipment_id) await world.buyLabel(placed.shipment_id)
+  if (placed.charge) await world.authorize(placed.charge.payment_intent_id, placed.charge.cents)
+  if (placed.settled) await world.confirm(placed.order_id)
 
-  const order = await orderRead.view(order_id)
-  rules.assertPlacedOrder(order, order_id)
+  const order = await orderRead.view(placed.order_id)
+  rules.assertPlacedOrder(order, placed.order_id)
   return order
 }
 
@@ -83,9 +88,7 @@ export async function placeForAdmin(
   creator_id: string | null = null
 ): Promise<OrderView> {
   rules.assertDecided(order)
-  await assignments.assertAssignable(order.assigned_to_id, 'order', null)
   const payout = order.direction === 'purchase' ? order.payout : undefined
-  if (payout) await assertPayable(order.user_id, payout)
 
   const stamp = (order_id: string, tx: PoolClient) => stampAdminChoices(order_id, order, payout, tx)
   const order_id = rules.placesAsCheckout(order)
@@ -101,14 +104,22 @@ export async function placeForAdmin(
   return view
 }
 
-async function assertPayable(user_id: string, payout: AdminPayout): Promise<void> {
+async function assertStaffChoices(order: AdminOrderCreate, tx: PoolClient): Promise<void> {
+  await assignments.assertAssignable(order.assigned_to_id, 'order', null, tx)
+  if (order.direction === 'purchase' && order.payout) {
+    await assertPayable(order.user_id, order.payout, tx)
+  }
+}
+
+async function assertPayable(user_id: string, payout: AdminPayout, tx: PoolClient): Promise<void> {
   rules.assertPayoutAccountNamed(payout)
-  if (payout.bank_link_id) await banks.payoutAccount(user_id, payout.bank_link_id)
-  if (payout.funding_source_id) await funding.assertKnown(payout.funding_source_id)
+  if (payout.bank_link_id) await banks.payoutAccount(user_id, payout.bank_link_id, tx)
+  if (payout.funding_source_id) await funding.assertKnown(payout.funding_source_id, tx)
 }
 
 async function buildFor(order: AdminOrderCreate, tx: PoolClient): Promise<string> {
-  const row = await checkoutService.getRowFor(order.user_id, order.direction, tx)
+  const row = await checkoutService.holdFor(order.user_id, order.direction, tx)
+  await assertStaffChoices(order, tx)
   await checkoutService.replaceLots(order.user_id, order.direction, order.lots, tx)
 
   const fulfillment = rules.requireChosen(order.fulfillment, 'fulfillment')
@@ -145,7 +156,8 @@ async function writeBare(
   creator_id: string | null,
   tx: PoolClient
 ): Promise<string> {
-  const checkout = await checkoutService.getRowFor(order.user_id, order.direction, tx)
+  const checkout = await checkoutService.holdFor(order.user_id, order.direction, tx)
+  await assertStaffChoices(order, tx)
   const created = await ordersRepo.createForCheckout(checkout.id, tx)
   rules.assertPlacedOrder(created, checkout.id)
   // Ruling 156: the order takes its customer's assignee, else the order rule,
@@ -273,70 +285,77 @@ async function snapshotAddress(
 async function placePurchase(
   checkout: Checkout,
   cart: Lot[],
-  world: typeof LIVE,
   stamp: ((order_id: string, tx: PoolClient) => Promise<void>) | undefined,
-  creator_id: string | null
-): Promise<string> {
+  creator_id: string | null,
+  tx: PoolClient
+): Promise<{
+  order_id: string
+  shipment_id: string | null
+  charge: { payment_intent_id: string; cents: number } | null
+  settled: boolean
+}> {
   const draft = rules.requireFreeFulfillmentDraft(
-    await fulfillmentService.getById(checkout.fulfillment_id!)
+    await fulfillmentService.getById(checkout.fulfillment_id!, tx)
   )
   const shipment_id = fulfillmentService.buysLabel(draft.method)
-    ? await fulfillmentService.shipmentIdOf(draft.fulfillment.id)
+    ? await fulfillmentService.shipmentIdOf(draft.fulfillment.id, tx)
     : null
 
   const payout_fee = rules.payoutFeeOf(
-    await paymentMethods.listFor('purchase'),
+    await paymentMethods.listFor('purchase', tx),
     checkout.payment_method_id
   )
 
-  const placed = await withTransaction(async (tx) => {
-    const order_id = await writeOrder(
-      checkout,
-      cart,
-      (id, client) => orderLots.createBought(id, checkout.id, client),
-      creator_id,
-      tx
-    )
-    rules.assertTotalsWritten(
-      await orderTransactions.createForCheckout(order_id, checkout.id, payout_fee, tx),
-      order_id
-    )
-    await orderSpotsService.applyLock(order_id, true, tx)
-    if (stamp) await stamp(order_id, tx)
-
-    if (shipment_id) {
-      await shippingLabels.sealForPlacement(shipment_id, checkout.id, draft.method.type, tx)
-    }
-    await clearChoices(checkout, tx)
-    return { order_id, shipment_id }
-  })
-
-  if (placed.shipment_id) await world.buyLabel(placed.shipment_id)
-
-  await attempt('clear the purchase basket', () =>
-    checkoutService.clearLots(checkout.user_id, 'purchase')
+  const order_id = await writeOrder(
+    checkout,
+    cart,
+    (id, client) => orderLots.createBought(id, checkout.id, client),
+    creator_id,
+    tx
   )
-  await world.confirm(placed.order_id)
-  return placed.order_id
+  rules.assertTotalsWritten(
+    await orderTransactions.createForCheckout(order_id, checkout.id, payout_fee, tx),
+    order_id
+  )
+  await orderSpotsService.applyLock(order_id, true, tx)
+  if (stamp) await stamp(order_id, tx)
+
+  if (shipment_id) {
+    await shippingLabels.sealForPlacement(shipment_id, checkout.id, draft.method.type, tx)
+  }
+  await clearChoices(checkout, tx)
+  await checkoutService.clearLots(checkout.user_id, 'purchase', tx)
+  return { order_id, shipment_id, charge: null, settled: true }
 }
 
 async function placeSale(
   checkout: Checkout,
   cart: Lot[],
-  world: typeof LIVE,
   stamp: ((order_id: string, tx: PoolClient) => Promise<void>) | undefined,
-  creator_id: string | null
-): Promise<string> {
+  creator_id: string | null,
+  tx: PoolClient
+): ReturnType<typeof placePurchase> {
   const address = rules.requireAddress(
-    await placeAddresses.getOne(checkout.recipient_address_id!),
+    await placeAddresses.getOne(checkout.recipient_address_id!, tx),
     'delivery'
   )
-  const quote = await pricing.priceCheckout(checkout.id)
-  rules.assertSaleQuote(quote, checkout.id)
+  const priced = await saleQuoteOf(checkout.id, tx)
+  const intent =
+    rules.chargeCents(priced.post_charges_amount) > 0
+      ? await openIntentFor(checkout.user_id, tx)
+      : null
+  // A cancel released the earlier order's credit: price again.
+  const quote = intent?.order_id ? await saleQuoteOf(checkout.id, tx) : priced
 
   const cents = rules.chargeCents(quote.post_charges_amount)
-  const intent = cents > 0 ? await openIntentFor(checkout.user_id, cents) : null
-  const settled = rules.settlesAtPlacement(cents, intent?.settled === true)
+  const card = cents > 0 ? cardFor(intent, cents) : null
+  const settled = rules.settlesAtPlacement(cents, card?.settled === true)
+  if (quote.pre_charges_amount > 0) {
+    rules.assertCreditCovers(
+      await usersRepo.balanceForUpdate(checkout.user_id, tx),
+      quote.pre_charges_amount
+    )
+  }
 
   const lines: SoldLotPrice[] = quote.items.map((line) => ({
     lot_id: line.id,
@@ -344,61 +363,56 @@ async function placeSale(
     sales_tax: line.sales_tax_rate,
   }))
 
-  const order_id = await withTransaction(async (tx) => {
-    const id = await writeOrder(
-      checkout,
-      cart,
-      (order, client) => orderLots.createSold(order, checkout.id, lines, client),
-      creator_id,
-      tx
-    )
-    if (stamp) await stamp(id, tx)
-    await orderSpotsService.applyLock(id, true, tx)
-    await orderTransactions.create(
-      {
-        order_id: id,
-        total: quote.order_total,
-        shipping: quote.shipping_charge,
-        shipping_service: quote.shipping_service ?? undefined,
-        funds: quote.pre_charges_amount,
-        post_charges_amount: quote.post_charges_amount,
-        subject_to_charges_amount: quote.subject_to_charges_amount,
-        used_funds: quote.pre_charges_amount > 0,
-        items: quote.item_total,
-        base_total: quote.base_total,
-        surcharge: quote.charges_amount,
-        sales_tax: quote.sales_tax,
-      },
-      tx
-    )
+  const id = await writeOrder(
+    checkout,
+    cart,
+    (order, client) => orderLots.createSold(order, checkout.id, lines, client),
+    creator_id,
+    tx
+  )
+  if (stamp) await stamp(id, tx)
+  await orderSpotsService.applyLock(id, true, tx)
+  await orderTransactions.create(
+    {
+      order_id: id,
+      total: quote.order_total,
+      shipping: quote.shipping_charge,
+      shipping_service: quote.shipping_service ?? undefined,
+      funds: quote.pre_charges_amount,
+      post_charges_amount: quote.post_charges_amount,
+      subject_to_charges_amount: quote.subject_to_charges_amount,
+      used_funds: quote.pre_charges_amount > 0,
+      items: quote.item_total,
+      base_total: quote.base_total,
+      surcharge: quote.charges_amount,
+      sales_tax: quote.sales_tax,
+    },
+    tx
+  )
 
-    if (quote.pre_charges_amount > 0) {
-      rules.assertCreditCovers(
-        await usersRepo.balanceForUpdate(checkout.user_id, tx),
-        quote.pre_charges_amount
-      )
-      await credit.reserve(checkout.user_id, quote.pre_charges_amount, id, tx)
-      if (settled) {
-        await credit.settleReservation(id, tx)
-      }
+  if (quote.pre_charges_amount > 0) {
+    await credit.reserve(checkout.user_id, quote.pre_charges_amount, id, tx)
+    if (settled) {
+      await credit.settleReservation(id, tx)
     }
-    await taxService.updateStateSalesTax(quote.sales_tax, quote.item_total, address.state, tx)
-    if (intent) await paymentsService.attachOrder(intent.payment_intent_id, id, tx)
-    await clearChoices(checkout, tx)
-    return id
-  })
+  }
+  await taxService.updateStateSalesTax(quote.sales_tax, quote.item_total, address.state, tx)
+  if (card) await paymentsService.attachOrder(card.payment_intent_id, id, tx)
+  await clearChoices(checkout, tx)
 
-  if (intent && !intent.amount_fixed) await world.authorize(intent.payment_intent_id, cents)
-  if (settled) await world.confirm(order_id)
-  return order_id
+  const charge =
+    card && !card.amount_fixed ? { payment_intent_id: card.payment_intent_id, cents } : null
+  return { order_id: id, shipment_id: null, charge, settled }
 }
 
-async function openIntentFor(
-  user_id: string,
-  cents: number
-): Promise<{ payment_intent_id: string; settled: boolean; amount_fixed: boolean }> {
-  rules.assertAboveStripeMinimum(cents)
-  const intent = await intentsRepo.findOpenForUser(user_id)
+async function saleQuoteOf(checkout_id: string, tx: PoolClient): Promise<SaleQuote> {
+  const quote = await pricing.priceCheckout(checkout_id, tx)
+  rules.assertSaleQuote(quote, checkout_id)
+  return quote
+}
+
+async function openIntentFor(user_id: string, tx: PoolClient): Promise<PaymentIntentFacts> {
+  const intent = await openIntentOf(user_id, tx)
   rules.assertOpenIntent(intent)
   rules.assertIntentLive(intent.payment_status)
 
@@ -406,18 +420,33 @@ async function openIntentFor(
   rules.assertAttachable(verdict)
   const superseded = verdict === 'supersede' ? intent.order_id : null
   if (superseded) {
-    await withTransaction(async (tx) => {
-      await sweeps.cancelPendingSale(superseded, tx)
-      await paymentsService.attachOrder(intent.payment_intent_id, null, tx)
-    })
+    await sweeps.cancelPendingSale(superseded, tx)
+    await paymentsService.attachOrder(intent.payment_intent_id, null, tx)
   }
+  return intent
+}
 
-  if (!rules.isSettled(intent.payment_status)) {
-    return { payment_intent_id: intent.payment_intent_id, settled: false, amount_fixed: false }
-  }
-  rules.assertRepairable(intent, cents)
+function cardFor(
+  intent: PaymentIntentFacts | null,
+  cents: number
+): { payment_intent_id: string; settled: boolean; amount_fixed: boolean } {
+  rules.assertAboveStripeMinimum(cents)
+  rules.assertOpenIntent(intent)
+  const amount_fixed = rules.isSettled(intent.payment_status)
+  if (amount_fixed) rules.assertRepairable(intent, cents)
   const settled = intent.payment_status === 'succeeded'
-  return { payment_intent_id: intent.payment_intent_id, settled, amount_fixed: true }
+  return { payment_intent_id: intent.payment_intent_id, settled, amount_fixed }
+}
+
+// The open intent, read again under the lock of the order it names.
+async function openIntentOf(
+  user_id: string,
+  tx: PoolClient
+): Promise<PaymentIntentFacts | undefined> {
+  const seen = await intentsRepo.findOpenForUser(user_id, tx)
+  if (!seen?.order_id) return seen
+  await ordersRepo.lock(seen.order_id, tx)
+  return await intentsRepo.findOpenForUser(user_id, tx)
 }
 
 async function authorize(payment_intent_id: string, cents: number): Promise<void> {
