@@ -4,10 +4,11 @@
 //
 // Postgres table: shipping.services
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const CarrierService = z.object({
-  'id': z.string().uuid(),
-  'carrier_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'carrier_id': Uuid.nullable(),
   'name': z.string(),
   'description': z.string().nullable(),
   'code': z.string().nullable(),
@@ -31,8 +32,8 @@ export const CarrierService = z.object({
   'updated_at': z.string().nullable(),
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'max_insured_value': z.number(),
   'price': z.number().nullable(),
   'display': z.boolean(),

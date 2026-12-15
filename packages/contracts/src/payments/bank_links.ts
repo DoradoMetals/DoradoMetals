@@ -4,11 +4,12 @@
 //
 // Postgres table: payments.bank_links
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { LinkMethod, LinkStatus, Rail } from './enums.js'
 
 export const BankLink = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid,
   'provider': z.string(),
   'moov_account_id': z.string().nullable(),
   'moov_bank_account_id': z.string().nullable(),
@@ -22,8 +23,8 @@ export const BankLink = z.object({
   'failure_reason': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'account_name': z.string().nullable(),
   'provider_token_encrypted': z.string().nullable(),
   'encryption_key_id': z.string().nullable(),

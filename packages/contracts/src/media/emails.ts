@@ -4,17 +4,18 @@
 //
 // Postgres table: media.emails
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { EmailKind, EmailStatus } from './enums.js'
 
 export const Email = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'kind': EmailKind,
   'status': EmailStatus,
   'to_address': z.string(),
   'subject': z.string().nullable(),
-  'order_id': z.string().uuid().nullable(),
-  'user_id': z.string().uuid().nullable(),
-  'pdf_id': z.string().uuid().nullable(),
+  'order_id': Uuid.nullable(),
+  'user_id': Uuid.nullable(),
+  'pdf_id': Uuid.nullable(),
   'provider_message_id': z.string().nullable(),
   'error': z.string().nullable(),
   'sent_at': z.string(),

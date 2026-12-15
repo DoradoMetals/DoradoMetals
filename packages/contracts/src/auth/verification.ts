@@ -4,9 +4,10 @@
 //
 // Postgres table: auth.verification
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Verification = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'identifier': z.string(),
   'value': z.string(),
   'expiresAt': z.string(),

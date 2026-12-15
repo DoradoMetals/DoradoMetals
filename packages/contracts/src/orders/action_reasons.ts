@@ -4,16 +4,17 @@
 //
 // Postgres table: orders.action_reasons
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const ActionReason = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
   'action': z.string(),
   'reason': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type ActionReason = z.infer<typeof ActionReason>
 // generated:end

@@ -4,6 +4,7 @@
 //
 // Postgres table: spots.sources
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SpotSource = z.object({
   'id': z.string(),
@@ -16,8 +17,8 @@ export const SpotSource = z.object({
   'updated_at': z.string(),
   'created_by': z.string(),
   'updated_by': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'is_default': z.boolean(),
   'failed_polls': z.number().int(),
   'name': z.string(),

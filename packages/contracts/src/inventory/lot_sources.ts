@@ -4,28 +4,27 @@
 //
 // Postgres table: inventory.lot_sources
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { LotSourceKind } from './enums.js'
 
 export const LotSource = z.object({
-  'id': z.string().uuid(),
-  'lot_id': z.string().uuid(),
-  'source_lot_id': z.string().uuid(),
+  'id': Uuid,
+  'lot_id': Uuid,
+  'source_lot_id': Uuid,
   'kind': LotSourceKind,
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type LotSource = z.infer<typeof LotSource>
 // generated:end
 
 import { Lot } from './lots.js'
 
-export const LotEdge = z
-  .object({ id: LotSource.shape.lot_id, kind: LotSource.shape.kind })
-  .extend({
-    reference: z.string().nullable(),
-    content: Lot.shape.content,
-    share: Lot.shape.content,
-  })
+export const LotEdge = z.object({ id: LotSource.shape.lot_id, kind: LotSource.shape.kind }).extend({
+  reference: z.string().nullable(),
+  content: Lot.shape.content,
+  share: Lot.shape.content,
+})
 export type LotEdge = z.infer<typeof LotEdge>

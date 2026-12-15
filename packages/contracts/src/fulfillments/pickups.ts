@@ -4,16 +4,17 @@
 //
 // Postgres table: fulfillments.pickups
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const FulfillmentPickup = z.object({
-  'id': z.string().uuid(),
-  'fulfillment_id': z.string().uuid(),
-  'pickup_address_id': z.string().uuid().nullable(),
-  'assigned_employee_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'fulfillment_id': Uuid,
+  'pickup_address_id': Uuid.nullable(),
+  'assigned_employee_id': Uuid.nullable(),
   'start_time': z.string().nullable(),
   'end_time': z.string().nullable(),
-  'user_id': z.string().uuid().nullable(),
-  'location_id': z.string().uuid().nullable(),
+  'user_id': Uuid.nullable(),
+  'location_id': Uuid.nullable(),
 })
 export type FulfillmentPickup = z.infer<typeof FulfillmentPickup>
 // generated:end

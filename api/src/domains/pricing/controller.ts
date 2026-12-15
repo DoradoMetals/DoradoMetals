@@ -10,7 +10,7 @@ import {
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { callerId } from '#shared/http/caller.ts'
 import { manyStrings, oneString } from '#shared/http/query.ts'
-import { parseStrict } from '#shared/http/validate.ts'
+import { parseStrict, uuidValue } from '#shared/http/validate.ts'
 import * as pricing from '#pricing/index.ts'
 import * as checkoutService from '#checkout/service.ts'
 
@@ -21,10 +21,11 @@ export const catalogQuote = asyncHandler(async (req, res) => {
 
 export const checkoutQuote = asyncHandler(async (req, res) => {
   const direction = parseStrict(Direction, oneString(req.query.direction), 'direction')
+  const named = req.query.user_id ?? ''
   const subject = await checkoutService.resolveSubject(
     callerId(req),
     isStaff(req),
-    oneString(req.query.user_id)
+    named === '' ? undefined : uuidValue(named, 'user_id')
   )
   const basket = await checkoutService.getRowFor(subject, direction)
   res.status(200).json(await pricing.priceCheckout(basket.id))

@@ -4,12 +4,13 @@
 //
 // Postgres table: places.locations
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Location = z.object({
-  'id': z.string().uuid(),
-  'address_id': z.string().uuid(),
-  'image_id': z.string().uuid().nullable(),
-  'organization_id': z.string().uuid(),
+  'id': Uuid,
+  'address_id': Uuid,
+  'image_id': Uuid.nullable(),
+  'organization_id': Uuid,
   'name': z.string().nullable(),
   'type': z.string().nullable(),
   'enabled': z.boolean(),

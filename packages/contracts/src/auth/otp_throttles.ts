@@ -4,10 +4,11 @@
 //
 // Postgres table: auth.otp_throttles
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { ThrottleKind } from './enums.js'
 
 export const AuthOtpThrottle = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'subject': z.string(),
   'kind': ThrottleKind,
   'sends': z.number().int(),
@@ -17,8 +18,8 @@ export const AuthOtpThrottle = z.object({
   'last_sent_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type AuthOtpThrottle = z.infer<typeof AuthOtpThrottle>
 // generated:end

@@ -4,10 +4,11 @@
 //
 // Postgres table: payments.inbound_transactions
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { InboundSource, MatchState } from './enums.js'
 
 export const InboundTransaction = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'source': InboundSource,
   'external_id': z.string().nullable(),
   'amount': z.number(),
@@ -17,14 +18,14 @@ export const InboundTransaction = z.object({
   'memo': z.string().nullable(),
   'account_ref': z.string().nullable(),
   'state': MatchState,
-  'order_id': z.string().uuid().nullable(),
-  'transfer_id': z.string().uuid().nullable(),
+  'order_id': Uuid.nullable(),
+  'transfer_id': Uuid.nullable(),
   'matched_at': z.string().nullable(),
-  'matched_by_id': z.string().uuid().nullable(),
+  'matched_by_id': Uuid.nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type InboundTransaction = z.infer<typeof InboundTransaction>
 // generated:end

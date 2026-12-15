@@ -4,10 +4,11 @@
 //
 // Postgres table: crm.sms_messages
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { SmsDeliveryStatus, SmsDirection } from './enums.js'
 
 export const SmsMessage = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'direction': SmsDirection,
   'provider': z.string(),
   'provider_sid': z.string(),
@@ -17,13 +18,13 @@ export const SmsMessage = z.object({
   'media': z.unknown(),
   'status': SmsDeliveryStatus,
   'error_code': z.string().nullable(),
-  'user_id': z.string().uuid().nullable(),
+  'user_id': Uuid.nullable(),
   'received_at': z.string().nullable(),
   'sent_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'read_at': z.string().nullable(),
 })
 export type SmsMessage = z.infer<typeof SmsMessage>

@@ -4,9 +4,10 @@
 //
 // Postgres table: media.images
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Image = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'bucket': z.string(),
   'mime_type': z.string(),
   'size_bytes': z.number().int().nullable(),
@@ -16,7 +17,7 @@ export const Image = z.object({
   'metadata': z.unknown().nullable(),
   'path': z.string(),
   'filename': z.string(),
-  'user_id': z.string().uuid().nullable(),
+  'user_id': Uuid.nullable(),
   'created_at': z.string(),
 })
 export type Image = z.infer<typeof Image>

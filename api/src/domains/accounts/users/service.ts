@@ -63,13 +63,15 @@ export async function patch(id: string, body: UserPatch): Promise<AdminUser> {
 
 export async function createFromLead(facts: UserCreateFacts, tx: PoolClient): Promise<AdminUser> {
   rules.assertEmailPresent(facts.email)
-  const byEmail = await authUsers.byEmail(facts.email, tx)
-  rules.assertEmailAvailable(byEmail, facts.email)
-  if (facts.phone_number) {
-    const byPhone = await authUsers.byPhone(facts.phone_number, tx)
-    rules.assertPhoneAvailable(byPhone, facts.phone_number)
+  const email = rules.emailOf(facts.email)
+  const phone_number = rules.phoneOf(facts.phone_number)
+  const byEmail = await authUsers.byEmail(email, tx)
+  rules.assertEmailAvailable(byEmail, email)
+  if (phone_number) {
+    const byPhone = await authUsers.byPhone(phone_number, tx)
+    rules.assertPhoneAvailable(byPhone, phone_number)
   }
-  const id = await users.create(facts, tx)
+  const id = await users.create({ name: facts.name, email, phone_number }, tx)
   if (facts.sms_consent_at) {
     const method = rules.smsConsentMethodOf(facts.sms_consent_method)
     const consented = await authUsers.recordSmsConsent(id, facts.sms_consent_at, method, tx)

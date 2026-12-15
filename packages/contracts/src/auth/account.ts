@@ -4,10 +4,11 @@
 //
 // Postgres table: auth.account
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const AuthAccount = z.object({
-  'id': z.string().uuid(),
-  'userId': z.string().uuid(),
+  'id': Uuid,
+  'userId': Uuid,
   'accountId': z.string(),
   'providerId': z.string(),
   'accessToken': z.string().nullable(),

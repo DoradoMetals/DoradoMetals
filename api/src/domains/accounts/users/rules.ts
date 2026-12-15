@@ -1,4 +1,5 @@
 import { BadRequest, Conflict, Invalid, NotFound } from '#shared/errors.ts'
+import { usPhoneOf } from '#accounts/auth/rules.ts'
 import { SmsConsentMethod } from '@dorado/contracts'
 import type { AdminUser, User, UserPatch } from '@dorado/contracts'
 
@@ -42,6 +43,15 @@ export function assertEmailPresent(email: string | null | undefined): asserts em
   if (!email || !email.trim()) {
     throw new Invalid('a new customer needs an email')
   }
+}
+
+export const emailOf = (email: string): string => email.trim().toLowerCase()
+
+export function phoneOf(phone: string | null): string | null {
+  if (!phone?.trim()) return null
+  const e164 = usPhoneOf(phone)
+  if (!e164) throw new Invalid('a phone number must be a US number, such as (512) 555-0134')
+  return e164
 }
 
 export function assertEmailAvailable(existing: User | undefined, email: string): void {

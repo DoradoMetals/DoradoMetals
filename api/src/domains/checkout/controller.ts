@@ -10,14 +10,18 @@ import {
 import type { Request } from 'express'
 import { callerId } from '#shared/http/caller.ts'
 import { oneString } from '#shared/http/query.ts'
-import { parseStrict } from '#shared/http/validate.ts'
+import { parseStrict, uuidValue } from '#shared/http/validate.ts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import * as cartService from '#checkout/service.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
 
 function subjectOf(req: Request): Promise<string> {
-  const named = req.query?.user_id ?? req.body?.user_id
-  return cartService.resolveSubject(callerId(req), isStaff(req), oneString(named))
+  const named = req.query?.user_id ?? req.body?.user_id ?? ''
+  return cartService.resolveSubject(
+    callerId(req),
+    isStaff(req),
+    named === '' ? undefined : uuidValue(named, 'user_id')
+  )
 }
 
 export const getCheckoutLots = asyncHandler(async (req, res) => {

@@ -4,18 +4,19 @@
 //
 // Postgres table: crm.sms_consent_events
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SmsConsentEvent = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid().nullable(),
-  'lead_id': z.string().uuid().nullable(),
-  'kind_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid.nullable(),
+  'lead_id': Uuid.nullable(),
+  'kind_id': Uuid,
   'method': z.string().nullable(),
   'at': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type SmsConsentEvent = z.infer<typeof SmsConsentEvent>
 // generated:end

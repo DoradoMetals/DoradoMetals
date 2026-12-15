@@ -4,11 +4,12 @@
 //
 // Postgres table: orders.orders
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Direction } from './enums.js'
 
 export const Order = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'user_id': Uuid.nullable(),
   'direction': Direction.nullable(),
   'number': z.number().int(),
   'notes': z.string().nullable(),
@@ -17,12 +18,12 @@ export const Order = z.object({
   'updated_by': z.string().nullable(),
   'created_at': z.string().nullable(),
   'updated_at': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'order_sent': z.boolean().nullable(),
   'tracking_updated': z.boolean().nullable(),
   'spots_locked': z.boolean(),
-  'assigned_to_id': z.string().uuid().nullable(),
+  'assigned_to_id': Uuid.nullable(),
   'cancelled_at': z.string().nullable(),
 })
 export type Order = z.infer<typeof Order>

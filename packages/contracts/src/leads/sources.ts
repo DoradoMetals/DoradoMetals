@@ -4,16 +4,17 @@
 //
 // Postgres table: leads.sources
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const LeadSource = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'key': z.string(),
   'label': z.string(),
   'sort_order': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type LeadSource = z.infer<typeof LeadSource>
 // generated:end

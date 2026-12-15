@@ -4,16 +4,17 @@
 //
 // Postgres table: products.mints
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Mint = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'name': z.string(),
   'type': z.string(),
   'country': z.string().nullable(),
   'created_at': z.string().nullable(),
   'updated_at': z.string().nullable(),
-  'image_id': z.string().uuid().nullable(),
-  'organization_id': z.string().uuid(),
+  'image_id': Uuid.nullable(),
+  'organization_id': Uuid,
 })
 export type Mint = z.infer<typeof Mint>
 // generated:end

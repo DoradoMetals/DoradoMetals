@@ -74,7 +74,7 @@ const blankRegions = (text: string): string => {
 }
 
 const LEAF =
-  /\bz\.(string|number|boolean|bigint|date|symbol|literal|enum|nativeEnum|unknown|any|never|void|null|undefined|nan|file|coerce|instanceof|custom|iso|uuid|email|url|int32|int64|float32|float64|stringbool)\b/
+  /\bz\.(string|number|boolean|bigint|date|symbol|literal|enum|nativeEnum|unknown|any|never|void|null|undefined|nan|file|coerce|instanceof|custom|iso|uuid|email|url|int32|int64|float32|float64|stringbool)\b|\bUuid\b/
 
 type Finding = { file: string; line: number; field: string; text: string }
 
@@ -189,6 +189,18 @@ if (process.argv.includes('--self-test')) {
         },
         expect: 'fail',
         mustPrint: 'declares its own field',
+      },
+      {
+        name: 'a hand-written field declared as Uuid is seen as a z.string().uuid() is',
+        rootEnv: 'LINT_CONTRACTS_ROOT',
+        files: {
+          ...filler,
+          'orders/items.ts': region(
+            `import { Uuid } from "../uuid.js";\nexport const Bad = z.object({ id: Uuid, qty: Row.shape.qty });`
+          ),
+        },
+        expect: 'fail',
+        mustPrint: '`id` declares its own field: Uuid',
       },
       {
         name: 'the same fields composed from the Row pass',

@@ -20,9 +20,9 @@ rungs AS (
          CASE
            WHEN $2::text IS NOT NULL AND i.account_ref = $2::text THEN 'account'
            WHEN i.memo IS NOT NULL
-                AND i.memo ILIKE '%'
+                AND i.memo ~* ('\m'
                     || CASE WHEN s.direction = 'sale' THEN 'SO-' ELSE 'PO-' END
-                    || s.number::text || '%' THEN 'reference'
+                    || s.number::text || '\M') THEN 'reference'
            WHEN s.due IS NOT NULL
                 AND abs(i.amount - s.due) <= 0.50
                 AND length(btrim(s.customer)) >= 3

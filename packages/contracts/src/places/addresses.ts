@@ -4,9 +4,10 @@
 //
 // Postgres table: places.addresses
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Address = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'line_1': z.string().nullable(),
   'line_2': z.string().nullable(),
   'city': z.string().nullable(),

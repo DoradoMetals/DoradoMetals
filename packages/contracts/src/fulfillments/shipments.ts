@@ -4,13 +4,14 @@
 //
 // Postgres table: fulfillments.shipments
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const FulfillmentShipment = z.object({
-  'id': z.string().uuid(),
-  'fulfillment_id': z.string().uuid(),
-  'recipient_location_id': z.string().uuid().nullable(),
-  'shipper_location_id': z.string().uuid().nullable(),
-  'shipment_id': z.string().uuid(),
+  'id': Uuid,
+  'fulfillment_id': Uuid,
+  'recipient_location_id': Uuid.nullable(),
+  'shipper_location_id': Uuid.nullable(),
+  'shipment_id': Uuid,
 })
 export type FulfillmentShipment = z.infer<typeof FulfillmentShipment>
 // generated:end

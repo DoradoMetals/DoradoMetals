@@ -4,11 +4,12 @@
 //
 // Postgres table: payments.methods
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Direction } from '../orders/enums.js'
 
 export const PaymentMethod = z.object({
-  'id': z.string().uuid(),
-  'image_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'image_id': Uuid.nullable(),
   'direction': Direction,
   'type': z.string(),
   'currency': z.string(),
@@ -35,8 +36,8 @@ export const PaymentMethod = z.object({
   'updated_at': z.string(),
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'details': z.array(z.string()).nullable(),
 })
 export type PaymentMethod = z.infer<typeof PaymentMethod>

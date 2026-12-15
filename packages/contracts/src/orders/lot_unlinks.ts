@@ -4,16 +4,17 @@
 //
 // Postgres table: orders.lot_unlinks
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const LotUnlink = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
-  'lot_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
+  'lot_id': Uuid,
   'reason': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type LotUnlink = z.infer<typeof LotUnlink>
 // generated:end

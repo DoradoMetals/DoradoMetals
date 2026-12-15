@@ -134,7 +134,7 @@ export const END = '// generated:end'
 // Timestamps are therefore strings: they are ISO-8601 by the time they have
 // been through JSON.stringify, whatever pg returned in process.
 const TYPE_MAP = {
-  uuid: 'z.string().uuid()',
+  uuid: 'Uuid',
   text: 'z.string()',
   character: 'z.string()',
   'character varying': 'z.string()',
@@ -454,6 +454,7 @@ for (const { schema, tables, byTable } of model) {
     const cols = byTable[table] ?? []
     const name = entityName(schema, table)
     const needed = new Map() // ownerSchema -> Set(PascalName)
+    let usesUuid = false
     const lines = cols.map((c) => {
       let zod
       const qualified = `${c.udt_schema}.${c.udt_name}`
@@ -471,11 +472,13 @@ for (const { schema, tables, byTable } of model) {
           zod = 'z.unknown()'
         }
       }
+      if (/\bUuid\b/.test(zod)) usesUuid = true
       if (c.is_nullable === 'YES') zod += '.nullable()'
       return `  ${JSON.stringify(c.column_name)}: ${zod},`
     })
 
     const imports = [`import { z } from "zod/v4";`]
+    if (usesUuid) imports.push(`import { Uuid } from "../uuid.js";`)
     for (const [owner, names] of [...needed.entries()].sort()) {
       const from = owner === schema ? './enums.js' : `../${owner}/enums.js`
       imports.push(`import { ${[...names].sort().join(', ')} } from "${from}";`)

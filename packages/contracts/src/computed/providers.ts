@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const CarrierHandoff = z.object({
   code: z.string(),
@@ -10,7 +11,7 @@ export const CarrierHandoff = z.object({
 export type CarrierHandoff = z.infer<typeof CarrierHandoff>
 
 export const CarrierServiceOption = z.object({
-  id: z.string().uuid().nullable(),
+  id: Uuid.nullable(),
   code: z.string(),
   name: z.string(),
   carrier_code: z.string(),
@@ -31,7 +32,7 @@ export const CarrierRateQuote = z.object({
 export type CarrierRateQuote = z.infer<typeof CarrierRateQuote>
 
 export const CheckoutRate = CarrierRateQuote.extend({
-  carrier_service_id: z.string().uuid().nullable(),
+  carrier_service_id: Uuid.nullable(),
   name: z.string(),
   carrier_code: z.string(),
   display_order: z.number(),
@@ -76,7 +77,7 @@ export const CarrierLocations = z.object({
 export type CarrierLocations = z.infer<typeof CarrierLocations>
 
 export const LabelService = CarrierServiceOption.extend({
-  carrier_id: z.string().uuid(),
+  carrier_id: Uuid,
 })
 export type LabelService = z.infer<typeof LabelService>
 

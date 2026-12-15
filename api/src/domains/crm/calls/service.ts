@@ -7,7 +7,7 @@ import * as presence from '#crm/calls/presence.ts'
 import * as emails from '#documents/emails/service.ts'
 import { CallState } from '@dorado/contracts'
 import type { Call, CallToken } from '@dorado/contracts'
-import { uuidLike } from '#shared/http/validate.ts'
+import { uuidLike, uuidValue } from '#shared/http/validate.ts'
 import type { WebhookForm } from '#shared/http/webhook-form.ts'
 
 const businessNumber = (): string => process.env.TWILIO_FROM_NUMBER ?? ''
@@ -66,7 +66,7 @@ async function startCall(form: WebhookForm): Promise<string> {
   const business = businessNumber()
 
   if (from.startsWith('client:')) {
-    const employee_id = from.slice('client:'.length)
+    const employee_id = uuidValue(from.slice('client:'.length), 'From')
     const customerNumber = uuidLike.safeParse(to).success
       ? ((await callsRepo.phoneForUser(to)) ?? to)
       : to

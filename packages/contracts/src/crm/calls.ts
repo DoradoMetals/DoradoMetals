@@ -4,17 +4,18 @@
 //
 // Postgres table: crm.calls
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { CallDirection, CallState } from './enums.js'
 
 export const Call = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'provider': z.string(),
   'provider_sid': z.string(),
   'direction': CallDirection,
   'from_number': z.string(),
   'to_number': z.string(),
-  'user_id': z.string().uuid().nullable(),
-  'employee_id': z.string().uuid().nullable(),
+  'user_id': Uuid.nullable(),
+  'employee_id': Uuid.nullable(),
   'status': CallState,
   'duration_seconds': z.number().int().nullable(),
   'recording_url': z.string().nullable(),
@@ -22,8 +23,8 @@ export const Call = z.object({
   'ended_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'read_at': z.string().nullable(),
 })
 export type Call = z.infer<typeof Call>

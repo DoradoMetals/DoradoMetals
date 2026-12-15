@@ -4,12 +4,13 @@
 //
 // Postgres table: fulfillments.directs
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const FulfillmentDirect = z.object({
-  'id': z.string().uuid(),
-  'fulfillment_id': z.string().uuid(),
-  'location_id': z.string().uuid().nullable(),
-  'assigned_employee_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'fulfillment_id': Uuid,
+  'location_id': Uuid.nullable(),
+  'assigned_employee_id': Uuid.nullable(),
   'is_appointment': z.boolean(),
   'start_time': z.string().nullable(),
   'end_time': z.string().nullable(),

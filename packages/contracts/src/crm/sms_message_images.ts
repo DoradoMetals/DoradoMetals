@@ -4,10 +4,11 @@
 //
 // Postgres table: crm.sms_message_images
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SmsMessageImage = z.object({
-  'message_id': z.string().uuid(),
-  'image_id': z.string().uuid(),
+  'message_id': Uuid,
+  'image_id': Uuid,
   'sort_order': z.number().int(),
 })
 export type SmsMessageImage = z.infer<typeof SmsMessageImage>

@@ -4,11 +4,12 @@
 //
 // Postgres table: places.user_addresses
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const UserAddress = z.object({
-  'id': z.string().uuid(),
-  'address_id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'address_id': Uuid,
+  'user_id': Uuid,
   'label': z.string().nullable(),
   'default_shipping': z.boolean(),
   'default_billing': z.boolean(),

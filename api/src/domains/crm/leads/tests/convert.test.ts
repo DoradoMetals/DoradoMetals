@@ -126,7 +126,7 @@ test('converting carries the lead sms consent and its method onto the new custom
 
       const { rows: welcome } = await query<{ body: string }>(
         `SELECT body FROM crm.sms_messages WHERE direction = 'outbound' AND to_number = $1`,
-        ['5125550097']
+        ['+15125550097']
       )
       assert.equal(welcome.length, 1, 'the opt-in welcome text was not sent on conversion')
       assert.match(welcome[0].body, /Welcome to Dorado Metals/)

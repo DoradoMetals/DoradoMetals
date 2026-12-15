@@ -1,7 +1,7 @@
 import type { Request } from 'express'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
 import { refuseWith } from '#shared/http/refuse.ts'
-import { uuidLike, uuidParam } from '#shared/http/validate.ts'
+import { uuidParam, uuidValue } from '#shared/http/validate.ts'
 import { oneString } from '#shared/http/query.ts'
 import type { WebhookForm } from '#shared/http/webhook-form.ts'
 import * as sms from '#providers/twilio/index.ts'
@@ -37,7 +37,7 @@ export const getConversation = asyncHandler(async (req, res) => {
   const user_id = oneString(req.query.user_id)
   const number = oneString(req.query.number)
   const rows = await service.conversation(
-    user_id && uuidLike.safeParse(user_id).success ? user_id : null,
+    user_id ? uuidValue(user_id, 'user_id') : null,
     number ?? null
   )
   return res.status(200).json(rows)

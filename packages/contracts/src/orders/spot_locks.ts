@@ -4,10 +4,11 @@
 //
 // Postgres table: orders.spot_locks
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SpotLockEvent = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
   'metal_id': z.string(),
   'action': z.string(),
   'bid': z.number().nullable(),
@@ -16,8 +17,8 @@ export const SpotLockEvent = z.object({
   'updated_at': z.string(),
   'created_by': z.string(),
   'updated_by': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'reason': z.string().nullable(),
 })
 export type SpotLockEvent = z.infer<typeof SpotLockEvent>

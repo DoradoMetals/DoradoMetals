@@ -4,18 +4,19 @@
 //
 // Postgres table: crm.notes
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Note = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid().nullable(),
-  'lead_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'user_id': Uuid.nullable(),
+  'lead_id': Uuid.nullable(),
   'body': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'order_id': z.string().uuid().nullable(),
-  'refining_order_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'order_id': Uuid.nullable(),
+  'refining_order_id': Uuid.nullable(),
 })
 export type Note = z.infer<typeof Note>
 // generated:end

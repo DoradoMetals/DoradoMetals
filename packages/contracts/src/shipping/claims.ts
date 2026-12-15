@@ -4,10 +4,11 @@
 //
 // Postgres table: shipping.claims
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const ShipmentClaim = z.object({
-  'id': z.string().uuid(),
-  'shipment_id': z.string().uuid(),
+  'id': Uuid,
+  'shipment_id': Uuid,
   'kind': z.string(),
   'amount': z.number(),
   'carrier_claim_number': z.string().nullable(),
@@ -17,8 +18,8 @@ export const ShipmentClaim = z.object({
   'resolved_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type ShipmentClaim = z.infer<typeof ShipmentClaim>
 // generated:end

@@ -174,14 +174,15 @@ export function assertFresh(current: string, expected: string | undefined, subje
 }
 
 export function assertUnsettled(current: Lot[], named: RefiningSettlementLot[]): void {
-  const settled = named.find(
-    (line) => current.find((lot) => lot.id === line.lot_id)?.settled_at != null
-  )
-  if (settled) {
-    throw new Conflict(
-      `lot ${settled.lot_id} is already settled - a correction is a new pool entry, not a ` +
-        `second settlement`
-    )
+  for (const line of named) {
+    const lot = current.find((candidate) => candidate.id === line.lot_id)
+    if (!lot) throw new NotFound(`no lot ${line.lot_id} to settle`)
+    if (lot.settled_at != null) {
+      throw new Conflict(
+        `lot ${line.lot_id} is already settled - a correction is a new pool entry, not a ` +
+          `second settlement`
+      )
+    }
   }
 }
 

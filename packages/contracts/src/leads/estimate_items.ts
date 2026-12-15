@@ -4,20 +4,21 @@
 //
 // Postgres table: leads.estimate_items
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const EstimateItem = z.object({
-  'id': z.string().uuid(),
-  'lead_id': z.string().uuid(),
-  'kind_id': z.string().uuid(),
+  'id': Uuid,
+  'lead_id': Uuid,
+  'kind_id': Uuid,
   'metal_id': z.string(),
   'weight': z.number(),
-  'unit_id': z.string().uuid(),
-  'purity_id': z.string().uuid().nullable(),
+  'unit_id': Uuid,
+  'purity_id': Uuid.nullable(),
   'custom_purity': z.number().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type EstimateItem = z.infer<typeof EstimateItem>
 // generated:end

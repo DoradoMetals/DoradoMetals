@@ -4,19 +4,20 @@
 //
 // Postgres table: media.pdfs
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { PdfKind } from './enums.js'
 
 export const Pdf = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'kind': PdfKind,
-  'order_id': z.string().uuid().nullable(),
+  'order_id': Uuid.nullable(),
   'path': z.string(),
   'size_bytes': z.number().int().nullable(),
   'checksum': z.string().nullable(),
   'created_at': z.string(),
-  'refining_order_id': z.string().uuid().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'refining_order_id': Uuid.nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type Pdf = z.infer<typeof Pdf>
 // generated:end

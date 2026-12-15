@@ -4,10 +4,11 @@
 //
 // Postgres table: shipping.tracking
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const TrackingRecord = z.object({
-  'id': z.string().uuid(),
-  'shipment_id': z.string().uuid(),
+  'id': Uuid,
+  'shipment_id': Uuid,
   'status': z.string().nullable(),
   'location': z.string().nullable(),
   'time': z.string().nullable(),
