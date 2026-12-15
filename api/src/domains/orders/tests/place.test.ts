@@ -283,10 +283,9 @@ test('placing a purchase order locks its spots as the price the customer was sho
     await aWorld(c)
     const order = await place.place(await primeCheckout(c), carrierAnswers())
 
-    const { rows } = await c.query(
-      `SELECT spots_locked FROM orders.orders WHERE id = $1`,
-      [order.order.id]
-    )
+    const { rows } = await c.query(`SELECT spots_locked FROM orders.orders WHERE id = $1`, [
+      order.order.id,
+    ])
     assert.equal(rows[0].spots_locked, true, 'the customer never locked their own quote')
     assert.equal(order.order.spots_locked, true, 'the placed order does not report itself locked')
   })
@@ -343,7 +342,7 @@ test('a placed bullion line takes the rate band, not the premium the cart carrie
     } = await c.query<{ bullion_pct: string }>(
       `SELECT r.bullion_pct FROM rates.rates r
         WHERE r.metal_id = $1 AND $2 >= r.min_qty
-          AND (r.max_qty IS NULL OR $2 <= r.max_qty)
+          AND (r.max_qty IS NULL OR $2 < r.max_qty)
         ORDER BY r.min_qty`,
       ['Gold', built.content]
     )

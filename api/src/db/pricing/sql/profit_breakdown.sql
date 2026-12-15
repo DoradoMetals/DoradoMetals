@@ -100,27 +100,10 @@ scrap_oz AS (
     FROM lines l WHERE l.is_scrap GROUP BY l.metal_id
 ),
 banded AS (
-  SELECT l.*, band.scrap_pct AS band_premium
+  SELECT l.*, CASE WHEN l.is_scrap THEN band.scrap_pct END AS band_premium
     FROM lines l
-    LEFT JOIN scrap_oz z ON z.metal_id = l.metal_id
-    LEFT JOIN LATERAL (
-           SELECT r.scrap_pct
-             FROM rates.rates r
-            WHERE l.is_scrap
-              AND r.metal_id = l.metal_id
-            ORDER BY (COALESCE(z.total, 0) >= r.min_qty
-                      AND (r.max_qty IS NULL OR COALESCE(z.total, 0) <= r.max_qty)) DESC,
-                     CASE WHEN COALESCE(z.total, 0) >= r.min_qty
-                               AND (r.max_qty IS NULL OR COALESCE(z.total, 0) <= r.max_qty)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     CASE WHEN COALESCE(z.total, 0) < (SELECT min(r2.min_qty)
-                                                         FROM rates.rates r2
-                                                        WHERE r2.metal_id = l.metal_id)
-                          THEN r.min_qty END ASC NULLS LAST,
-                     r.min_qty DESC,
-                     r.id ASC
-            LIMIT 1
-         ) band ON TRUE
+    LEFT JOIN scrap_oz t ON t.metal_id = l.metal_id
+    LEFT JOIN LATERAL /*__rate_band__*/ band ON TRUE
    WHERE l.base_content <> 0
 ),
 split AS (
