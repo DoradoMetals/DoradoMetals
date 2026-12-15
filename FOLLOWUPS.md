@@ -287,6 +287,24 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 64 (`choices-gate`, 2026-12-14)
+
+- **`choices-gate` is merged.** A new customer choice is a key of a
+  `FulfillmentCustomer*Choices` shape in
+  `packages/contracts/src/fulfillments/fulfillments.ts`; a key that
+  only staff set stays out of those shapes.
+- **Lane `address-lock`** (spec written): an order in work locks every
+  address its rows or its parcels name; a Completed or Cancelled order
+  and a draft do not lock.
+- **Lane `placement-race`**: `drafts.patchChoices` and placement read
+  the checkout row with no row lock; both take `FOR UPDATE` on it.
+- **Production day, read-only count**: checkouts whose
+  `fulfillment_id` names a fulfillment with `order_id` or
+  `refining_order_id`. Expected 0; the schema does not say so.
+- **`PATCH /api/shipments/:id` sets a placed shipment's address
+  columns and a label prints the order's address rows.** One of the
+  two is the record; a question for the shipments pass.
+
 ### Left by gate 63 (`band-boundary`, 2026-12-14)
 
 - **`band-boundary` is merged.** A new pricing read takes its band

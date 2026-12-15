@@ -1548,6 +1548,18 @@ he can veto; none is a ruling until he reads it.
      the highest `min_qty`; a total below every band takes the
      lowest. API only; no migration.
 
+182. **`choices-gate`.** A customer changes a draft; staff fields come
+     from staff (spec `docs/waves/choices-gate.md`).
+     `PATCH /api/fulfillments/:id` parses a customer's body against
+     `FulfillmentCustomerPatchBody` and a staff body against
+     `FulfillmentPatchBody`; the controller picks by `isStaff(req)`.
+     The customer shapes carry the choices of checkout. Insurance,
+     additional coverage, the return billing flag, a pickup's location
+     and the drop-off shape are staff keys: a customer body that holds
+     one answers 400 and stores nothing. A fulfillment that no checkout
+     holds belongs to an order, and only staff change its choices
+     (`rules.assertCustomerDraft`, 403).
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
