@@ -1593,6 +1593,20 @@ he can veto; none is a ruling until he reads it.
      adds `imported`, `shared_at` and `shared_by_id`; genesis baseline
      002-315.
 
+186. **`draft-lock`.** A `checkout.checkouts` row is the draft of one
+     order, and each write to it takes the row lock first (spec
+     `docs/waves/draft-lock.md`): placement in both directions, the
+     staff create, each customer write to the draft, the staff PATCH,
+     `set_method`, `set_status` and `cancel_schedule` on a draft's
+     fulfillment, and the basket adoption at sign-in. Placement is one
+     transaction in one lock order: the checkout, the earlier order a
+     sale replaces, the balance, then the order and its reserve. A sale
+     that replaces an earlier unpaid sale prices after the cancel, so
+     the credit the earlier order gives back goes to the new one; when
+     it covers the sale there is no card part. `clearLots` requires an
+     executor. A staff write on a placed fulfillment takes no checkout
+     lock. No migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
