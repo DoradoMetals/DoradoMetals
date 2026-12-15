@@ -105,6 +105,34 @@ Kind: status. Held in: `shipping.claims.status` CHECK (`api/migrations/000_genes
 | `Paid` | Paid | success, soft | — | not recorded |
 | `Denied` | Denied | danger, soft | — | not recorded |
 
+### Label approval (proposed 2026-12-14, drawn before built)
+Kind: status and banner. Held in: nothing yet. Ruling 187: a customer requests insurance and never sets it; a checkout that requests insurance creates no label; the request goes to staff and the label is created on approval. Source proposed with it: a request flag and a decision stamp on `shipping.shipments` (who decided, when, which way). The label call is the one placement runs (`api/src/domains/logistics/shipping/labels.ts` `buyLabel`), run on approval. Applies to a purchase order whose method buys a label (`fulfillments/rules.ts` `buysLabel`). Rendered by: nothing (the surfaces are not regrown). Figma: not drawn.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| checkout, no request | Checkbox "Request insurance" (off) · help "We review each request before we create your label." | default | — | not drawn |
+| checkout, requested | Checkbox on · Info alert "Your label arrives by email after we approve the request. Most requests are answered the same business day." | info | Info | not drawn |
+| placed, `awaiting approval` (customer) | Badge "Insurance requested" · line "We are reviewing your insurance request. Your label arrives by email when it is approved." · no label action | warning | Clock | not drawn |
+| `awaiting approval` (staff shipment card) | Badge "Awaiting approval" · line "{customer} asked for insurance. Order value {amount}; this service covers up to {ceiling}." · Approve and create label · Create label without insurance | warning | ShieldQuestion (Icons file; check the name) | not drawn |
+| `approved` | Badge "Label Created" · line "Insured for {amount} · approved by {employee}, {date}" | success | ShieldCheck | not drawn |
+| `created without insurance` | Badge "Label Created" · line "Not insured · decided by {employee}, {date}" · customer line "Your label is ready. Insurance was not added to this shipment." | neutral | Shield | not drawn |
+| orders list, staff | Row badge "Awaiting approval" beside the order state; filter chip "Needs approval" | warning | — | not drawn |
+
+Rules proposed with it (Jacob can veto on the page): with no request the label is created at placement as it is now; the customer types no amount (the declared value is the order value the server computes, up to the service's ceiling); additional coverage and bill-return-to-customer are staff fields on the approval card and never on a customer screen; a decision is changed by cancelling the label and deciding again (ruling 189); an order waiting for approval stays `Awaiting Receipt`.
+
+### Cancelled label (proposed 2026-12-14, drawn before built)
+Kind: status and banner. Held in: `shipping.shipments.shipping_status = 'Cancelled'` (the row, its tracking number and its label stay, `api/src/domains/logistics/shipping/operations/service.ts:57`); a label replaced after an address change clears the number (`relabel.ts:44-47`). Ruling 186: a cancelled label stays on record and in view. Source proposed with it: each cancelled tracking number is kept as a row the shipment lists (a `shipping.tracking` row or a table of its own; the lane decides), and a carrier scan on a cancelled number is shown, never dropped. Rendered by: nothing (the surfaces are not regrown). Figma: not drawn.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| `Cancelled`, no scan (staff) | Badge "Cancelled" · line "Label cancelled {date} by {employee} · {tracking number}" · Create new label | danger badge, muted line | Ban | not drawn |
+| `Cancelled`, scanned after the cancel (staff) | Danger alert "This label was cancelled on {date}, and FedEx scanned the parcel on {date}. It is moving." · the tracking timeline stays in view · Track | danger | TriangleAlert | not drawn |
+| replaced label (staff) | Under the live label: "Earlier labels" list, one row per cancelled number: "{tracking number} · cancelled {date}" · Track | muted | History | not drawn |
+| `Cancelled` (customer, purchase) | Warning alert "This label was cancelled. Do not use it." · when a new label exists: "Use the new label below." | warning | TriangleAlert | not drawn |
+| orders list, staff | Row badge "Cancelled label moving" when a cancelled number has a scan | danger | — | not drawn |
+
+Rules proposed with it (Jacob can veto on the page): a cancelled number is tracked for as long as an open order holds it; a scan on a cancelled number sends no customer mail; the customer never sees a cancelled number as a link.
+
 ## Payments
 
 ### Transfer state
@@ -413,6 +441,19 @@ Kind: status (row state). Held in: `DocumentState` `packages/components/src/docu
 | `generating` | "Generating…" | placeholder meta | FileText; row action FilePlus | not recorded |
 | `unavailable` | "Not yet available"; refiner: "Awaiting refiner · Import" | disabled foreground | FileText; row action Upload | Library 548:41 (State=Unavailable) |
 
+### Imported document sharing (proposed 2026-12-14, drawn before built)
+Kind: status (row state) and switch. Held in: nothing yet. Ruling 185: an imported document is internal until staff share it, one document at a time. Source proposed with it: a share stamp on `media.pdfs` (who shared, when; empty means internal). A generated document is not in this set: it follows `available` above. Rendered by: nothing (the surfaces are not regrown). Figma: not drawn.
+
+| state | wording shown | tone or intent | icon | Figma node |
+|---|---|---|---|---|
+| imported, `internal` (staff) | "{name}" · meta "Imported · PDF · {size} · {date}" · Badge "Internal" · Switch "Share with customer" off | neutral badge | FileText; Lock on the badge | not drawn |
+| imported, `shared` (staff) | same row · Badge "Shared" · Switch on · meta adds "shared by {employee}, {date}" | info badge | FileText; Eye on the badge | not drawn |
+| imported, `shared` (customer) | "{name}" · meta "PDF · {size} · {date}" · Download | default | FileText | not drawn |
+| imported, `internal` (customer) | the row is not shown | — | — | not drawn |
+| refiner order document (staff) | no switch: a refiner order has no customer | — | — | not drawn |
+
+Rules proposed with it (Jacob can veto on the page): the switch asks no confirmation to share and none to stop sharing; Send mail on an internal row asks "This file is internal. Send it to {customer}?" and sending does not share the row; a new import of a kind starts internal even when the last one was shared.
+
 ## Auth and admin
 
 ### Verification status and auth form state
@@ -491,6 +532,7 @@ Kind: badge (step marker). Held in: component prop `packages/components/src/trac
 - Lead activity: 23 kinds in `docs/waves/lead-activity.md`; Figma People section 655:3436, Item set 645:145, 60 rows (`docs/design/people-comments-log.md:249`).
 - Inbox banners: 14 banners and their rules in `docs/waves/inbox-banners.md` section 1; Figma node not recorded.
 - Global admin banners: candidates in `docs/waves/inbox-banners.md` section 2; Global file `Z6veQwny6uWfx2qochRU4D`. The call banner is catalogued above ("Global banner: call"); the other candidates are not.
+- Label approval, cancelled label and imported document sharing (rulings 187, 186, 185) are catalogued above and drawn in the Orders and Fulfillment files before any code.
 
 ## Gaps found
 1. [not held] `frontend/app/admin/orders/_components/OrderDocuments.tsx:11,22` drops any document whose name is not in `DOCUMENT_NAMES` (`packages/components/src/documents/Documents.tsx:13-28`); the API names "Sales Invoice" (`api/src/domains/orders/rules.ts:491`) and "Quote Estimate" (`:465`), so those two rows never render.
