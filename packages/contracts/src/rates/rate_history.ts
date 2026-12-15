@@ -4,14 +4,15 @@
 //
 // Postgres table: rates.rate_history
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const RateChange = z.object({
-  'id': z.string().uuid(),
-  'rate_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'rate_id': Uuid.nullable(),
   'field': z.string(),
   'old_value': z.string().nullable(),
   'new_value': z.string().nullable(),
-  'actor_id': z.string().uuid().nullable(),
+  'actor_id': Uuid.nullable(),
   'changed_at': z.string(),
   'metal_id': z.string().nullable(),
   'unit': z.string().nullable(),

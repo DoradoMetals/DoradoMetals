@@ -4,15 +4,16 @@
 //
 // Postgres table: leads.estimate_item_images
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const EstimateItemImage = z.object({
-  'estimate_item_id': z.string().uuid(),
-  'image_id': z.string().uuid(),
+  'estimate_item_id': Uuid,
+  'image_id': Uuid,
   'sort_order': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type EstimateItemImage = z.infer<typeof EstimateItemImage>
 // generated:end

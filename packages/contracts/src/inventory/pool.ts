@@ -4,21 +4,22 @@
 //
 // Postgres table: inventory.pool
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { LockPurpose, PoolEntryKind } from './enums.js'
 
 export const PoolEntry = z.object({
-  'id': z.string().uuid(),
-  'refiner_id': z.string().uuid(),
+  'id': Uuid,
+  'refiner_id': Uuid,
   'metal_id': z.string(),
   'entry': PoolEntryKind,
   'troy_oz': z.number(),
   'lock_price': z.number().nullable(),
-  'refining_order_id': z.string().uuid().nullable(),
+  'refining_order_id': Uuid.nullable(),
   'occurred_at': z.string(),
   'created_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
   'purpose': LockPurpose.nullable(),
-  'lot_id': z.string().uuid().nullable(),
+  'lot_id': Uuid.nullable(),
   'spot': z.number().nullable(),
   'basis_spot': z.number().nullable(),
 })

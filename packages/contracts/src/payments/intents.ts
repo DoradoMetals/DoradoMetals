@@ -4,22 +4,23 @@
 //
 // Postgres table: payments.intents
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const PaymentIntent = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid().nullable(),
-  'method_id': z.string().uuid().nullable(),
-  'details_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'order_id': Uuid.nullable(),
+  'method_id': Uuid.nullable(),
+  'details_id': Uuid.nullable(),
   'amount_expected': z.number().nullable(),
   'status': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'session_id': z.string().uuid().nullable(),
-  'user_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'session_id': Uuid.nullable(),
+  'user_id': Uuid.nullable(),
   'type': z.string(),
 })
 export type PaymentIntent = z.infer<typeof PaymentIntent>

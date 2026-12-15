@@ -4,11 +4,12 @@
 //
 // Postgres table: refiners.refiners
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Refiner = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'logo': z.string().nullable(),
-  'organization_id': z.string().uuid(),
+  'organization_id': Uuid,
 })
 export type Refiner = z.infer<typeof Refiner>
 // generated:end

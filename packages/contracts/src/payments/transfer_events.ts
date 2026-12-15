@@ -4,11 +4,12 @@
 //
 // Postgres table: payments.transfer_events
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { TransferState } from './enums.js'
 
 export const TransferEvent = z.object({
-  'id': z.string().uuid(),
-  'transfer_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'transfer_id': Uuid.nullable(),
   'provider': z.string(),
   'event_id': z.string(),
   'event_type': z.string(),

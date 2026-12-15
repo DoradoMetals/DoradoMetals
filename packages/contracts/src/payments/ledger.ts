@@ -4,18 +4,19 @@
 //
 // Postgres table: payments.ledger
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const LedgerEntry = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid,
   'type': z.string(),
-  'order_id': z.string().uuid().nullable(),
+  'order_id': Uuid.nullable(),
   'amount': z.number(),
   'occurred_at': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type LedgerEntry = z.infer<typeof LedgerEntry>
 // generated:end

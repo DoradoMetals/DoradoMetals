@@ -4,10 +4,11 @@
 //
 // Postgres table: places.location_hours
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const LocationHours = z.object({
-  'id': z.string().uuid(),
-  'location_id': z.string().uuid(),
+  'id': Uuid,
+  'location_id': Uuid,
   'weekday': z.number().int(),
   'open_time': z.string(),
   'close_time': z.string(),

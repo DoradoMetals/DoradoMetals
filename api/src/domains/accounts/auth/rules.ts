@@ -122,6 +122,12 @@ const iso = (at: number): string => new Date(at).toISOString()
 
 export const isUsPhone = (value: string): boolean => US_E164.test(value)
 
+export function usPhoneOf(value: string): string | null {
+  const digits = value.replace(/\D/g, '')
+  const national = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits
+  return isUsPhone(`+1${national}`) ? `+1${national}` : null
+}
+
 export const stamp = (now: number): string => iso(now)
 
 export const otpExpiresAt = (now: number): string => iso(now + OTP_EXPIRES_SECONDS * 1000)

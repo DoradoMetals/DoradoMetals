@@ -4,9 +4,10 @@
 //
 // Postgres table: orders.list_sorts
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const OrderSort = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'key': z.string(),
   'label': z.string(),
   'sort_field': z.string(),
@@ -14,8 +15,8 @@ export const OrderSort = z.object({
   'sort_order': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type OrderSort = z.infer<typeof OrderSort>
 // generated:end

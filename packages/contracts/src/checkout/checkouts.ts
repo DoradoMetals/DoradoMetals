@@ -4,16 +4,17 @@
 //
 // Postgres table: checkout.checkouts
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Direction } from '../orders/enums.js'
 
 export const Checkout = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid,
   'direction': Direction,
-  'payment_method_id': z.string().uuid().nullable(),
-  'payment_details_id': z.string().uuid().nullable(),
-  'recipient_address_id': z.string().uuid().nullable(),
-  'fulfillment_id': z.string().uuid().nullable(),
+  'payment_method_id': Uuid.nullable(),
+  'payment_details_id': Uuid.nullable(),
+  'recipient_address_id': Uuid.nullable(),
+  'fulfillment_id': Uuid.nullable(),
 })
 export type Checkout = z.infer<typeof Checkout>
 // generated:end

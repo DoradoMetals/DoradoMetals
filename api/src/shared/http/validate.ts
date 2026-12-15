@@ -4,7 +4,7 @@ import { refuseWith } from '#shared/http/refuse.ts'
 import { param } from '#shared/http/caller.ts'
 import { UUID_RE, canonicalUuid } from '#shared/utils/uuid.ts'
 
-export const uuidLike = z.string().regex(UUID_RE, 'must be a uuid')
+export const uuidLike = z.string().regex(UUID_RE, 'must be a uuid').toLowerCase()
 
 function strictParse<T>(schema: ZodType<T>, value: unknown, subject?: string): T {
   const result = schema.safeParse(value)

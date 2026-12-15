@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { UserSummary } from '../auth/users.js'
 import { Pdf } from '../media/pdfs.js'
 import { EmailKind, EmailStatus } from '../media/enums.js'
@@ -28,7 +29,7 @@ export type SearchKind = z.infer<typeof SearchKind>
 
 export const SearchHit = z.object({
   kind: SearchKind,
-  id: z.string().uuid(),
+  id: Uuid,
   reference: z.string(),
   title: z.string(),
 })
@@ -70,14 +71,14 @@ export const OrderActions = z.array(Action)
 export type OrderActions = z.infer<typeof OrderActions>
 
 export const SettledAwaiting = z.object({
-  order_id: z.string().uuid(),
+  order_id: Uuid,
   payment_intent_id: z.string(),
 })
 export type SettledAwaiting = z.infer<typeof SettledAwaiting>
 
 export const AbandonedSale = z.object({
-  order_id: z.string().uuid(),
-  user_id: z.string().uuid().nullable(),
+  order_id: Uuid,
+  user_id: Uuid.nullable(),
   used_funds: z.boolean().nullable(),
   reserved_funds: z.number().nullable(),
   payment_intent_id: z.string().nullable(),
@@ -147,8 +148,8 @@ export type OrderActivityDetail = z.infer<typeof OrderActivityDetail>
 export const OrderActivity = z.object({
   at: z.string(),
   kind: OrderActivityKind,
-  actor_id: z.string().uuid().nullable(),
-  subject_id: z.string().uuid(),
+  actor_id: Uuid.nullable(),
+  subject_id: Uuid,
   detail: OrderActivityDetail.nullable(),
 })
 export type OrderActivity = z.infer<typeof OrderActivity>

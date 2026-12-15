@@ -4,10 +4,11 @@
 //
 // Postgres table: shipping.carriers
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Carrier = z.object({
-  'id': z.string().uuid(),
-  'organization_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'organization_id': Uuid.nullable(),
   'logo': z.string().nullable(),
 })
 export type Carrier = z.infer<typeof Carrier>

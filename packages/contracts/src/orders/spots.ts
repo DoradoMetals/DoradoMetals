@@ -4,11 +4,12 @@
 //
 // Postgres table: orders.spots
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const OrderSpot = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'metal_id': z.string(),
-  'order_id': z.string().uuid(),
+  'order_id': Uuid,
   'ask': z.number().nullable(),
   'bid': z.number().nullable(),
   'scrap_percentage': z.number().nullable(),

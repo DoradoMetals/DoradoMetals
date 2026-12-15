@@ -4,13 +4,14 @@
 //
 // Postgres table: orders.addresses
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const OrderAddressLink = z.object({
-  'id': z.string().uuid(),
-  'address_id': z.string().uuid(),
-  'order_id': z.string().uuid(),
-  'source_address_id': z.string().uuid().nullable(),
-  'previous_address_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'address_id': Uuid,
+  'order_id': Uuid,
+  'source_address_id': Uuid.nullable(),
+  'previous_address_id': Uuid.nullable(),
 })
 export type OrderAddressLink = z.infer<typeof OrderAddressLink>
 // generated:end

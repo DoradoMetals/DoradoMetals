@@ -4,10 +4,11 @@
 //
 // Postgres table: auth.employees
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Employee = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid,
   'role': z.string().nullable(),
   'enabled': z.boolean(),
   'created_at': z.string(),

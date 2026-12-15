@@ -4,17 +4,18 @@
 //
 // Postgres table: auth.pending_signups
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const AuthPendingSignup = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'phone_number': z.string().nullable(),
   'email': z.string(),
   'name': z.string(),
   'expires_at': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'sms_consent': z.boolean(),
 })
 export type AuthPendingSignup = z.infer<typeof AuthPendingSignup>

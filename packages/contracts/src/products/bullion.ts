@@ -4,11 +4,12 @@
 //
 // Postgres table: products.bullion
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Bullion = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'metal_id': z.string(),
-  'mint_id': z.string().uuid(),
+  'mint_id': Uuid,
   'name': z.string(),
   'description': z.string(),
   'bid_premium': z.number(),
@@ -33,9 +34,9 @@ export const Bullion = z.object({
   'updated_by': z.string(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'supplier_id': z.string().uuid(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'supplier_id': Uuid,
 })
 export type Bullion = z.infer<typeof Bullion>
 // generated:end

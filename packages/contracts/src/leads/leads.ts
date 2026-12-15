@@ -4,9 +4,10 @@
 //
 // Postgres table: leads.leads
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Lead = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'name': z.string(),
   'phone': z.string().nullable(),
   'email': z.string().nullable(),
@@ -21,14 +22,14 @@ export const Lead = z.object({
   'notes': z.string().nullable(),
   'contact': z.string().nullable(),
   'priority': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'assigned_to_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'assigned_to_id': Uuid.nullable(),
   'source': z.string().nullable(),
   'sms_consent_at': z.string().nullable(),
   'sms_consent_method': z.string().nullable(),
-  'source_id': z.string().uuid().nullable(),
-  'contact_preference_id': z.string().uuid().nullable(),
+  'source_id': Uuid.nullable(),
+  'contact_preference_id': Uuid.nullable(),
   'number': z.string(),
   'contacted_at': z.string().nullable(),
   'responded_at': z.string().nullable(),

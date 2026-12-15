@@ -4,19 +4,20 @@
 //
 // Postgres table: refining.documents
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { PdfKind } from '../media/enums.js'
 import { RefiningDirection } from './enums.js'
 
 export const RefiningDocument = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'kind': PdfKind,
   'name': z.string(),
   'renderable': z.boolean(),
   'sort_order': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'direction': RefiningDirection.nullable(),
 })
 export type RefiningDocument = z.infer<typeof RefiningDocument>

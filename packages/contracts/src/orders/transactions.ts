@@ -4,10 +4,11 @@
 //
 // Postgres table: orders.transactions
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const OrderTotals = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'order_id': Uuid.nullable(),
   'total': z.number().nullable(),
   'items': z.number().nullable(),
   'shipping': z.number().nullable(),
@@ -19,8 +20,8 @@ export const OrderTotals = z.object({
   'created_at': z.string().nullable(),
   'updated_at': z.string().nullable(),
   'refiner_fee': z.number().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'base_total': z.number().nullable(),
   'post_charges_amount': z.number().nullable(),
   'subject_to_charges_amount': z.number().nullable(),
@@ -33,9 +34,9 @@ export const OrderTotals = z.object({
   'pool_oz_deducted': z.number().nullable(),
   'shipping_service': z.string().nullable(),
   'payout_fee': z.number().nullable(),
-  'payout_details_id': z.string().uuid().nullable(),
-  'payout_bank_link_id': z.string().uuid().nullable(),
-  'payout_funding_source_id': z.string().uuid().nullable(),
+  'payout_details_id': Uuid.nullable(),
+  'payout_bank_link_id': Uuid.nullable(),
+  'payout_funding_source_id': Uuid.nullable(),
 })
 export type OrderTotals = z.infer<typeof OrderTotals>
 // generated:end

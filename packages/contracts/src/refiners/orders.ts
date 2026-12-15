@@ -4,11 +4,12 @@
 //
 // Postgres table: refiners.orders
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const RefinerOrder = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
-  'refiner_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'order_id': Uuid,
+  'refiner_id': Uuid.nullable(),
   'pool_oz_deducted': z.number().nullable(),
   'pool_remediation': z.number().nullable(),
   'fee': z.number().nullable(),

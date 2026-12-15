@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Employee, EmployeeSummary } from '../auth/employees.js'
 import { Call } from '../crm/calls.js'
 import { CallState, SmsDeliveryStatus, SmsDirection } from '../crm/enums.js'
@@ -73,7 +74,7 @@ export type CustomerTimeline = z.infer<typeof CustomerTimeline>
 export const SmsSendBody = z
   .object({
     user_id: SmsMessage.shape.user_id.unwrap().optional(),
-    lead_id: z.string().uuid().optional(),
+    lead_id: Uuid.optional(),
     body: SmsMessage.shape.body.unwrap(),
   })
   .extend({
@@ -89,7 +90,7 @@ export type SmsSendBody = z.infer<typeof SmsSendBody>
 export const SmsConsentRequestBody = z
   .object({
     user_id: SmsMessage.shape.user_id.unwrap().optional(),
-    lead_id: z.string().uuid().optional(),
+    lead_id: Uuid.optional(),
   })
   .strict()
   .refine((v) => Boolean(v.user_id) !== Boolean(v.lead_id), {
@@ -107,7 +108,7 @@ export const InboxConversationKind = z.enum(['customer', 'lead', 'unknown'])
 export type InboxConversationKind = z.infer<typeof InboxConversationKind>
 
 export const ConversationKey = z.object({
-  user_id: z.string().uuid().nullable(),
+  user_id: Uuid.nullable(),
   phone: z.string().nullable(),
 })
 export type ConversationKey = z.infer<typeof ConversationKey>
@@ -121,7 +122,7 @@ export const InboxConversation = z.object({
   preview: z.string(),
   last_message_at: z.string(),
   unread_count: z.number().int(),
-  assigned_to_id: z.string().uuid().nullable(),
+  assigned_to_id: Uuid.nullable(),
 })
 export type InboxConversation = z.infer<typeof InboxConversation>
 

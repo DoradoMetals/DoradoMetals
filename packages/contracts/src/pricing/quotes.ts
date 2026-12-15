@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Direction } from '../orders/enums.js'
 import { Bullion } from '../products/bullion.js'
 import { Checkout } from '../checkout/checkouts.js'
@@ -184,7 +185,7 @@ export const RefiningPricingLine = z.object({
 export type RefiningPricingLine = z.infer<typeof RefiningPricingLine>
 
 export const RefiningPricing = z.object({
-  refining_order_id: z.string().uuid(),
+  refining_order_id: Uuid,
   direction: z.string(),
   settlement_type: z.string(),
   spots_at: z.string(),
@@ -202,7 +203,7 @@ export type RefiningPricing = z.infer<typeof RefiningPricing>
 
 export const RefiningQuoteBody = z
   .object({
-    refining_order_id: z.string().uuid(),
+    refining_order_id: Uuid,
   })
   .strict()
 export type RefiningQuoteBody = z.infer<typeof RefiningQuoteBody>

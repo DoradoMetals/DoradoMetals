@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { InventoryLotView, Lot } from '../inventory/lots.js'
 import { LotEdge } from '../inventory/lot_sources.js'
 import { LotImage } from '../inventory/lot_images.js'
@@ -21,7 +22,7 @@ export const LotTimelineStep = z.object({
     'Combined',
   ]),
   at: z.string(),
-  actor_id: z.string().uuid().nullable(),
+  actor_id: Uuid.nullable(),
 })
 export type LotTimelineStep = z.infer<typeof LotTimelineStep>
 

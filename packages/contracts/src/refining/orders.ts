@@ -4,14 +4,15 @@
 //
 // Postgres table: refining.orders
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { RefiningDirection, SettlementType } from './enums.js'
 
 export const RefiningOrder = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'number': z.number().int(),
   'direction': RefiningDirection,
-  'refiner_id': z.string().uuid(),
-  'assigned_to_id': z.string().uuid().nullable(),
+  'refiner_id': Uuid,
+  'assigned_to_id': Uuid.nullable(),
   'sent_at': z.string().nullable(),
   'settled_at': z.string().nullable(),
   'disputed_at': z.string().nullable(),
@@ -21,9 +22,9 @@ export const RefiningOrder = z.object({
   'statement_reference': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'location_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'location_id': Uuid.nullable(),
   'cancelled_at': z.string().nullable(),
   'settlement_type': SettlementType,
   'dispute_note': z.string().nullable(),

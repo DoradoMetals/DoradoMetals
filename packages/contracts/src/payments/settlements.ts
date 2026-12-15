@@ -4,10 +4,11 @@
 //
 // Postgres table: payments.settlements
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const PaymentSettlement = z.object({
-  'id': z.string().uuid(),
-  'attempt_id': z.string().uuid(),
+  'id': Uuid,
+  'attempt_id': Uuid,
   'settled_amount': z.number(),
   'provider': z.string().nullable(),
   'provider_ref': z.string(),

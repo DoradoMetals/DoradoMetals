@@ -4,16 +4,17 @@
 //
 // Postgres table: orders.payout_methods
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const PayoutMethodSplit = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
-  'method_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
+  'method_id': Uuid,
   'amount': z.number(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type PayoutMethodSplit = z.infer<typeof PayoutMethodSplit>
 // generated:end

@@ -4,11 +4,12 @@
 //
 // Postgres table: fulfillments.methods
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { FulfillmentCategory } from './enums.js'
 import { Direction } from '../orders/enums.js'
 
 export const FulfillmentMethod = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'type': z.string(),
   'label': z.string(),
   'direction': Direction.nullable(),
@@ -21,8 +22,8 @@ export const FulfillmentMethod = z.object({
   'hidden': z.boolean(),
   'admin_label': z.string().nullable(),
   'is_default': z.boolean(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type FulfillmentMethod = z.infer<typeof FulfillmentMethod>
 // generated:end

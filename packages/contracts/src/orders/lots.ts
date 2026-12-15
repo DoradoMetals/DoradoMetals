@@ -4,15 +4,16 @@
 //
 // Postgres table: orders.lots
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const OrderLot = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
-  'lot_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
+  'lot_id': Uuid,
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type OrderLot = z.infer<typeof OrderLot>
 // generated:end

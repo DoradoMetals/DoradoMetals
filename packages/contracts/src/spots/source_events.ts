@@ -4,13 +4,14 @@
 //
 // Postgres table: spots.source_events
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SpotSourceEvent = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'source_id': z.string(),
   'kind': z.string(),
   'detail': z.string().nullable(),
-  'actor_id': z.string().uuid().nullable(),
+  'actor_id': Uuid.nullable(),
   'created_at': z.string(),
   'actor_name': z.string().nullable(),
 })

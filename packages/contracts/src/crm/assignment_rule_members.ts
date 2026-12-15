@@ -4,16 +4,17 @@
 //
 // Postgres table: crm.assignment_rule_members
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const AssignmentRuleMember = z.object({
-  'id': z.string().uuid(),
-  'rule_id': z.string().uuid(),
-  'employee_user_id': z.string().uuid(),
+  'id': Uuid,
+  'rule_id': Uuid,
+  'employee_user_id': Uuid,
   'weight': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type AssignmentRuleMember = z.infer<typeof AssignmentRuleMember>
 // generated:end

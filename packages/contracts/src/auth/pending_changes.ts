@@ -4,11 +4,12 @@
 //
 // Postgres table: auth.pending_changes
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Factor, OtpChannel } from './enums.js'
 
 export const AuthPendingChange = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
+  'id': Uuid,
+  'user_id': Uuid,
   'factor': Factor,
   'next_value': z.string(),
   'verified_via': OtpChannel,
@@ -17,8 +18,8 @@ export const AuthPendingChange = z.object({
   'confirmed_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type AuthPendingChange = z.infer<typeof AuthPendingChange>
 // generated:end

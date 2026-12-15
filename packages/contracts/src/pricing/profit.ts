@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Order } from '../orders/orders.js'
 import { Metal } from '../metals/metals.js'
 
@@ -32,7 +33,7 @@ export const ProfitBasis = z.enum(['realized', 'estimated'])
 export type ProfitBasis = z.infer<typeof ProfitBasis>
 
 export const ProfitLot = z.object({
-  lot_id: z.string().uuid(),
+  lot_id: Uuid,
   reference: z.string(),
   metal_id: Metal.shape.id,
   settled_at: z.string().nullable(),

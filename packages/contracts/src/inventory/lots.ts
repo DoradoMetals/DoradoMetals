@@ -4,11 +4,12 @@
 //
 // Postgres table: inventory.lots
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { LotSourceChoice } from './enums.js'
 
 export const Lot = z.object({
-  'id': z.string().uuid(),
-  'bullion_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'bullion_id': Uuid.nullable(),
   'metal_id': z.string(),
   'unit': z.string(),
   'quantity': z.number(),
@@ -17,11 +18,11 @@ export const Lot = z.object({
   'purity': z.number().nullable(),
   'content_snapshot': z.number().nullable(),
   'content': z.number().nullable(),
-  'image_id': z.string().uuid().nullable(),
+  'image_id': Uuid.nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'declared_unit': z.string().nullable(),
   'declared_quantity': z.number().nullable(),
   'declared_pre_melt': z.number().nullable(),
@@ -125,8 +126,8 @@ export const LotFilter = z.object({}).extend({
   positions: z.array(Position).nullable(),
   metal_id: z.string().nullable(),
   kind: LotKind.nullable(),
-  order_id: z.string().uuid().nullable(),
-  refiner_id: z.string().uuid().nullable(),
+  order_id: Uuid.nullable(),
+  refiner_id: Uuid.nullable(),
   q: z.string().nullable(),
   unassigned: z.boolean().nullable(),
 })

@@ -4,17 +4,18 @@
 //
 // Postgres table: metals.purity_labels
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const PurityLabel = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'metal_id': z.string(),
   'label': z.string(),
   'purity': z.number(),
   'sort_order': z.number().int(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'tolerance': z.number(),
 })
 export type PurityLabel = z.infer<typeof PurityLabel>

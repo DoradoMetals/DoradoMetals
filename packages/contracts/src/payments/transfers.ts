@@ -4,19 +4,20 @@
 //
 // Postgres table: payments.transfers
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Rail, TransferKind, TransferState } from './enums.js'
 
 export const Transfer = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'order_id': Uuid.nullable(),
   'kind': TransferKind,
   'rail': Rail,
   'state': TransferState,
   'amount': z.number(),
   'currency': z.string(),
-  'counterparty_user_id': z.string().uuid().nullable(),
-  'details_id': z.string().uuid().nullable(),
-  'bank_link_id': z.string().uuid().nullable(),
+  'counterparty_user_id': Uuid.nullable(),
+  'details_id': Uuid.nullable(),
+  'bank_link_id': Uuid.nullable(),
   'provider': z.string().nullable(),
   'provider_ref': z.string().nullable(),
   'reference': z.string().nullable(),
@@ -26,11 +27,11 @@ export const Transfer = z.object({
   'completed_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'refining_order_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'refining_order_id': Uuid.nullable(),
   'override_reason': z.string().nullable(),
-  'funding_source_id': z.string().uuid().nullable(),
+  'funding_source_id': Uuid.nullable(),
 })
 export type Transfer = z.infer<typeof Transfer>
 // generated:end

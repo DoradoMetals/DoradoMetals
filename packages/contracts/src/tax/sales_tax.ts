@@ -4,9 +4,10 @@
 //
 // Postgres table: tax.sales_tax
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SalesTax = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'state': z.string(),
   'reached_nexus': z.boolean(),
   'amount_owed': z.number(),

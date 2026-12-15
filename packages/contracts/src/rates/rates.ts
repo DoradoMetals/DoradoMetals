@@ -4,9 +4,10 @@
 //
 // Postgres table: rates.rates
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Rate = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'metal_id': z.string(),
   'unit': z.string(),
   'min_qty': z.number(),
@@ -17,8 +18,8 @@ export const Rate = z.object({
   'updated_at': z.string(),
   'created_by': z.string(),
   'updated_by': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type Rate = z.infer<typeof Rate>
 // generated:end

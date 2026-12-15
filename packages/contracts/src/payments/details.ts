@@ -4,11 +4,12 @@
 //
 // Postgres table: payments.details
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const PaymentDetails = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid(),
-  'method_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'user_id': Uuid,
+  'method_id': Uuid.nullable(),
   'account_holder': z.string().nullable(),
   'bank_name': z.string().nullable(),
   'account_type': z.string().nullable(),
@@ -21,8 +22,8 @@ export const PaymentDetails = z.object({
   'updated_at': z.string(),
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
   'provider': z.string().nullable(),
   'provider_ref': z.string().nullable(),
   'routing_number_encrypted': z.string().nullable(),

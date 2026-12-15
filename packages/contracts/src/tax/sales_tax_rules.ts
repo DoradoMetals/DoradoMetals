@@ -4,10 +4,11 @@
 //
 // Postgres table: tax.sales_tax_rules
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { SalesTaxMetalCategory, SalesTaxProductType } from './enums.js'
 
 export const SalesTaxRule = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'state_code': z.string(),
   'metal_category': SalesTaxMetalCategory,
   'product_type': SalesTaxProductType,

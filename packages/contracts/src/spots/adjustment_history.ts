@@ -4,15 +4,16 @@
 //
 // Postgres table: spots.adjustment_history
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const SpotAdjustmentChange = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'metal_id': z.string(),
   'source_id': z.string().nullable(),
   'field': z.string(),
   'old_value': z.string().nullable(),
   'new_value': z.string().nullable(),
-  'actor_id': z.string().uuid().nullable(),
+  'actor_id': Uuid.nullable(),
   'changed_at': z.string(),
   'actor_name': z.string().nullable(),
 })

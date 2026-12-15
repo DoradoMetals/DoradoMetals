@@ -4,12 +4,13 @@
 //
 // Postgres table: refiners.items
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const RefinerItem = z.object({
-  'id': z.string().uuid(),
-  'order_item_id': z.string().uuid(),
-  'refiner_id': z.string().uuid().nullable(),
-  'bullion_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'order_item_id': Uuid,
+  'refiner_id': Uuid.nullable(),
+  'bullion_id': Uuid.nullable(),
   'metal_id': z.string(),
   'pre_melt': z.number().nullable(),
   'post_melt': z.number().nullable(),
@@ -18,7 +19,7 @@ export const RefinerItem = z.object({
   'premium': z.number().nullable(),
   'quantity': z.number(),
   'unit': z.string().nullable(),
-  'refiner_order_id': z.string().uuid().nullable(),
+  'refiner_order_id': Uuid.nullable(),
 })
 export type RefinerItem = z.infer<typeof RefinerItem>
 // generated:end

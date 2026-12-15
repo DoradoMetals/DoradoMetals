@@ -4,13 +4,14 @@
 //
 // Postgres table: shipping.packages
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Package = z.object({
-  'id': z.string().uuid(),
-  'carrier_id': z.string().uuid().nullable(),
-  'image_id': z.string().uuid().nullable(),
-  'created_by': z.string().uuid().nullable(),
-  'updated_by': z.string().uuid().nullable(),
+  'id': Uuid,
+  'carrier_id': Uuid.nullable(),
+  'image_id': Uuid.nullable(),
+  'created_by': Uuid.nullable(),
+  'updated_by': Uuid.nullable(),
   'length': z.number().nullable(),
   'width': z.number().nullable(),
   'height': z.number().nullable(),

@@ -4,17 +4,18 @@
 //
 // Postgres table: crm.assignment_rules
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { AssignmentStrategy, AssignmentSubjectKind } from './enums.js'
 
 export const AssignmentRule = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'subject_kind': AssignmentSubjectKind,
   'strategy': AssignmentStrategy,
   'enabled': z.boolean(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type AssignmentRule = z.infer<typeof AssignmentRule>
 // generated:end

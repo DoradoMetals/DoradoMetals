@@ -4,6 +4,7 @@
 //
 // Postgres table: spots.active_sources
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const ActiveSpotSource = z.object({
   'metal_id': z.string(),
@@ -12,8 +13,8 @@ export const ActiveSpotSource = z.object({
   'updated_at': z.string(),
   'created_by': z.string(),
   'updated_by': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type ActiveSpotSource = z.infer<typeof ActiveSpotSource>
 // generated:end

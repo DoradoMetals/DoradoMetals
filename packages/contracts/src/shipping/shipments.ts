@@ -4,14 +4,15 @@
 //
 // Postgres table: shipping.shipments
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { ShipmentDirection } from './enums.js'
 
 export const Shipment = z.object({
-  'id': z.string().uuid(),
-  'carrier_service_id': z.string().uuid().nullable(),
-  'package_id': z.string().uuid().nullable(),
-  'recipient_address_id': z.string().uuid().nullable(),
-  'shipper_address_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'carrier_service_id': Uuid.nullable(),
+  'package_id': Uuid.nullable(),
+  'recipient_address_id': Uuid.nullable(),
+  'shipper_address_id': Uuid.nullable(),
   'tracking_number': z.string().nullable(),
   'delivered_at': z.string().nullable(),
   'shipped_at': z.string().nullable(),
@@ -28,7 +29,7 @@ export const Shipment = z.object({
   'created_at': z.string().nullable(),
   'pickup_date': z.string().nullable(),
   'pickup_time': z.string().nullable(),
-  'user_id': z.string().uuid().nullable(),
+  'user_id': Uuid.nullable(),
   'additional_coverage': z.number().nullable(),
   'bill_return_to_customer': z.boolean(),
 })

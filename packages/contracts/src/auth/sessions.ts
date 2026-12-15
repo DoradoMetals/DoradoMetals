@@ -4,18 +4,19 @@
 //
 // Postgres table: auth.sessions
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Factor } from './enums.js'
 
 export const Session = z.object({
-  'id': z.string().uuid(),
-  'userId': z.string().uuid(),
+  'id': Uuid,
+  'userId': Uuid,
   'token': z.string(),
   'expiresAt': z.string(),
   'createdAt': z.string(),
   'updatedAt': z.string(),
   'ipAddress': z.string().nullable(),
   'userAgent': z.string().nullable(),
-  'impersonatedBy': z.string().uuid().nullable(),
+  'impersonatedBy': Uuid.nullable(),
   'factor_changed': Factor.nullable(),
   'stepped_up_at': z.string().nullable(),
 })

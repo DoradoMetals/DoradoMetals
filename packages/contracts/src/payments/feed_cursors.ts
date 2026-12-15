@@ -4,9 +4,10 @@
 //
 // Postgres table: payments.feed_cursors
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const FeedCursor = z.object({
-  'id': z.string().uuid(),
+  'id': Uuid,
   'source': z.string(),
   'cursor': z.string().nullable(),
   'synced_at': z.string().nullable(),

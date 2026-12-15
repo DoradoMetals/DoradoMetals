@@ -4,10 +4,11 @@
 //
 // Postgres table: shipping.pickups
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const ShipmentPickup = z.object({
-  'id': z.string().uuid(),
-  'shipment_id': z.string().uuid(),
+  'id': Uuid,
+  'shipment_id': Uuid,
   'requested_at': z.string().nullable(),
   'status': z.string(),
   'confirmation_number': z.string().nullable(),

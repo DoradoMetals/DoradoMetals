@@ -4,20 +4,21 @@
 //
 // Postgres table: fulfillments.fulfillments
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { FulfillmentStatus } from './enums.js'
 
 export const Fulfillment = z.object({
-  'id': z.string().uuid(),
-  'method_id': z.string().uuid(),
-  'order_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'method_id': Uuid,
+  'order_id': Uuid.nullable(),
   'status': FulfillmentStatus,
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
-  'refining_order_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
+  'refining_order_id': Uuid.nullable(),
 })
 export type Fulfillment = z.infer<typeof Fulfillment>
 // generated:end

@@ -4,11 +4,12 @@
 //
 // Postgres table: reviews.reviews
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 
 export const Review = z.object({
-  'id': z.string().uuid(),
-  'user_id': z.string().uuid().nullable(),
-  'order_id': z.string().uuid().nullable(),
+  'id': Uuid,
+  'user_id': Uuid.nullable(),
+  'order_id': Uuid.nullable(),
   'name': z.string().nullable(),
   'review_text': z.string().nullable(),
   'rating': z.number().nullable(),
@@ -17,8 +18,8 @@ export const Review = z.object({
   'updated_at': z.string(),
   'created_by': z.string().nullable(),
   'updated_by': z.string().nullable(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type Review = z.infer<typeof Review>
 // generated:end

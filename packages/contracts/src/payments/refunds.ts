@@ -4,15 +4,16 @@
 //
 // Postgres table: payments.refunds
 import { z } from 'zod/v4'
+import { Uuid } from '../uuid.js'
 import { Rail } from './enums.js'
 
 export const Refund = z.object({
-  'id': z.string().uuid(),
-  'order_id': z.string().uuid(),
+  'id': Uuid,
+  'order_id': Uuid,
   'rail': Rail,
   'provider': z.string(),
   'payment_ref': z.string().nullable(),
-  'details_id': z.string().uuid().nullable(),
+  'details_id': Uuid.nullable(),
   'amount': z.number(),
   'reason': z.string(),
   'state': z.string(),
@@ -21,8 +22,8 @@ export const Refund = z.object({
   'refunded_at': z.string().nullable(),
   'created_at': z.string(),
   'updated_at': z.string(),
-  'created_by_id': z.string().uuid().nullable(),
-  'updated_by_id': z.string().uuid().nullable(),
+  'created_by_id': Uuid.nullable(),
+  'updated_by_id': Uuid.nullable(),
 })
 export type Refund = z.infer<typeof Refund>
 // generated:end
