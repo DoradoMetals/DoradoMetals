@@ -1,7 +1,7 @@
 -- Shipment sent (Figma 154:808). The handover leg only - a return label is not
 -- something the customer is told their metals are moving under.
 WITH ord AS (
-  SELECT o.id, o.number, o.direction, o.user_id
+  SELECT o.id, /*__order_reference__*/ AS reference, o.direction, o.user_id
     FROM orders.orders o
    WHERE o.id = $1
 ),
@@ -29,7 +29,7 @@ SELECT jsonb_build_object(
          'user_id', u.id,
          'email', u.email,
          'name', u.name,
-         'order_number', ord.number,
+         'order_reference', ord.reference,
          'direction', ord.direction::text,
          'tracking_number', leg.tracking_number,
          'rows', jsonb_build_array(

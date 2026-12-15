@@ -2,11 +2,11 @@ import { createElement as h } from 'react'
 import { timedRows } from '#shared/text/time.ts'
 import { renderMailer, Text, Card, Button } from '@dorado/components/email'
 import { ordersUrl, mediaUrl } from '#documents/emails/links.ts'
-import { orderLabel, documentLede } from '#documents/emails/rules.ts'
+import { documentLede } from '#documents/emails/rules.ts'
 import type { DocumentSentMail } from '@dorado/contracts'
 
 export function subject(mail: DocumentSentMail): string {
-  return `Your ${mail.document_label.toLowerCase()} - ${orderLabel(mail.direction, mail.order_number)}`
+  return `Your ${mail.document_label.toLowerCase()} - ${mail.order_reference}`
 }
 
 export function render(mail: DocumentSentMail): string {

@@ -1,6 +1,6 @@
 -- Pickup complete (Figma 211:704). What the driver left with, and when.
 WITH ord AS (
-  SELECT o.id, o.number, o.direction, o.user_id
+  SELECT o.id, /*__order_reference__*/ AS reference, o.direction, o.user_id
     FROM orders.orders o
    WHERE o.id = $1
 ),
@@ -20,7 +20,7 @@ SELECT jsonb_build_object(
          'user_id', u.id,
          'email', u.email,
          'name', u.name,
-         'order_number', ord.number,
+         'order_reference', ord.reference,
          'direction', ord.direction::text,
          'starts_at', to_char(booking.start_time AT TIME ZONE 'UTC',
                               'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),

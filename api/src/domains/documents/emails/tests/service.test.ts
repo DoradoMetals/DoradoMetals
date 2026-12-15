@@ -7,10 +7,6 @@ import * as orderRead from '#orders/read.ts'
 import * as inputs from '#documents/pdfs/order-inputs.ts'
 import * as pricing from '#pricing/index.ts'
 import type { Transport } from '#providers/resend/index.ts'
-import {
-  formatPurchaseOrderNumber,
-  formatSalesOrderNumber,
-} from '#shared/utils/formatOrderNumbers.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
 import type { PoolClient } from 'pg'
 import type { OrderView } from '@dorado/contracts'
@@ -105,7 +101,7 @@ test('the order confirmation goes to the customer with its packing list attached
   assert.equal(pdf.contentType, 'application/pdf')
   assert.equal(
     pdf.filename,
-    `${formatPurchaseOrderNumber(order.order.number)}_packing_list.pdf`,
+    `${order.reference}_packing_list.pdf`,
     'the attachment is named for a different order'
   )
   startsPdf(pdf.content, 'the packing list attachment')
@@ -135,7 +131,7 @@ test("a sale order's confirmation renders the sale's own wording, named for the 
   const [pdf] = msg.attachments
   assert.equal(
     pdf.filename,
-    `${formatSalesOrderNumber(order.order.number)}_invoice.pdf`,
+    `${order.reference}_invoice.pdf`,
     'the attachment is named for a different order'
   )
   startsPdf(pdf.content, 'the packing list attachment')
@@ -149,7 +145,7 @@ test('the pricing notice carries the invoice, named for the same order', async (
 
   const [msg] = t.sent
   assert.equal(msg.to, email)
-  assert.match(String(msg.subject), new RegExp(formatPurchaseOrderNumber(order.order.number)))
+  assert.ok(String(msg.subject).includes(order.reference), 'the subject names another reference')
   assert.ok(msg.attachments, 'the message carries no attachments at all')
   assert.equal(msg.attachments[0].filename, 'invoice.pdf')
   startsPdf(msg.attachments[0].content, 'the invoice attachment')
@@ -169,12 +165,9 @@ test("the refiner's copy goes to the address it was given, not the customer's", 
   const [msg] = t.sent
   assert.equal(msg.to, 'refiner@example.com', "the refiner's copy went somewhere else")
   assert.notEqual(msg.to, order.user?.email)
-  assert.match(String(msg.subject), new RegExp(formatSalesOrderNumber(order.order.number)))
+  assert.ok(String(msg.subject).includes(order.reference), 'the subject names another reference')
   assert.ok(msg.attachments, 'the message carries no attachments at all')
-  assert.equal(
-    msg.attachments[0].filename,
-    `${formatSalesOrderNumber(order.order.number)}_invoice.pdf`
-  )
+  assert.equal(msg.attachments[0].filename, `${order.reference}_invoice.pdf`)
 })
 
 test('a transport failure propagates rather than being swallowed', async () => {

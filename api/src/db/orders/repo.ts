@@ -35,7 +35,7 @@ import {
 } from '@dorado/contracts'
 
 const sql = sqlFrom(import.meta.dirname)
-const ORDER_REFERENCE = sql('order_reference').trim()
+export const ORDER_REFERENCE = sql('order_reference').trim()
 export const ORDER_STATE = expression(sql('order_state')).replaceAll(
   '/*__fulfillment_arrived__*/',
   ARRIVED

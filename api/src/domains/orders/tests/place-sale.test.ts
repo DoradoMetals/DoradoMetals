@@ -21,7 +21,6 @@ import * as sweeps from '#transactions/sweeps.ts'
 import * as pricing from '#pricing/index.ts'
 import * as emailService from '#documents/emails/service.ts'
 import { closeBrowser } from '#documents/pdfs/render/puppeteer.ts'
-import { formatSalesOrderNumber } from '#shared/utils/formatOrderNumbers.ts'
 import type { Transport } from '#providers/resend/index.ts'
 
 type Message = Parameters<Transport['sendMail']>[0]
@@ -504,7 +503,9 @@ test('a sale paid entirely by credit sends its confirmation at placement', async
     assert.ok(msg.attachments, 'the confirmation carries no attachments at all')
     assert.equal(msg.attachments.length, 1)
     const [pdf] = msg.attachments
-    assert.equal(pdf.filename, `${formatSalesOrderNumber(placed.order.number)}_invoice.pdf`)
+    assert.equal(placed.reference, `SO-${placed.order.number}`)
+    assert.equal(pdf.filename, `${placed.reference}_invoice.pdf`)
+    assert.ok(String(msg.subject).includes(placed.reference), 'the subject names another reference')
   })
 })
 
@@ -548,7 +549,9 @@ test('a sale paid by card waits for the webhook before it confirms', async () =>
     assert.ok(msg.attachments, 'the confirmation carries no attachments at all')
     assert.equal(msg.attachments.length, 1)
     const [pdf] = msg.attachments
-    assert.equal(pdf.filename, `${formatSalesOrderNumber(placed.order.number)}_invoice.pdf`)
+    assert.equal(placed.reference, `SO-${placed.order.number}`)
+    assert.equal(pdf.filename, `${placed.reference}_invoice.pdf`)
+    assert.ok(String(msg.subject).includes(placed.reference), 'the subject names another reference')
   })
 })
 

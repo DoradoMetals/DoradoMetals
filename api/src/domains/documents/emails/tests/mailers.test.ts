@@ -16,14 +16,24 @@ import * as documentSent from '#documents/emails/templates/document-sent.ts'
 import * as promo from '#documents/emails/templates/promo.ts'
 import { detailsChangedRows } from '#documents/emails/rules.ts'
 import { maskEmail, maskPhone } from '#shared/text/mask.ts'
-import type { MailerRow } from '@dorado/contracts'
+import { OrderReceivedMail, type MailerRow } from '@dorado/contracts'
 
 process.env.FRONTEND_URL ??= 'https://example.test'
 
 const Y = new Date().getUTCFullYear()
 
 const to = { order_id: null, user_id: null, email: 'j.johnson@gmail.com', name: 'Jacob' }
-const onOrder = { ...to, order_id: '00000000-0000-4000-8000-000000000001', order_number: 4821 }
+const REFERENCE_KEY = Object.keys(OrderReceivedMail.shape).find((key) => key.endsWith('reference'))
+
+const referenceField = (reference: string) => (REFERENCE_KEY ? { [REFERENCE_KEY]: reference } : {})
+
+// any: the mail row's reference field takes the name its contract gives it
+const onOrder: any = {
+  ...to,
+  order_id: '00000000-0000-4000-8000-000000000001',
+  order_number: 4821,
+  ...referenceField('PO-4821'),
+}
 
 const rows: MailerRow[] = [
   { label: 'Gold, 14K', value: '182.4 g' },
@@ -128,9 +138,18 @@ test('order received is direction-aware and says the same heading either way', (
     'the order number came back as a pre-title'
   )
   const sellSubject = orderReceived.subject({ ...onOrder, direction: 'purchase', rows })
-  const buySubject = orderReceived.subject({ ...onOrder, direction: 'sale', rows })
-  assert.ok(sellSubject.includes('PO - 004821'), 'the purchase number is not formatted')
-  assert.ok(buySubject.includes('SO - 004821'), 'the sale number is not formatted')
+  const buySubject = orderReceived.subject({
+    ...onOrder,
+    ...referenceField('SO-4821'),
+    direction: 'sale',
+    rows,
+  })
+  assert.ok(sellSubject.includes('PO-4821'), 'the purchase reference is not in the subject')
+  assert.ok(buySubject.includes('SO-4821'), 'the sale reference is not in the subject')
+  for (const subject of [sellSubject, buySubject]) {
+    assert.ok(!/(?:PO|SO)\s+-/.test(subject), `the subject ${subject} has the spaced form`)
+    assert.ok(!subject.includes('004821'), `the subject ${subject} has the padded number`)
+  }
 })
 
 test('payout sent names the rail and the last four, and never more of the account', () => {
@@ -372,3 +391,36 @@ test('order received renders a stable snapshot', () => {
   const html = orderReceived.render({ ...onOrder, direction: 'purchase', rows })
   expect(html).toMatchSnapshot()
 })
+
+const DISTINCT = { number: 4821, purchase: 'PO-9017', sale: 'SO-9017' }
+
+const SUBJECTS: [string, (mail: never) => string, boolean][] = [
+  ['order received', orderReceived.subject, true],
+  ['document sent', documentSent.subject, true],
+  ['shipment sent', shipmentSent.subject, true],
+  ['shipment received', shipmentReceived.subject, true],
+  ['pickup booked', pickupBooked.subject, true],
+  ['pickup complete', pickupComplete.subject, true],
+  ['appointment booked', appointmentBooked.subject, true],
+  ['appointment tomorrow', appointmentTomorrow.subject, true],
+  ['payout sent', payoutSent.subject, false],
+]
+
+for (const [name, subject, byDirection] of SUBJECTS) {
+  for (const direction of byDirection ? (['purchase', 'sale'] as const) : (['purchase'] as const)) {
+    test(`the ${name} subject prints the reference its row carries for a ${direction} order`, () => {
+      const reference = DISTINCT[direction]
+      const text = subject({
+        ...onOrder,
+        ...referenceField(reference),
+        order_number: DISTINCT.number,
+        direction,
+        document_label: 'Invoice',
+        rows: [],
+      } as never)
+      assert.ok(text.includes(reference), `${text} does not print ${reference}`)
+      assert.ok(!/(?:PO|SO)\s+-/.test(text), `${text} has the spaced form`)
+      assert.ok(!text.includes(String(DISTINCT.number)), `${text} rebuilds the number`)
+    })
+  }
+}

@@ -1,12 +1,8 @@
 import { Invalid } from '#shared/errors.ts'
 import type { Delivery, ResendEventOutcome } from '#providers/resend/index.ts'
 import type { EmailOutcome } from '#documents/emails/record.ts'
-import type { Direction, EmailKind, MailerRow } from '@dorado/contracts'
+import type { EmailKind, MailerRow } from '@dorado/contracts'
 import { maskEmail, maskPhone } from '#shared/text/mask.ts'
-import {
-  formatPurchaseOrderNumber,
-  formatSalesOrderNumber,
-} from '#shared/utils/formatOrderNumbers.ts'
 
 const messageIdOf = (result: unknown): string | null => {
   const id = (result as { messageId?: unknown } | null | undefined)?.messageId
@@ -26,10 +22,6 @@ export function assertDelivered(
 
 export function assertAddressee<T>(mail: T | null | undefined, lead_id: string): asserts mail is T {
   if (!mail) throw new Invalid(`lead ${lead_id} has no email to send to`)
-}
-
-export function orderLabel(direction: Direction, number: number): string {
-  return direction === 'sale' ? formatSalesOrderNumber(number) : formatPurchaseOrderNumber(number)
 }
 
 export function payoutRoute(method: string | null, last_four: string | null): string {

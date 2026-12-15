@@ -7,7 +7,7 @@ SELECT jsonb_build_object(
          'user_id', u.id,
          'email', u.email,
          'name', u.name,
-         'order_number', o.number,
+         'order_reference', /*__order_reference__*/,
          'direction', o.direction::text,
          'document_label', $2::text,
          'rows', jsonb_build_array(
