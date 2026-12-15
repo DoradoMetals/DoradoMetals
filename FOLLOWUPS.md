@@ -287,6 +287,28 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 67 (`document-sharing`, 2026-12-15)
+
+- **`document-sharing` is merged** with migration 315 (dev only).
+  Production gets it on production day, inside `migrate`.
+- **The admin order screen reads an import row as its kind's row.**
+  `OrderDocuments.tsx` keys a row by `kind`. An import row needs its
+  `pdf_id` as the key, the import read for its download and the import
+  send for its mail: lane `order-imports-wiring`. The share switch
+  waits for its Figma drawing (ruling 154).
+- **`pdfs.listedImports` returns its SQL row unparsed.** A repo parses
+  a view through its contract; `ImportedDocument` is the contract.
+- **`rules.documentsFor` joins generated rows to kind rows by kind in
+  TypeScript.** The join belongs in the statement.
+- **A staff flag with no effect** stands in `kindRow` and `serve.ts`,
+  and `assignedOrder` is read again on the import read after the route
+  guard read it. Delete, do not neuter.
+- **`media.pdfs.shared_by_id` has no index.** `audit:indexes` does not
+  ask for one on dev's row counts; decide at production size.
+- **The scanner of `transaction-side-effects.test.ts`** does not read
+  the line that closes an expression-form transaction. Prettier puts
+  that `)` on a line of its own, so no such line exists.
+
 ### Left by gate 66 (`address-lock`, 2026-12-14)
 
 - **`address-lock` is merged.** The book's `locked` flag reads the

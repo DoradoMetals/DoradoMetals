@@ -205,7 +205,7 @@ skipped.
 | `rules.actionsFor`'s `cancelled` flag | `cancelled_at` |
 | `rules.assertReopenable` | `cancelled_at` |
 | `find_sales_awaiting_settled_intent.sql` (`status = 'Pending'`) | the sale's own money facts: a succeeded intent and an unresolved `payments.ledger` `Reserve` row |
-| `places/addresses/sql/is_active.sql`, `active_among.sql`, `user-addresses/sql/view.sql` (`status IS DISTINCT FROM 'Completed'`) | the derived state `<> 'Completed'` — these three were NOT in `statuses.md`'s inventory and are the address book's lock |
+| `places/user-addresses/sql/view.sql` (the `locked` expression; `is_active.sql` and `active_among.sql` are deleted, item 184 of `staging-fixes-2026-12-13.md`) | the derived state: neither Completed nor Cancelled — NOT in `statuses.md`'s inventory; it is the address book's lock |
 | `sweeps.sweepSettledIntents` (`Pending` → `Preparing`) | nothing to advance; its whole job is `credit.settleReservation`, whose single-statement `resolveReservation` is its own idempotency guard |
 | `sweeps.cancelPendingSale`, `transactions/webhook.ts` | `cancelled_at` / the reservation |
 | `orders.service.cancel` | now stamps `cancelled_at`. It previously wrote NO status at all, which `statuses.md` §Q1 records as a defect. |
