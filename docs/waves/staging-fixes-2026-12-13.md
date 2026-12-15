@@ -1528,6 +1528,15 @@ he can veto; none is a ruling until he reads it.
      whose phone is not a full US number is not converted until the
      admin gives a correct phone (422). API and contracts; no
      migration.
+180. **`order-reference`.** One form for the order reference (spec
+     `docs/waves/order-reference.md`). Each mail row statement
+     returns `order_reference` through the `order_reference.sql`
+     fragment; every email subject and attachment file name prints
+     it, and `shared/utils/formatOrderNumbers.ts` is deleted.
+     Decision I made, Jacob can veto: the form is the one the
+     database builds (`PO-1042`), which the order view, the lists,
+     the PDFs and the wire match use. API and contracts; no
+     migration.
 
 ## Parked
 

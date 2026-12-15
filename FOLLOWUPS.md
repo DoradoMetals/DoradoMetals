@@ -287,6 +287,21 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 62 (`order-reference`, 2026-12-14)
+
+- **`order-reference` is merged.** A new mail that names an order
+  takes `order_reference` from its row statement, through the
+  `order_reference.sql` fragment.
+- **The Figma texts print `PO - 001042`.** A Figma pass makes them
+  `PO-1042` when Jacob accepts the form.
+- **`transactions/rails/rules.ts` `referenceFor`** builds the same
+  form in TypeScript for a transfer reference; it can take the
+  reference of the order row.
+- **Twelve statements outside the mails spell the reference
+  expression themselves**, and `db/spots` loads the fragment a second
+  way. One lane `reference-fragment` makes every statement take the
+  fragment, with a source test.
+
 ### Left by gate 61 (`identity-canon`, 2026-12-14)
 
 - **`identity-canon` is merged.** A new id field in a hand-written
