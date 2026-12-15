@@ -19,7 +19,6 @@ import type { PoolClient } from 'pg'
 import { RefiningLotPatch, RefiningOrderPatch } from '@dorado/contracts'
 import type {
   Lot,
-  OrderDocument,
   PoolBalance,
   PoolEntry,
   PoolEntryKind,
@@ -32,6 +31,7 @@ import type {
   RefiningLotPatchBody,
   RefiningOrder,
   RefiningOrderCreate,
+  RefiningOrderDocument,
   RefiningOrderFilter,
   RefiningOrderList,
   RefiningOrderPatchBody,
@@ -190,7 +190,7 @@ export async function spotsFor(id: string): Promise<RefiningSpot[]> {
   return await refiningOrders.spots(id)
 }
 
-export async function documentsFor(id: string): Promise<OrderDocument[]> {
+export async function documentsFor(id: string): Promise<RefiningOrderDocument[]> {
   const order = await refiningOrders.getOne(id)
   rules.assertRefiningOrder(order, id)
   const stored = await pdfs.storedKinds(null, id)

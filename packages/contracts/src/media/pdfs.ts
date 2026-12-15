@@ -18,6 +18,12 @@ export const Pdf = z.object({
   'refining_order_id': Uuid.nullable(),
   'created_by_id': Uuid.nullable(),
   'updated_by_id': Uuid.nullable(),
+  'imported': z.boolean(),
+  'shared_at': z.string().nullable(),
+  'shared_by_id': Uuid.nullable(),
 })
 export type Pdf = z.infer<typeof Pdf>
 // generated:end
+
+export const ImportShareBody = z.object({}).extend({ shared: z.boolean() }).strict()
+export type ImportShareBody = z.infer<typeof ImportShareBody>

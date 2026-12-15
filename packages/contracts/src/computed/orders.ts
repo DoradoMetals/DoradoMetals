@@ -97,8 +97,26 @@ export const OrderDocument = z
     size_bytes: Pdf.shape.size_bytes,
     created_at: Pdf.shape.created_at.nullable(),
     created_by_id: Pdf.shape.created_by_id,
+    imported: Pdf.shape.imported,
+    shared_at: Pdf.shape.shared_at,
+    shared_by_id: Pdf.shape.shared_by_id,
   })
+  .strict()
 export type OrderDocument = z.infer<typeof OrderDocument>
+
+export const CustomerOrderDocument = OrderDocument.omit({
+  created_by_id: true,
+  shared_at: true,
+  shared_by_id: true,
+})
+export type CustomerOrderDocument = z.infer<typeof CustomerOrderDocument>
+
+export const RefiningOrderDocument = OrderDocument.omit({
+  imported: true,
+  shared_at: true,
+  shared_by_id: true,
+})
+export type RefiningOrderDocument = z.infer<typeof RefiningOrderDocument>
 
 export const StoredDocument = Pdf.pick({
   id: true,
@@ -108,6 +126,17 @@ export const StoredDocument = Pdf.pick({
   created_by_id: true,
 })
 export type StoredDocument = z.infer<typeof StoredDocument>
+
+export const ImportedDocument = Pdf.pick({
+  kind: true,
+  size_bytes: true,
+  created_at: true,
+  created_by_id: true,
+  imported: true,
+  shared_at: true,
+  shared_by_id: true,
+}).extend({ pdf_id: Pdf.shape.id, available: OrderDocument.shape.available })
+export type ImportedDocument = z.infer<typeof ImportedDocument>
 
 export const OrderViewUser = UserSummary.extend({ orders_to_date: z.number().int() })
 export type OrderViewUser = z.infer<typeof OrderViewUser>
