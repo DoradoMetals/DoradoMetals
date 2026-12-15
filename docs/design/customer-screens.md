@@ -1,5 +1,7 @@
 # Customer-facing screens
 
+> Read 2026-12-14: the five `Customer · *` pages are not in the Orders file (`figma-cleanup-2026-09-12.md`), and no design file holds them. The node ids below point to nothing. The states and endpoints listed here stand as the record of what was drawn.
+
 The customer portal, drawn 2026-09-12. `orders-notes-2026-09-05.md` §4 removed the
 customer-facing frames from the Orders admin screens and said the portal would be designed
 separately; this is that pass.

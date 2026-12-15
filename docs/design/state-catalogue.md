@@ -110,13 +110,13 @@ Kind: status and banner. Held in: nothing yet. Ruling 187: a customer requests i
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| checkout, no request | Checkbox "Request insurance" (off) · help "We review each request before we create your label." | default | — | not drawn |
-| checkout, requested | Checkbox on · Info alert "Your label arrives by email after we approve the request. Most requests are answered the same business day." | info | Info | not drawn |
-| placed, `awaiting approval` (customer) | Badge "Insurance requested" · line "We are reviewing your insurance request. Your label arrives by email when it is approved." · no label action | warning | Clock | not drawn |
-| `awaiting approval` (staff shipment card) | Badge "Awaiting approval" · line "{customer} asked for insurance. Order value {amount}; this service covers up to {ceiling}." · Approve and create label · Create label without insurance | warning | ShieldQuestion (Icons file; check the name) | not drawn |
-| `approved` | Badge "Label Created" · line "Insured for {amount} · approved by {employee}, {date}" | success | ShieldCheck | not drawn |
-| `created without insurance` | Badge "Label Created" · line "Not insured · decided by {employee}, {date}" · customer line "Your label is ready. Insurance was not added to this shipment." | neutral | Shield | not drawn |
-| orders list, staff | Row badge "Awaiting approval" beside the order state; filter chip "Needs approval" | warning | — | not drawn |
+| checkout, no request | Checkbox "Request insurance" (off) · help "We review each request before we create your label." | default | — | not drawn: the Orders file holds no customer screen |
+| checkout, requested | Checkbox on · Info alert "Your label arrives by email after we approve the request. Most requests are answered the same business day." | info | Info | not drawn: the Orders file holds no customer screen |
+| placed, `awaiting approval` (customer) | Badge "Insurance requested" · line "We are reviewing your insurance request. Your label arrives by email when it is approved." · no label action | warning | Clock | not drawn: the Orders file holds no customer screen |
+| `awaiting approval` (staff shipment card) | Badge "Awaiting approval" · line "{customer} asked for insurance. Order value {amount}; this service covers up to {ceiling}." · Approve and create label · Create label without insurance | warning | ShieldQuestion (Icons file; check the name) | `1514:5558`, `1514:5657` in `Shipment · proposed` `1514:5746`; screens `1519:54281`, `1519:54935` |
+| `approved` | Badge "Label Created" · line "Insured for {amount} · approved by {employee}, {date}" | success | ShieldCheck | `1514:5597`, `1514:5692` |
+| `created without insurance` | Badge "Label Created" · line "Not insured · decided by {employee}, {date}" · customer line "Your label is ready. Insurance was not added to this shipment." | neutral | Shield | `1514:5627`, `1514:5719` (customer line not drawn) |
+| orders list, staff | Row badge "Awaiting approval" beside the order state; filter chip "Needs approval" | warning | — | not drawn: the order card and `Chips` need a component change |
 
 Rules proposed with it (Jacob can veto on the page): with no request the label is created at placement as it is now; the customer types no amount (the declared value is the order value the server computes, up to the service's ceiling); additional coverage and bill-return-to-customer are staff fields on the approval card and never on a customer screen; a decision is changed by cancelling the label and deciding again (ruling 189); an order waiting for approval stays `Awaiting Receipt`.
 
@@ -125,11 +125,11 @@ Kind: status and banner. Held in: `shipping.shipments.shipping_status = 'Cancell
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| `Cancelled`, no scan (staff) | Badge "Cancelled" · line "Label cancelled {date} by {employee} · {tracking number}" · Create new label | danger badge, muted line | Ban | not drawn |
-| `Cancelled`, scanned after the cancel (staff) | Danger alert "This label was cancelled on {date}, and FedEx scanned the parcel on {date}. It is moving." · the tracking timeline stays in view · Track | danger | TriangleAlert | not drawn |
-| replaced label (staff) | Under the live label: "Earlier labels" list, one row per cancelled number: "{tracking number} · cancelled {date}" · Track | muted | History | not drawn |
-| `Cancelled` (customer, purchase) | Warning alert "This label was cancelled. Do not use it." · when a new label exists: "Use the new label below." | warning | TriangleAlert | not drawn |
-| orders list, staff | Row badge "Cancelled label moving" when a cancelled number has a scan | danger | — | not drawn |
+| `Cancelled`, no scan (staff) | Badge "Cancelled" · line "Label cancelled {date} by {employee} · {tracking number}" · Create new label | danger badge, muted line | Ban | `1517:5640`, `1517:5805` |
+| `Cancelled`, scanned after the cancel (staff) | Danger alert "This label was cancelled on {date}, and FedEx scanned the parcel on {date}. It is moving." · the tracking timeline stays in view · Track | danger | TriangleAlert | `1517:5668`, `1517:5829`; screens `1520:5479`, `1520:6282` |
+| replaced label (staff) | Under the live label: "Earlier labels" list, one row per cancelled number: "{tracking number} · cancelled {date}" · Track | muted | History | `1517:5776`, `1517:5944` |
+| `Cancelled` (customer, purchase) | Warning alert "This label was cancelled. Do not use it." · when a new label exists: "Use the new label below." | warning | TriangleAlert | not drawn: the Orders file holds no customer screen |
+| orders list, staff | Row badge "Cancelled label moving" when a cancelled number has a scan | danger | — | not drawn: the order card needs a component change |
 
 Rules proposed with it (Jacob can veto on the page): a cancelled number is tracked for as long as an open order holds it; a scan on a cancelled number sends no customer mail; the customer never sees a cancelled number as a link.
 
@@ -446,10 +446,10 @@ Kind: status (row state) and switch. Held in: nothing yet. Ruling 185: an import
 
 | state | wording shown | tone or intent | icon | Figma node |
 |---|---|---|---|---|
-| imported, `internal` (staff) | "{name}" · meta "Imported · PDF · {size} · {date}" · Badge "Internal" · Switch "Share with customer" off | neutral badge | FileText; Lock on the badge | not drawn |
-| imported, `shared` (staff) | same row · Badge "Shared" · Switch on · meta adds "shared by {employee}, {date}" | info badge | FileText; Eye on the badge | not drawn |
-| imported, `shared` (customer) | "{name}" · meta "PDF · {size} · {date}" · Download | default | FileText | not drawn |
-| imported, `internal` (customer) | the row is not shown | — | — | not drawn |
+| imported, `internal` (staff) | "{name}" · meta "Imported · PDF · {size} · {date}" · Badge "Internal" · Switch "Share with customer" off | neutral badge | FileText; Lock on the badge | `1521:3` in `Paperwork Row · proposed` `1521:58`; list `1522:397`; screen `1522:56249`; send confirm `1523:7498` |
+| imported, `shared` (staff) | same row · Badge "Shared" · Switch on · meta adds "shared by {employee}, {date}" | info badge | FileText; Eye on the badge | `1521:31`; list `1522:397`; screen `1522:56249` |
+| imported, `shared` (customer) | "{name}" · meta "PDF · {size} · {date}" · Download | default | FileText | a Library `Paperwork Row` as it is |
+| imported, `internal` (customer) | the row is not shown | — | — | nothing to draw |
 | refiner order document (staff) | no switch: a refiner order has no customer | — | — | not drawn |
 
 Rules proposed with it (Jacob can veto on the page): the switch asks no confirmation to share and none to stop sharing; Send mail on an internal row asks "This file is internal. Send it to {customer}?" and sending does not share the row; a new import of a kind starts internal even when the last one was shared.
