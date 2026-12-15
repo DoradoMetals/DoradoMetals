@@ -287,6 +287,27 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 66 (`address-lock`, 2026-12-14)
+
+- **`address-lock` is merged.** The book's `locked` flag reads the
+  order's address row and each parcel of an order in work.
+- **Production day, read-only count**: `places.user_addresses` rows
+  whose `address_id` stands under more than one `user_id`. Expected 0;
+  the key is `(user_id, address_id)` and the schema does not say so.
+- **`DELETE /api/addresses/:id` and parcels.** `is_referenced.sql`
+  reads no parcel. A parcel of a finished order that has no `user_id`
+  of its own and names a second book address stops the delete at the
+  foreign key, and the answer is 500. A named domain error belongs
+  there. No row is lost.
+- **A finished parcel and its book address.** With an owner on the
+  parcel, a delete after Completed empties the parcel's address column
+  through the `SET NULL` keys of migration 140; `orders.addresses`
+  stays the record. Whether a finished parcel keeps its book id is a
+  question for the shipments pass.
+- **`EXPLAIN` at production size** for `user-addresses/sql/view.sql`:
+  on dev's row counts the planner reads the state of every order of
+  the customer.
+
 ### Left by gate 65 (`auth-env`, 2026-12-14)
 
 - **`auth-env` is merged.** Each deployment sets `BETTER_AUTH_URL` to a
@@ -313,7 +334,7 @@ Jacob's sixth round is recorded as items 87-96 of
 - **Production day, read-only count**: checkouts whose
   `fulfillment_id` names a fulfillment with `order_id` or
   `refining_order_id`. Expected 0; the schema does not say so.
-- **`PATCH /api/shipments/:id` sets a placed shipment's address
+- **`PATCH /api/fulfillments/:id` sets a placed parcel's address
   columns and a label prints the order's address rows.** One of the
   two is the record; a question for the shipments pass.
 

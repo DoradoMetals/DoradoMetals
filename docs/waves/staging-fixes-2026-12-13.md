@@ -1570,6 +1570,17 @@ he can veto; none is a ruling until he reads it.
      value, and exits 1 (`shared/env/validate.ts`:
      `authUrlNotAnOrigin`, `authUrlNotHttpsInProduction`).
 
+184. **`address-lock`.** An address of a customer's book is locked while
+     an order of that customer is neither Completed nor Cancelled and
+     uses the address: as the source of the order's `orders.addresses`
+     row, or as the shipper, recipient or pickup address of a parcel of
+     that order (spec `docs/waves/address-lock.md`). The customer is
+     read from the order, so a parcel with no `user_id` of its own locks
+     for the order's customer. A draft locks nothing. The lock is the
+     `locked` expression of `db/places/user-addresses/sql/view.sql`;
+     `is_active.sql`, `active_among.sql` and the functions that ran them
+     are deleted.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
