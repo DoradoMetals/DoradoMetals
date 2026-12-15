@@ -287,6 +287,18 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 65 (`auth-env`, 2026-12-14)
+
+- **`auth-env` is merged.** Each deployment sets `BETTER_AUTH_URL` to a
+  plain origin in lower case: `https://host`, an optional port, no path.
+  `api/.env.example` shows the form.
+- **Production day:** read the value of `BETTER_AUTH_URL` on the
+  production `api` service before the merge to `master`. The API does
+  not start on a value with a path, an upper-case scheme or white space.
+- **The staging API host is `uat-api.doradometals.com`**
+  (`docs/waves/uat-env.md` said `api-uat`). `GET /api/auth/ok` answers
+  404 from the app when the API is up.
+
 ### Left by gate 64 (`choices-gate`, 2026-12-14)
 
 - **`choices-gate` is merged.** A new customer choice is a key of a

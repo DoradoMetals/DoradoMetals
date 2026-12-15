@@ -1560,6 +1560,16 @@ he can veto; none is a ruling until he reads it.
      holds belongs to an order, and only staff change its choices
      (`rules.assertCustomerDraft`, 403).
 
+183. **`auth-env`.** The API starts only with `BETTER_AUTH_URL` set to
+     an origin (spec `docs/waves/auth-env.md`). The name stands in
+     `REQUIRED_ENV_NAMES`. The value is lower-case `http://` or
+     `https://`, a host name or an IPv6 address in square brackets, an
+     optional port of one to five digits and at most one `/` after it,
+     and it parses as a URL. In production the protocol is `https:`.
+     `validateEnv` prints one line that names the variable, never its
+     value, and exits 1 (`shared/env/validate.ts`:
+     `authUrlNotAnOrigin`, `authUrlNotHttpsInProduction`).
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

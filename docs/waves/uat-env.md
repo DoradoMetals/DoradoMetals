@@ -21,7 +21,7 @@ storage and its console, volume). Railway auto-deploys `master`.
 2. `api` service in `staging` › Settings › Source: branch **`dev`**; keep Root
    Directory `/` and `RAILWAY_DOCKERFILE_PATH=api/Dockerfile`. Same for
    `frontend` with `frontend/Dockerfile`.
-3. Domains in `staging`: `api-uat.doradometals.com` on `api`,
+3. Domains in `staging`: `uat-api.doradometals.com` on `api`,
    `uat.doradometals.com` on `frontend` (CNAMEs in the DNS zone), or the
    Railway-generated domains if DNS is a bother; the frontend's
    `NEXT_PUBLIC_*` build args must name whichever is chosen.
