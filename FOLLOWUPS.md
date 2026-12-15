@@ -287,6 +287,24 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 63 (`band-boundary`, 2026-12-14)
+
+- **`band-boundary` is merged.** A new pricing read takes its band
+  from `rate_band.sql` through the `/*__rate_band__*/` marker;
+  `shared/tests/mirror.test.ts` and
+  `db/pricing/tests/band-picker-source.test.ts` hold that one file
+  compares against `max_qty`.
+- **Dev's bands are contiguous** (Gold, Palladium, Platinum 0, 5, 10,
+  20; Silver 0, 100, 250, 500), so the fallback for a total in no band
+  is not reached on dev's rows.
+- **The local `test` database's `rates.rates` rows differ from dev**
+  (Gold `10-20` then `23-`). One lane `test-db-drift` finds which test
+  commits them and makes the template match dev; `audit:test-leaks`
+  is the tool.
+- **A total in a gap is paid the band with the highest `min_qty`.**
+  No ruling asks for the nearest lower band; it is a question for
+  Jacob if a rate sheet with a gap is ever wanted.
+
 ### Left by gate 62 (`order-reference`, 2026-12-14)
 
 - **`order-reference` is merged.** A new mail that names an order

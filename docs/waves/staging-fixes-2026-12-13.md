@@ -1538,6 +1538,16 @@ he can veto; none is a ruling until he reads it.
      the PDFs and the wire match use. API and contracts; no
      migration.
 
+181. **`band-boundary`.** A total on a band boundary is paid the
+     upper band (ruling 179; spec `docs/waves/band-boundary.md`). One
+     picker, `db/pricing/sql/rate_band.sql`, chooses the band for a
+     metal and a total; the six pricing reads splice it (order
+     pricing, purchase quote, order preview, lead estimate, lead
+     estimate totals, profit breakdown). A band holds its `min_qty`
+     and not its `max_qty`. A total in no band takes the band with
+     the highest `min_qty`; a total below every band takes the
+     lowest. API only; no migration.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
