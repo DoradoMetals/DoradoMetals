@@ -311,13 +311,14 @@ export async function finalize(order_id: string): Promise<OrderView> {
   return await viewOf(order_id)
 }
 
-export async function documentsFor(order_id: string): Promise<OrderDocument[]> {
+export async function documentsFor(order_id: string, staff: boolean): Promise<OrderDocument[]> {
   const order = await viewOf(order_id)
   return rules.documentsFor(
     await fulfillmentService.categoryOfOrder(order_id),
     order.order.direction,
     rules.isFinalized(order),
-    await pdfs.storedKinds(order_id, null)
+    await pdfs.storedKinds(order_id, null),
+    await pdfs.listedImports(order_id, staff)
   )
 }
 

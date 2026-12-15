@@ -8,6 +8,7 @@ import type {
   AdoptAssayProposal,
   Direction,
   FulfillmentDropoff,
+  ImportShareBody,
   LotSplit,
   LotUnlinkBody,
   NoteView,
@@ -180,6 +181,13 @@ export function downloadOrderDocument(id: string, kind: string): Promise<Blob> {
   return apiRequestBlob('GET', `/orders/${id}/documents/${kind}`)
 }
 
+export const orderImportUrl = (id: string, pdf_id: string): string =>
+  `${baseUrl()}/orders/${id}/imports/${pdf_id}`
+
+export function downloadOrderImport(id: string, pdf_id: string): Promise<Blob> {
+  return apiRequestBlob('GET', `/orders/${id}/imports/${pdf_id}`)
+}
+
 function useOrderWrite<TVariables, TResult>(
   id: string,
   run: (variables: TVariables) => Promise<TResult>
@@ -253,6 +261,29 @@ export function useSplitOrderLot(id: string) {
 export function useSendOrderDocument(id: string) {
   return useOrderWrite(id, (kind: string) =>
     apiRequest<OrderDocument>('POST', `/orders/${id}/documents/${kind}/send`, {})
+  )
+}
+
+function useOrderImportWrite<TVariables>(
+  id: string,
+  run: (variables: TVariables) => Promise<OrderDocument>
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: run,
+    onSettled: () => client.invalidateQueries({ queryKey: keys.orders.documents(id) }),
+  })
+}
+
+export function useShareOrderImport(id: string) {
+  return useOrderImportWrite(id, ({ pdf_id, shared }: { pdf_id: string } & ImportShareBody) =>
+    apiRequest<OrderDocument>('PATCH', `/orders/${id}/imports/${pdf_id}`, { shared })
+  )
+}
+
+export function useSendOrderImport(id: string) {
+  return useOrderImportWrite(id, (pdf_id: string) =>
+    apiRequest<OrderDocument>('POST', `/orders/${id}/imports/${pdf_id}/send`, {})
   )
 }
 

@@ -76,10 +76,16 @@ export async function storeUpload(
   }
   const linkable = order_id === null ? null : await linkableOrderId(order_id)
   const written = await withTransaction((tx) =>
-    pdfs.create(
+    pdfs.createImport(
       { kind, order_id: linkable, refining_order_id, path, size_bytes: buffer.length, checksum },
       tx
     )
   )
   return written.id
+}
+
+export async function setShared(pdf_id: string, order_id: string, shared: boolean): Promise<void> {
+  await withTransaction((tx) =>
+    shared ? pdfs.share(pdf_id, order_id, tx) : pdfs.unshare(pdf_id, order_id, tx)
+  )
 }

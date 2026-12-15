@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Lot,
-  OrderDocument,
   PaymentView,
   RefinerView,
   RefiningLot,
@@ -13,6 +12,7 @@ import type {
   RefiningDirection,
   RefiningLotPatchBody,
   RefiningOrderCreate,
+  RefiningOrderDocument,
   RefiningOrderList,
   RefiningOrderPatchBody,
   RefiningOrderRead,
@@ -105,10 +105,10 @@ export function useRefiningPayment(id: string, options: { enabled?: boolean } = 
 }
 
 export function useRefiningDocuments(id: string, options: { enabled?: boolean } = {}) {
-  return useQuery<OrderDocument[]>({
+  return useQuery<RefiningOrderDocument[]>({
     queryKey: keys.refining.documents(id),
     enabled: (options.enabled ?? true) && id.length > 0,
-    queryFn: () => apiRequest<OrderDocument[]>('GET', `/refining/orders/${id}/documents`),
+    queryFn: () => apiRequest<RefiningOrderDocument[]>('GET', `/refining/orders/${id}/documents`),
   })
 }
 
@@ -195,7 +195,11 @@ export function useImportRefiningDocument(id: string) {
   return useRefiningWrite(({ kind, file }: { kind: string; file: File }) => {
     const form = new FormData()
     form.append('file', file, file.name)
-    return apiRequestForm<OrderDocument>('POST', `/refining/orders/${id}/documents/${kind}`, form)
+    return apiRequestForm<RefiningOrderDocument>(
+      'POST',
+      `/refining/orders/${id}/documents/${kind}`,
+      form
+    )
   })
 }
 

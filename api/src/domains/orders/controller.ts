@@ -149,7 +149,9 @@ export const finalizeOrder = asyncHandler(async (req, res) => {
 })
 
 export const getOrderDocuments = asyncHandler(async (req, res) => {
-  return res.json(await orders.documentsFor(uuidParam(req, 'id')))
+  const staff = isStaff(req)
+  const documents = await orders.documentsFor(uuidParam(req, 'id'), staff)
+  return res.json(staff ? documents : rules.documentsForCustomer(documents))
 })
 
 export const cancelOrder = asyncHandler(async (req, res) => {

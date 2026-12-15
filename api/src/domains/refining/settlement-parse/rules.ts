@@ -1,7 +1,7 @@
 import { Conflict, Invalid } from '#shared/errors.ts'
 import { SettlementParseNotOnInvoice } from '@dorado/contracts'
 import type {
-  OrderDocument,
+  RefiningOrderDocument,
   SettlementLine,
   SettlementParse,
   SettlementParseFormat,
@@ -12,9 +12,9 @@ import type {
 const NEAR = 0.1
 
 export function assertSettlementImported(
-  document: OrderDocument | undefined,
+  document: RefiningOrderDocument | undefined,
   refining_order_id: string
-): asserts document is OrderDocument {
+): asserts document is RefiningOrderDocument {
   if (!document?.available || !document.pdf_id) {
     throw new Conflict(
       `refiner order ${refining_order_id} has no imported settlement - import the refiner's statement first`

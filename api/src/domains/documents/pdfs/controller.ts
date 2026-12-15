@@ -1,8 +1,9 @@
 import { z } from 'zod/v4'
 import type { Request, Response } from 'express'
-import { PdfKind } from '@dorado/contracts'
+import { ImportShareBody, PdfKind } from '@dorado/contracts'
 import { asyncHandler } from '#shared/middleware/asyncHandler.ts'
-import { parseStrict, uuidLike, uuidParam } from '#shared/http/validate.ts'
+import { isStaff } from '#shared/middleware/authMiddleware.ts'
+import { parseStrict, strictBody, uuidLike, uuidParam } from '#shared/http/validate.ts'
 import { param } from '#shared/http/caller.ts'
 import { firstFile } from '#shared/http/multipart.ts'
 import * as delivery from '#documents/pdfs/delivery.ts'
@@ -184,4 +185,23 @@ export const downloadRefiningDocument = asyncHandler(async (req, res) => {
   const kind = kindParam(req)
   const bytes = await delivery.downloadRefiningDocument(uuidParam(req, 'id'), kind)
   sendPdf(res, bytes, `${kind}.pdf`)
+})
+
+export const shareOrderImport = asyncHandler(async (req, res) => {
+  const order_id = uuidParam(req, 'id')
+  const pdf_id = uuidParam(req, 'pdf_id')
+  const { shared } = strictBody(ImportShareBody, req.body)
+  return res.status(200).json(await delivery.shareOrderImport(order_id, pdf_id, shared))
+})
+
+export const downloadOrderImport = asyncHandler(async (req, res) => {
+  const order_id = uuidParam(req, 'id')
+  const pdf_id = uuidParam(req, 'pdf_id')
+  const bytes = await delivery.downloadOrderImport(order_id, pdf_id, isStaff(req))
+  sendPdf(res, bytes, `${pdf_id}.pdf`)
+})
+
+export const sendOrderImport = asyncHandler(async (req, res) => {
+  const sent = await delivery.sendOrderImport(uuidParam(req, 'id'), uuidParam(req, 'pdf_id'))
+  return res.status(200).json(sent)
 })

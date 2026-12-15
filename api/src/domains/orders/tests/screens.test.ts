@@ -196,7 +196,7 @@ test('the lot search finds a lot by its order number and hides the batched ones'
   })
 })
 
-test('a document that waits for finalization is unavailable until a file exists, then it sends', async () => {
+test('a document that waits for finalization is unavailable with or without an import', async () => {
   await inOrders(async (c) => {
     const seller = await aUser(c)
     const order = await anOrder(c, seller, { direction: 'purchase' })
@@ -222,13 +222,21 @@ test('a document that waits for finalization is unavailable until a file exists,
         .set('content-type', `multipart/form-data; boundary=${BOUNDARY}`)
         .send(upload('instructions.pdf', '%PDF-1.4 imported'))
       assert.equal(imported.status, 201, imported.text)
+      assert.equal(imported.body.imported, true)
       assert.equal(imported.body.available, true)
       assert.ok(imported.body.pdf_id, 'the import recorded no file')
 
       const after = await request(app).get(`/api/orders/${order.id}/documents`)
-      const row = after.body.find((r: { kind: string }) => r.kind === 'invoice')
-      assert.equal(row.available, true)
-      assert.equal(row.pdf_id, imported.body.pdf_id)
+      const rows = after.body.filter((r: { kind: string }) => r.kind === 'invoice')
+      const generated = rows.find((r: { imported: boolean }) => r.imported === false)
+      assert.equal(generated.available, false, 'an import made the invoice available')
+      assert.equal(generated.pdf_id, null)
+      const listed = rows.find((r: { imported: boolean }) => r.imported === true)
+      assert.equal(listed.pdf_id, imported.body.pdf_id)
+      assert.equal(listed.available, true)
+
+      const refusedAgain = await request(app).post(`/api/orders/${order.id}/documents/invoice/send`)
+      assert.equal(refusedAgain.status, 422, refusedAgain.text)
     })
   })
 })

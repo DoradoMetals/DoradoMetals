@@ -1,6 +1,12 @@
 import query from '#shared/db/query.ts'
 import { sqlFrom } from '#shared/db/sql.ts'
-import type { DocumentParties, Pdf, RateSheetDocument, StoredDocument } from '@dorado/contracts'
+import type {
+  DocumentParties,
+  ImportedDocument,
+  Pdf,
+  RateSheetDocument,
+  StoredDocument,
+} from '@dorado/contracts'
 import { DocumentParties as Parties, RateSheetDocument as RateSheet } from '@dorado/contracts'
 import type { Executor } from '#shared/db/executor.ts'
 
@@ -52,6 +58,15 @@ export async function storedKinds(
   return rows
 }
 
+export async function listedImports(
+  order_id: string,
+  staff: boolean,
+  executor?: Executor
+): Promise<ImportedDocument[]> {
+  const { rows } = await query<ImportedDocument>(sql('listed_imports'), [order_id, staff], executor)
+  return rows
+}
+
 export async function getOne(id: string, executor?: Executor): Promise<PdfRow | null> {
   const { rows } = await query<PdfRow>(sql('get_one'), [id], executor)
   return rows[0] ?? null
@@ -64,6 +79,23 @@ export async function create(row: NewPdf, executor?: Executor): Promise<{ id: st
     executor
   )
   return rows[0]
+}
+
+export async function createImport(row: NewPdf, executor?: Executor): Promise<{ id: string }> {
+  const { rows } = await query<{ id: string }>(
+    sql('create_import'),
+    [row.kind, row.order_id, row.refining_order_id, row.path, row.size_bytes, row.checksum],
+    executor
+  )
+  return rows[0]
+}
+
+export async function share(id: string, order_id: string, executor?: Executor): Promise<void> {
+  await query(sql('share'), [id, order_id], executor)
+}
+
+export async function unshare(id: string, order_id: string, executor?: Executor): Promise<void> {
+  await query(sql('unshare'), [id, order_id], executor)
 }
 
 async function contentOf(name: string, params: unknown[], executor?: Executor): Promise<unknown> {

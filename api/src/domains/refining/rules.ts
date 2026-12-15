@@ -5,7 +5,6 @@ import type {
   Direction,
   Lot,
   LotPosition,
-  OrderDocument,
   OrderRead,
   OrderSort,
   PaymentView,
@@ -18,6 +17,7 @@ import type {
   OpenRefinerSale,
   RefiningOrder,
   RefiningOrderActions,
+  RefiningOrderDocument,
   RefiningOrderPatch,
   RefiningOrderRead,
   RefiningOrderView,
@@ -441,7 +441,7 @@ export function documentsFor(
   sent: boolean,
   stored: StoredDocument[],
   offered: RefiningDocument[]
-): OrderDocument[] {
+): RefiningOrderDocument[] {
   return offered.map((row) => {
     const held = stored.find((file) => file.kind === row.kind) ?? null
     return {
