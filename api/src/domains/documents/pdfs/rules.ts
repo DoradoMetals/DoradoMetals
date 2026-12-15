@@ -1,5 +1,5 @@
 import { Invalid, NotFound } from '#shared/errors.ts'
-import type { OrderDocument } from '@dorado/contracts'
+import type { OrderDocument, RefiningOrderDocument } from '@dorado/contracts'
 
 export function assertOrder<T>(order: T | null | undefined, order_id: string): asserts order is T {
   if (!order) throw new NotFound(`no order ${order_id}`)
@@ -26,23 +26,29 @@ export function assertChecksum(matches: boolean, checksum: string): void {
   if (!matches) throw new Error(`bytes do not match stored checksum ${checksum}`)
 }
 
-export function assertDocumentOffered(
-  document: OrderDocument | undefined,
+export function assertDocumentOffered<T extends RefiningOrderDocument>(
+  document: T | undefined,
   kind: string
-): asserts document is OrderDocument {
+): asserts document is T {
   if (!document) throw new NotFound(`no ${kind} document on this order`)
 }
 
-export function assertDocumentAvailable(
-  document: OrderDocument | undefined,
+export function assertDocumentAvailable<T extends RefiningOrderDocument>(
+  document: T | undefined,
   kind: string
-): asserts document is OrderDocument {
+): asserts document is T {
   if (!document) throw new NotFound(`no ${kind} document on this order`)
   if (!document.available) {
     throw new Invalid(
       `the ${document.name} is not available yet - import a file for it, or finalize the order`
     )
   }
+}
+
+export function assertListedImport(
+  document: OrderDocument | undefined
+): asserts document is OrderDocument {
+  if (!document) throw new NotFound('no such document on this order')
 }
 
 export function listedKind(kind: string): string {

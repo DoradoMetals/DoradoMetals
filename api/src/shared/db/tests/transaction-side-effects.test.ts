@@ -10,7 +10,7 @@ const LAYER_ROOTS = ['db', ...domainDirs(API)].map((l) => path.join(FEATURES, l)
 const walkAll = (): string[] => LAYER_ROOTS.flatMap((r) => walk(r))
 
 const EXTERNAL = [
-  { name: 'email', pattern: /\bsendEmail\(|\bemailService\.\w+\(/ },
+  { name: 'email', pattern: /\bsendEmail\(|\bemailService\.\w+\(|\bemails\.send[A-Z]\w*\(/ },
   {
     name: 'stripe',
     pattern:
@@ -89,6 +89,7 @@ function sideEffectsInLines(lines: string[], where: string): string[] {
   const hits: string[] = []
   let depth = 0
   let openedAt = 0
+  let parens = 0
   let body: string[] = []
 
   const scan = (text: string, lineNo: number, through?: string): void => {
@@ -126,6 +127,22 @@ function sideEffectsInLines(lines: string[], where: string): string[] {
       const unclosed = (opening.match(/\(/g) ?? []).length - (opening.match(/\)/g) ?? []).length
       if (unclosed > 0) depth = 1
       else follow()
+      parens = opening.includes('{') ? 0 : unclosed
+      continue
+    }
+
+    if (parens > 0) {
+      parens += (line.match(/\(/g) ?? []).length - (line.match(/\)/g) ?? []).length
+      if (parens <= 0) {
+        depth = 0
+        parens = 0
+        follow()
+        continue
+      }
+      if (!COMMENT.test(line)) {
+        scan(line, i + 1)
+        body.push(line)
+      }
       continue
     }
 
@@ -319,6 +336,109 @@ test('the scan does not report an intent call outside the transaction callback',
   assert.deepEqual(sideEffectsInLines(afterOneLine, 'sample.ts'), [])
 })
 
+test('the email rule matches every real call into the email service', () => {
+  const emailRule = EXTERNAL.find((rule) => rule.name === 'email')
+  assert.ok(emailRule, 'no email rule in EXTERNAL')
+
+  const emailCalls = [
+    'await sendEmail({ to, subject, html })',
+    'await emailService.sendPickupBooked(order_id)',
+    'await emails.sendDocument(order_id, document.name, bytes, pdf_id)',
+    'await emails.sendDocument(order_id, label, bytes, pdf_id, kind, transport, executor)',
+    'return emails.sendDocument(order_id, label, bytes, pdf_id)',
+    'await emails.sendOrderReceived(order_id)',
+    'await emails.sendPricedEmail(input, transport)',
+    'await emails.sendLeadDocument(lead_id, label, bytes, pdf_id)',
+    'void emails.sendShipmentSent(order_id)',
+  ]
+  for (const line of emailCalls) {
+    assert.ok(emailRule!.pattern.test(line), `email rule did not match: ${line}`)
+  }
+
+  const otherCalls = [
+    'await emails.applyDeliveryEvent(event, tx)',
+    'await emails.recordEmail(base, outcome, tx)',
+    'await emails.sender(order_id)',
+    'await myemails.sendDocument(order_id)',
+    'await mailers.documentSent(order_id, label, size, executor)',
+    'await ordersRepo.update(order_id, patch, {}, tx)',
+  ]
+  for (const line of otherCalls) {
+    assert.ok(!emailRule!.pattern.test(line), `email rule matched an unrelated call: ${line}`)
+  }
+})
+
+test('the scan reports a document mail written inside a transaction', () => {
+  const multiLine = [
+    'await withTransaction(async (tx) => {',
+    '  await pdfs.setShared(pdf_id, true)',
+    '  await emails.sendDocument(order_id, document.name, bytes, pdf_id)',
+    '})',
+  ]
+  const hits = sideEffectsInLines(multiLine, 'sample.ts')
+  assert.equal(hits.length, 1)
+  assert.ok(hits[0]!.includes('sends email inside'))
+  assert.ok(hits[0]!.includes('emails.sendDocument'))
+
+  const oneLine = [
+    'await withTransaction(async (tx) => emails.sendDocument(order_id, label, bytes, pdf_id, kind, undefined, tx))',
+  ]
+  assert.equal(sideEffectsInLines(oneLine, 'sample.ts').length, 1)
+
+  const named = [
+    'await withTransaction(async (tx) => {',
+    '  await emails.sendOrderReceived(order_id, undefined, tx)',
+    '})',
+  ]
+  assert.equal(sideEffectsInLines(named, 'sample.ts').length, 1)
+})
+
+test('the scan does not report a document mail written beside a transaction', () => {
+  const after = [
+    'await withTransaction(async (tx) => {',
+    '  await pdfs.setShared(pdf_id, true)',
+    '})',
+    'await emails.sendDocument(order_id, document.name, bytes, pdf_id)',
+  ]
+  assert.deepEqual(sideEffectsInLines(after, 'sample.ts'), [])
+
+  const before = [
+    'const bytes = await pdfService.bytesOf(pdf_id)',
+    'await emails.sendDocument(order_id, document.name, bytes, pdf_id)',
+    'await withTransaction(async (tx) => {',
+    '  await pdfs.setShared(pdf_id, false)',
+    '})',
+  ]
+  assert.deepEqual(sideEffectsInLines(before, 'sample.ts'), [])
+})
+
+test('the scan ends a transaction written as an expression at its closing parenthesis', () => {
+  const expression = [
+    'const view = await withTransaction((tx) =>',
+    '  pickupService.schedule(body.fulfillment_id, body.pickup, tx)',
+    ')',
+    'if (view?.fulfillment.order_id) await emails.sendPickupBooked(view.fulfillment.order_id)',
+  ]
+  assert.deepEqual(sideEffectsInLines(expression, 'sample.ts'), [])
+
+  const inside = [
+    'const view = await withTransaction((tx) =>',
+    '  emails.sendPickupBooked(order_id, undefined, tx)',
+    ')',
+  ]
+  assert.equal(sideEffectsInLines(inside, 'sample.ts').length, 1)
+
+  const braced = [
+    'await withTransaction(',
+    '  async (tx) => {',
+    '    await emails.sendDocument(order_id, label, bytes, pdf_id)',
+    '  }',
+    ')',
+    'await emails.sendDocument(order_id, label, bytes, pdf_id)',
+  ]
+  assert.equal(sideEffectsInLines(braced, 'sample.ts').length, 1)
+})
+
 test('the scan follows a call from the transaction into the functions of the same file', () => {
   const lines = [
     'async function place(tx) {',
@@ -350,6 +470,19 @@ test('the scan follows a call from the transaction into the functions of the sam
       'sample.ts:15 sends stripe inside the transaction opened at line 2, through openIntentFor',
       'sample.ts:16 sends world inside the transaction opened at line 2, through openIntentFor',
     ]
+  )
+
+  const expression = [
+    'const view = await withTransaction((tx) =>',
+    '  schedule(order_id, tx)',
+    ')',
+    'async function schedule(order_id, tx) {',
+    '  await emails.sendPickupBooked(order_id)',
+    '}',
+  ]
+  assert.deepEqual(
+    sideEffectsInLines(expression, 'sample.ts').map((hit) => hit.replace(/ - .*/, '')),
+    ['sample.ts:5 sends email inside the transaction opened at line 1, through schedule']
   )
 })
 

@@ -1581,6 +1581,18 @@ he can veto; none is a ruling until he reads it.
      `is_active.sql`, `active_among.sql` and the functions that ran them
      are deleted.
 
+185. **`document-sharing`.** A staff upload is an import: a
+     `media.pdfs` row with `imported = true` and a row of its own on
+     the order's document list (ruling 185; spec
+     `docs/waves/document-sharing.md`). A generated row reads generated
+     documents only. The order's customer reads the imports staff
+     shared, one document at a time:
+     `PATCH /api/orders/:id/imports/:pdf_id` shares and stops sharing,
+     `GET` reads the stored file, `POST .../send` mails it. One SQL
+     statement decides which import rows a caller reads. Migration 315
+     adds `imported`, `shared_at` and `shared_by_id`; genesis baseline
+     002-315.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

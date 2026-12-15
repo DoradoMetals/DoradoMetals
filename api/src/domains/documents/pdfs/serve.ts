@@ -73,7 +73,9 @@ export async function serveOrderDocument(
 
   const listed = rules.listedKind(kind)
   rules.assertServable(
-    (await orders.documentsFor(orderId)).find((row) => row.kind === kind || row.kind === listed),
+    (await orders.documentsFor(orderId, false)).find(
+      (row) => !row.imported && (row.kind === kind || row.kind === listed)
+    ),
     kind
   )
 

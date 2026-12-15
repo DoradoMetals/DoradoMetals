@@ -6,12 +6,14 @@ import { isBankMethod } from '#transactions/details/rules.ts'
 import type {
   AdminOrderCreate,
   AdminPayout,
+  CustomerOrderDocument,
   CustomerOrderLotView,
   CustomerOrderView,
   Action,
   CheckoutMissing,
   CheckoutQuote,
   Direction,
+  ImportedDocument,
   SaleQuote,
   LotPatch,
   OrderActions,
@@ -483,64 +485,71 @@ export function assertKnownSort(sort: string | null, offered: OrderSort[]): void
 
 const FINALIZED: PdfKind[] = ['invoice', 'assay_results']
 
-const ASSAY = { kind: 'assay_results' as PdfKind, name: 'Quote Estimate' }
-const INVOICE = { kind: 'invoice' as PdfKind, name: 'Invoice' }
-
-const BY_CATEGORY: Record<string, { kind: PdfKind; name: string }[]> = {
-  SHIPMENT: [
-    INVOICE,
-    { kind: 'packing_list', name: 'Shipment Manifest' },
-    { kind: 'return_packing_list', name: 'Return Shipment Manifest' },
-    { kind: 'shipping_instructions', name: 'Shipping Instructions' },
-    ASSAY,
-  ],
-  PICKUP: [
-    INVOICE,
-    { kind: 'pickup_manifest', name: 'Pickup Manifest' },
-    { kind: 'pickup_instructions', name: 'Pickup Instructions' },
-    ASSAY,
-  ],
-  DIRECT: [
-    INVOICE,
-    { kind: 'intake_receipt', name: 'Intake Receipt' },
-    { kind: 'appointment_instructions', name: 'Appointment Instructions' },
-    ASSAY,
-  ],
-  DROPOFF: [INVOICE, ASSAY],
+const NAMES: Partial<Record<PdfKind, string>> = {
+  invoice: 'Invoice',
+  sales_order_invoice: 'Sales Invoice',
+  packing_list: 'Shipment Manifest',
+  return_packing_list: 'Return Shipment Manifest',
+  shipping_instructions: 'Shipping Instructions',
+  pickup_manifest: 'Pickup Manifest',
+  pickup_instructions: 'Pickup Instructions',
+  intake_receipt: 'Intake Receipt',
+  appointment_instructions: 'Appointment Instructions',
+  assay_results: 'Quote Estimate',
 }
 
-const SALE_INVOICE = { kind: 'sales_order_invoice' as PdfKind, name: 'Sales Invoice' }
+const nameOf = (kind: PdfKind): string => NAMES[kind] ?? kind
 
-const SALE_BY_CATEGORY: Record<string, { kind: PdfKind; name: string }[]> = {
-  SHIPMENT: [SALE_INVOICE, { kind: 'packing_list', name: 'Shipment Manifest' }],
-  PICKUP: [SALE_INVOICE, { kind: 'pickup_manifest', name: 'Pickup Manifest' }],
-  DIRECT: [
-    SALE_INVOICE,
-    { kind: 'intake_receipt', name: 'Intake Receipt' },
-    { kind: 'appointment_instructions', name: 'Appointment Instructions' },
+const BY_CATEGORY: Record<string, PdfKind[]> = {
+  SHIPMENT: [
+    'invoice',
+    'packing_list',
+    'return_packing_list',
+    'shipping_instructions',
+    'assay_results',
   ],
-  DROPOFF: [SALE_INVOICE],
+  PICKUP: ['invoice', 'pickup_manifest', 'pickup_instructions', 'assay_results'],
+  DIRECT: ['invoice', 'intake_receipt', 'appointment_instructions', 'assay_results'],
+  DROPOFF: ['invoice', 'assay_results'],
+}
+
+const SALE_BY_CATEGORY: Record<string, PdfKind[]> = {
+  SHIPMENT: ['sales_order_invoice', 'packing_list'],
+  PICKUP: ['sales_order_invoice', 'pickup_manifest'],
+  DIRECT: ['sales_order_invoice', 'intake_receipt', 'appointment_instructions'],
+  DROPOFF: ['sales_order_invoice'],
 }
 
 export function documentsFor(
   category: string | null,
   direction: string | null,
   finalized: boolean,
-  stored: StoredDocument[]
+  stored: StoredDocument[],
+  imports: ImportedDocument[] = []
 ): OrderDocument[] {
   const lists = direction === 'sale' ? SALE_BY_CATEGORY : BY_CATEGORY
-  return (lists[category ?? 'SHIPMENT'] ?? lists.SHIPMENT!).map((row) => {
-    const held = stored.find((file) => file.kind === row.kind) ?? null
+  const generated = (lists[category ?? 'SHIPMENT'] ?? lists.SHIPMENT!).map((kind) => {
+    const held = stored.find((file) => file.kind === kind) ?? null
     return {
-      kind: row.kind,
-      name: row.name,
+      kind,
+      name: nameOf(kind),
       pdf_id: held?.id ?? null,
       size_bytes: held?.size_bytes ?? null,
       created_at: held?.created_at ?? null,
       created_by_id: held?.created_by_id ?? null,
-      available: FINALIZED.includes(row.kind) ? finalized || held !== null : true,
+      available: FINALIZED.includes(kind) ? finalized || held !== null : true,
+      imported: false,
+      shared_at: null,
+      shared_by_id: null,
     }
   })
+  return [...generated, ...imports.map((file) => ({ ...file, name: nameOf(file.kind) }))]
+}
+
+export function documentsForCustomer(documents: OrderDocument[]): CustomerOrderDocument[] {
+  return documents.map(
+    ({ created_by_id: _creator, shared_at: _shared, shared_by_id: _sharer, ...row }) => row
+  )
 }
 
 export function assertNamesAField(patch: object): void {

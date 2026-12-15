@@ -31,8 +31,11 @@ import {
 import { sellToRefiner, supplyOrder } from '#refining/controller.ts'
 import {
   downloadOrderDocument,
+  downloadOrderImport,
   importOrderDocument,
   sendOrderDocument,
+  sendOrderImport,
+  shareOrderImport,
 } from '#documents/pdfs/controller.ts'
 import { getFulfillmentByOrder } from '#logistics/fulfillments/controller.ts'
 import { getPickupsByOrder } from '#logistics/fulfillments/pickups/controller.ts'
@@ -93,6 +96,15 @@ router.post(
   express.raw({ type: 'multipart/form-data', limit: '25mb' }),
   importOrderDocument
 )
+router.get(
+  '/:id/imports/:pdf_id',
+  requireUser,
+  requireOwnOrderParam,
+  assignedOrder,
+  downloadOrderImport
+)
+router.patch('/:id/imports/:pdf_id', requireEmployee, assignedOrder, shareOrderImport)
+router.post('/:id/imports/:pdf_id/send', requireEmployee, assignedOrder, sendOrderImport)
 
 router.get(
   '/:orderId/fulfillments',
