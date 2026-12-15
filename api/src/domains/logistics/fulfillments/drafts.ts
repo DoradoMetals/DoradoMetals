@@ -5,7 +5,12 @@ import * as methodService from '#logistics/fulfillments/methods/service.ts'
 import * as handoffsService from '#logistics/shipping/handoffs/service.ts'
 import * as rules from '#logistics/fulfillments/rules.ts'
 import type { Executor } from '#shared/db/executor.ts'
-import type { Direction, FulfillmentCreateBody, FulfillmentView } from '@dorado/contracts'
+import type {
+  Direction,
+  FulfillmentCreateBody,
+  FulfillmentPatchBody,
+  FulfillmentView,
+} from '@dorado/contracts'
 
 async function methodFor(
   { method_id, handoff_code }: Omit<FulfillmentCreateBody, 'checkout_id'>,
@@ -56,6 +61,17 @@ export async function createForCheckout(
   const draft = await fulfillmentService.createDraft(method_id, direction, tx, is_staff)
   await checkoutService.attachFulfillment(row.id, draft.fulfillment.id, tx)
   return await withDefaultAddress(draft, row.user_id, tx)
+}
+
+export async function patchChoices(
+  id: string,
+  body: FulfillmentPatchBody,
+  is_staff: boolean,
+  tx: Executor
+): Promise<FulfillmentView> {
+  const holder = await checkoutService.ownerOfFulfillment(id, tx)
+  rules.assertCustomerDraft(is_staff, holder !== undefined, id)
+  return await fulfillmentService.patchChoices(id, body, tx)
 }
 
 async function withDefaultAddress(

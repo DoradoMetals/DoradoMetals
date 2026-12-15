@@ -320,6 +320,18 @@ export function assertFulfillmentOwner(
   if (!owner) throw new NotFound(`no such fulfillment: ${fulfillment_id}`)
 }
 
+export function assertCustomerDraft(
+  is_staff: boolean,
+  held_by_checkout: boolean,
+  fulfillment_id: string
+): void {
+  if (!is_staff && !held_by_checkout) {
+    throw new Forbidden(
+      `fulfillment ${fulfillment_id} belongs to an order - only staff change its choices`
+    )
+  }
+}
+
 export function assertOwnedDraft(owner: string | null, caller: string | null, id: string): void {
   if (owner !== caller) {
     throw new NotFound(`no such fulfillment: ${id}`)

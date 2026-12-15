@@ -2,6 +2,7 @@ import { isStaff } from '#shared/middleware/authMiddleware.ts'
 import {
   FulfillmentCancelScheduleBody,
   FulfillmentCreateBody,
+  FulfillmentCustomerPatchBody,
   FulfillmentPatchBody,
   FulfillmentSetMethodBody,
   FulfillmentSetStatusBody,
@@ -132,8 +133,13 @@ export const getFulfillment = asyncHandler(async (req, res) => {
 export const patchFulfillment = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   await requireFulfillmentOwner(req, id)
-  const body = parseStrict(FulfillmentPatchBody, req.body, 'fulfillments PATCH body')
+  const is_staff = isStaff(req)
+  const body = parseStrict<FulfillmentPatchBody>(
+    is_staff ? FulfillmentPatchBody : FulfillmentCustomerPatchBody,
+    req.body,
+    'fulfillments PATCH body'
+  )
   return res
     .status(200)
-    .json(await withTransaction((tx) => fulfillmentService.patchChoices(id, body, tx)))
+    .json(await withTransaction((tx) => fulfillmentDrafts.patchChoices(id, body, is_staff, tx)))
 })
