@@ -287,6 +287,16 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 61 (`identity-canon`, 2026-12-14)
+
+- **`identity-canon` is merged.** A new id field in a hand-written
+  contract takes `Uuid` from `packages/contracts/src/uuid.ts`, not
+  `z.string().uuid()`. A new door that stores a sign-in email or
+  phone stores the spelling `users/rules.ts` `emailOf` and `phoneOf`
+  give.
+- **Rows stored before the lane keep their spelling.** A read-only
+  count comes first; a backfill is its own lane.
+
 ### Jacob's answers of 2026-12-14 (evening)
 
 Rulings 179 to 194 hold the decisions. What they start:

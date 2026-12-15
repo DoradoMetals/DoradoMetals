@@ -1511,6 +1511,23 @@ he can veto; none is a ruling until he reads it.
      made, Jacob can veto: a confirmed phone or email change signs
      the user out on every other device; a ban signs the user out at
      once. API only; no migration.
+179. **`identity-canon`.** Four rules (spec
+     `docs/waves/identity-canon.md`). A uuid leaves the edge in lower
+     case: `Uuid` in `@dorado/contracts` is what the entity generator
+     writes for a uuid column and what a hand-written contract takes
+     for an id, and `uuidLike` lower-cases as `uuidParam` does.
+     The `user_id` that names the subject of a checkout read goes
+     through `uuidValue`, and `lint:contracts-derived` reads a
+     hand-written `Uuid` field.
+     `createFromLead` stores the email trimmed and in lower case and
+     the phone as E.164, and looks up by those values.
+     `assertUnsettled` refuses a named lot that is not in its list;
+     `getConversation` and `startCall` answer 400 to an id that is
+     not a uuid. The reference rung of the wire match takes the order
+     number as a whole word. Decision I made, Jacob can veto: a lead
+     whose phone is not a full US number is not converted until the
+     admin gives a correct phone (422). API and contracts; no
+     migration.
 
 ## Parked
 
