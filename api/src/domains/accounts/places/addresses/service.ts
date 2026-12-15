@@ -43,14 +43,6 @@ export async function getAddressFromId(
   return await addresses.getOne(address_id, executor)
 }
 
-export async function isActive(
-  address_id: string,
-  user_id: string,
-  executor?: Executor
-): Promise<boolean> {
-  return await addresses.isActive(address_id, user_id, executor)
-}
-
 export async function snapshot(address_id: string, executor?: Executor): Promise<string | null> {
   return await addresses.snapshot(address_id, executor)
 }

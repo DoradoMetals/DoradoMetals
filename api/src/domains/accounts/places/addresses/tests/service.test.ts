@@ -329,8 +329,6 @@ test('an address on an unfinished order can be neither edited nor deleted, and s
       id: made.address.id,
     })
 
-    assert.equal(await service.isActive(made.address.id, owner), true)
-
     const entry = (await service.list(owner)).find((e) => e.address.id === made.address.id)
     assert.ok(entry, 'the locked address left the book')
     assert.equal(entry.actions.edit, false, 'a locked entry still offers edit')

@@ -22,7 +22,7 @@ const body = (name: string): string =>
 const built = (patch: Record<string, unknown>) =>
   buildUpdate({ table: 'places.addresses', allowed: PATCHABLE, patch, where: { id: 'x' } })!
 
-const STATEMENTS = ['get_one', 'get_many', 'create', 'delete', 'is_active', 'is_referenced']
+const STATEMENTS = ['get_one', 'get_many', 'create', 'delete', 'is_referenced']
 
 test('every statement loads and is not empty', () => {
   for (const n of STATEMENTS) {
