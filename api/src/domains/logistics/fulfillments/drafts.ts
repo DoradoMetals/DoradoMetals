@@ -44,7 +44,7 @@ export async function createForCheckout(
 ): Promise<FulfillmentView> {
   rules.assertCheckoutSubject(body.checkout_id)
   const checkout_id = body.checkout_id
-  const row = await checkoutService.getRowById(checkout_id, tx)
+  const row = await checkoutService.lock(checkout_id, tx)
   rules.assertFulfillment(row, checkout_id)
   rules.assertOwnedDraft(row.user_id, is_staff ? row.user_id : caller_id, checkout_id)
 
@@ -69,7 +69,7 @@ export async function patchChoices(
   is_staff: boolean,
   tx: Executor
 ): Promise<FulfillmentView> {
-  const holder = await checkoutService.ownerOfFulfillment(id, tx)
+  const holder = await checkoutService.lockHolderOf(id, tx)
   rules.assertCustomerDraft(is_staff, holder !== undefined, id)
   return await fulfillmentService.patchChoices(id, body, tx)
 }

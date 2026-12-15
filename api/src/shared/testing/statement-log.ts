@@ -129,3 +129,72 @@ export function afterStatement(
     ran: () => ran,
   }
 }
+
+// Runs `effect` once before or after the first statement `at` names; before a first statement is before BEGIN.
+export function atStatement(
+  at: (
+    sql: string,
+    state: { inTransaction: boolean },
+    params: unknown[]
+  ) => 'before' | 'after' | null,
+  effect: () => Promise<void>
+): { stop: () => void; ran: () => 'before' | 'after' | null } {
+  const live = pool as unknown as Patchable
+  const { connect, query } = live
+  const state = { inTransaction: false }
+  let ran: 'before' | 'after' | null = null
+  const textOf = (sql: unknown): string =>
+    typeof sql === 'string' ? sql : String((sql as { text?: string })?.text ?? '')
+  const PLUMBING = /set_config\(\s*'app\.actor_id'/i
+  const held = (text: string) =>
+    ({
+      command: text.trim().toUpperCase(),
+      rowCount: null,
+      oid: 0,
+      rows: [],
+      fields: [],
+    }) as unknown as QueryResult
+  const watch = (send: Patchable['query']) => {
+    const waiting: [unknown, unknown[] | undefined][] = []
+    const flush = async () => {
+      for (const [sql, params] of waiting.splice(0)) await send(sql, params)
+    }
+    return async (sql: unknown, params?: unknown[]): Promise<QueryResult> => {
+      const text = textOf(sql)
+      const before = { ...state }
+      if (BEGIN.test(text)) state.inTransaction = true
+      else if (END.test(text)) state.inTransaction = false
+      if (!ran && (BEGIN.test(text) || (waiting.length > 0 && PLUMBING.test(text)))) {
+        waiting.push([sql, params])
+        return held(text)
+      }
+      const when = ran ? null : at(text, before, params ?? [])
+      if (when) ran = when
+      if (when === 'before') await effect()
+      await flush()
+      const result = await send(sql, params)
+      if (when === 'after') await effect()
+      return result
+    }
+  }
+  live.connect = async () => {
+    const client = await connect()
+    const send = watch((sql, params) =>
+      (client.query as unknown as Patchable['query'])(sql, params)
+    )
+    return new Proxy(client, {
+      get(target, prop) {
+        if (prop === 'query') return send
+        return Reflect.get(target, prop)
+      },
+    })
+  }
+  live.query = watch((sql, params) => query(sql, params))
+  return {
+    stop: () => {
+      live.connect = connect
+      live.query = query
+    },
+    ran: () => ran,
+  }
+}

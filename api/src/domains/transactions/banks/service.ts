@@ -357,6 +357,10 @@ export async function recordVaultedLink(
 
 // The account a purchase payout goes to (ruling 160): the customer's own, and
 // verified. A pending or foreign account is refused by name.
-export async function payoutAccount(user_id: string, link_id: string): Promise<BankLink> {
-  return rules.assertPayoutLink(await bankLinks.getOne(link_id), user_id, link_id)
+export async function payoutAccount(
+  user_id: string,
+  link_id: string,
+  executor?: Executor
+): Promise<BankLink> {
+  return rules.assertPayoutLink(await bankLinks.getOne(link_id, executor), user_id, link_id)
 }

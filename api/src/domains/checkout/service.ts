@@ -1,4 +1,3 @@
-import withTransaction from '#shared/db/withTransaction.ts'
 import { anonymousUsers, checkouts, checkoutLots, lots, paymentDetails, paymentMethods } from '#db'
 import {
   addresses as addressService,
@@ -31,11 +30,33 @@ async function find(user_id: string, direction: Direction, client?: Executor): P
   return raced
 }
 
-async function ensure(user_id: string, direction: Direction, client?: Executor): Promise<Checkout> {
-  const row = await find(user_id, direction, client)
-  if (direction !== 'sale' || row.recipient_address_id) return row
+async function hold(user_id: string, direction: Direction, tx: Executor): Promise<Checkout> {
+  const found = await checkouts.lockFor(user_id, direction, tx)
+  if (found) return found
+  const created = await checkouts.create({ user_id, direction }, tx)
+  if (created) return created
+  const raced = await checkouts.lockFor(user_id, direction, tx)
+  rules.assertSession(raced)
+  return raced
+}
 
-  const book = await addressService.list(user_id, client)
+async function ensure(user_id: string, direction: Direction, client?: Executor): Promise<Checkout> {
+  return await withRecipient(await find(user_id, direction, client), client)
+}
+
+// The user's checkout in the direction, locked for the rest of the transaction.
+export async function holdFor(
+  user_id: string,
+  direction: Direction,
+  tx: Executor
+): Promise<Checkout> {
+  return await withRecipient(await hold(user_id, direction, tx), tx)
+}
+
+async function withRecipient(row: Checkout, client?: Executor): Promise<Checkout> {
+  if (row.direction !== 'sale' || row.recipient_address_id) return row
+
+  const book = await addressService.list(row.user_id, client)
   const preferred =
     book.find((e) => e.user_address.default_shipping && e.address.is_valid) ??
     book.find((e) => e.address.is_valid)
@@ -79,6 +100,17 @@ export async function ownerOfFulfillment(
   return await checkouts.findByFulfillment(fulfillment_id, client)
 }
 
+export async function lock(checkout_id: string, tx: Executor): Promise<Checkout | undefined> {
+  return await checkouts.lock(checkout_id, tx)
+}
+
+export async function lockHolderOf(
+  fulfillment_id: string,
+  tx: Executor
+): Promise<Checkout | undefined> {
+  return await checkouts.lockByFulfillment(fulfillment_id, tx)
+}
+
 export async function resolveSubject(
   caller_id: string,
   is_staff: boolean,
@@ -90,8 +122,12 @@ export async function resolveSubject(
   return named_user_id
 }
 
-export async function assertRealAccount(user_id: string, action: string): Promise<void> {
-  rules.assertRealAccount(await anonymousUsers.isAnonymous(user_id), action)
+export async function assertRealAccount(
+  user_id: string,
+  action: string,
+  client?: Executor
+): Promise<void> {
+  rules.assertRealAccount(await anonymousUsers.isAnonymous(user_id, client), action)
 }
 
 export async function getCheckout(user_id: string, direction: Direction): Promise<CheckoutView> {
@@ -104,7 +140,7 @@ export async function patchCheckout(
   patch: CheckoutWrite,
   tx: Executor
 ): Promise<CheckoutView> {
-  const row = await ensure(user_id, direction, tx)
+  const row = await holdFor(user_id, direction, tx)
   if (patch.payment_method_id) {
     rules.assertSettlementMethod(
       await paymentMethods.getOne(patch.payment_method_id, tx),
@@ -124,8 +160,8 @@ export async function saveCheckoutPayout(
   tx: Executor
 ): Promise<CheckoutView> {
   rules.assertPayoutDirection(direction)
-  await assertRealAccount(user_id, 'save a payout account')
-  const row = await ensure(user_id, direction, tx)
+  const row = await holdFor(user_id, direction, tx)
+  await assertRealAccount(user_id, 'save a payout account', tx)
   const saved = await paymentDetailsService.saveCheckoutPayout(
     user_id,
     row.payment_details_id,
@@ -150,8 +186,8 @@ export async function saveLinkedPayout(
   payout: AdminPayout,
   tx: Executor
 ): Promise<CheckoutView> {
-  await assertRealAccount(user_id, 'save a payout account')
-  const row = await ensure(user_id, 'purchase', tx)
+  const row = await holdFor(user_id, 'purchase', tx)
+  await assertRealAccount(user_id, 'save a payout account', tx)
   const saved = await paymentDetailsService.saveLinkedPayout(
     user_id,
     row.payment_details_id,
@@ -184,7 +220,7 @@ export async function replaceLots(
   lines: AdminLot[],
   tx: Executor
 ): Promise<Lot[]> {
-  const session = await ensure(user_id, direction, tx)
+  const session = await holdFor(user_id, direction, tx)
   await checkoutLots.removeFor(session.id, tx)
 
   for (const line of lines) {
@@ -216,14 +252,11 @@ export async function replaceLots(
 export async function clearLots(
   user_id: string,
   direction: Direction,
-  client?: Executor
+  tx: Executor
 ): Promise<number> {
-  const write = async (c: Executor) => {
-    const session = await checkouts.findFor(user_id, direction, c)
-    if (!session) return 0
-    return await checkoutLots.removeFor(session.id, c)
-  }
-  return client ? await write(client) : await withTransaction(write)
+  const session = await checkouts.lockFor(user_id, direction, tx)
+  if (!session) return 0
+  return await checkoutLots.removeFor(session.id, tx)
 }
 
 export async function getRowById(checkout_id: string, client?: Executor) {

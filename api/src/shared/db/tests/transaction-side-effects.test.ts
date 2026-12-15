@@ -11,7 +11,11 @@ const walkAll = (): string[] => LAYER_ROOTS.flatMap((r) => walk(r))
 
 const EXTERNAL = [
   { name: 'email', pattern: /\bsendEmail\(|\bemailService\.\w+\(/ },
-  { name: 'stripe', pattern: /\bstripeClient\.\w+|\bstripe\.(charges|paymentIntents|refunds)\b/ },
+  {
+    name: 'stripe',
+    pattern:
+      /\bstripeClient\.\w+|\bstripe\.(charges|paymentIntents|refunds)\b|\bstripeProvider\.\w+\(/,
+  },
   {
     name: 'stripe-intent',
     pattern:
@@ -19,13 +23,15 @@ const EXTERNAL = [
   },
   {
     name: 'carrier',
-    pattern: /\bprovider\.\w+\(|\bfedex\w*\.\w+\(|\bshippingOps\.\w+\(|\bshippingHandler\.\w+\(/,
+    pattern:
+      /\bprovider\.\w+\(|\bfedex\w*\.\w+\(|\bshippingOps\.\w+\(|\bshippingHandler\.\w+\(|\bshippingLabels\.buy\w*\(/,
   },
   {
     name: 'rails',
     pattern: /\bmoov\.rails\(\)\.\w+\(|\bplaid\.data\(\)\.\w+\(|\brails\(\)\.\w+\(/,
   },
   { name: 'http', pattern: /\baxios\.\w+\(|(?<![.\w])fetch\(/ },
+  { name: 'world', pattern: /\bworld\.(buyLabel|authorize|confirm)\(/ },
 ]
 
 const walk = (dir: string, out: string[] = []): string[] => {
@@ -38,21 +44,72 @@ const walk = (dir: string, out: string[] = []): string[] => {
 }
 
 const COMMENT = /^\s*(\/\/|\*|\/\*)/
+const DECLARES =
+  /^\s*(?:export\s+)?(?:(?:async\s+)?function\s+(\w+)\s*[(<]|const\s+(\w+)\s*=\s*(?:async\s*)?\()/
+const CALLS = /(?<![.\w$])(\w+)\s*\(/g
+const depthOf = (text: string): number =>
+  (text.match(/[({]/g) ?? []).length - (text.match(/[)}]/g) ?? []).length
+
+// Each function a file declares at the start of a line: its first and last line.
+function functionsIn(lines: string[]): Map<string, { from: number; to: number }> {
+  const found = new Map<string, { from: number; to: number }>()
+  lines.forEach((line, from) => {
+    const named = DECLARES.exec(line)
+    if (!named) return
+    let depth = 0
+    for (let to = from; to < lines.length; to++) {
+      depth += depthOf(lines[to]!)
+      const closed = depth <= 0 && !/=>\s*$/.test(lines[to]!)
+      if (closed && (to > from || /[)}]\s*;?\s*$/.test(lines[to]!))) {
+        found.set((named[1] ?? named[2])!, { from, to })
+        return
+      }
+    }
+  })
+  return found
+}
+
+// The functions of the same file a body calls, and the ones those call, in turn.
+function reachedFrom(body: string, lines: string[]): Map<string, { from: number; to: number }> {
+  const declared = functionsIn(lines)
+  const reached = new Map<string, { from: number; to: number }>()
+  const visit = (text: string): void => {
+    for (const [, name] of text.matchAll(CALLS)) {
+      const span = declared.get(name!)
+      if (!span || reached.has(name!)) continue
+      reached.set(name!, span)
+      visit(lines.slice(span.from, span.to + 1).join('\n'))
+    }
+  }
+  visit(body)
+  return reached
+}
 
 function sideEffectsInLines(lines: string[], where: string): string[] {
   const hits: string[] = []
   let depth = 0
   let openedAt = 0
+  let body: string[] = []
 
-  const scan = (text: string, lineNo: number): void => {
+  const scan = (text: string, lineNo: number, through?: string): void => {
     for (const { name, pattern } of EXTERNAL) {
       if (pattern.test(text)) {
         hits.push(
           `${where}:${lineNo} sends ${name} inside the ` +
-            `transaction opened at line ${openedAt} - ${text.trim()}`
+            `transaction opened at line ${openedAt}` +
+            `${through ? `, through ${through}` : ''} - ${text.trim()}`
         )
       }
     }
+  }
+
+  const follow = (): void => {
+    for (const [name, { from, to }] of reachedFrom(body.join('\n'), lines)) {
+      for (let i = from; i <= to; i++) {
+        if (!COMMENT.test(lines[i]!)) scan(lines[i]!, i + 1, name)
+      }
+    }
+    body = []
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -62,19 +119,25 @@ function sideEffectsInLines(lines: string[], where: string): string[] {
       if (at === -1) continue
       openedAt = i + 1
       const opening = line.slice(at)
-      if (!COMMENT.test(line)) scan(opening, i + 1)
+      if (!COMMENT.test(line)) {
+        scan(opening, i + 1)
+        body.push(opening)
+      }
       const unclosed = (opening.match(/\(/g) ?? []).length - (opening.match(/\)/g) ?? []).length
       if (unclosed > 0) depth = 1
+      else follow()
       continue
     }
 
     depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length
     if (depth <= 0) {
       depth = 0
+      follow()
       continue
     }
     if (COMMENT.test(line)) continue
     scan(line, i + 1)
+    body.push(line)
   }
   return hits
 }
@@ -254,4 +317,168 @@ test('the scan does not report an intent call outside the transaction callback',
     '}',
   ]
   assert.deepEqual(sideEffectsInLines(afterOneLine, 'sample.ts'), [])
+})
+
+test('the scan follows a call from the transaction into the functions of the same file', () => {
+  const lines = [
+    'async function place(tx) {',
+    '  await withTransaction(async (tx) => {',
+    '    await placeSale(tx)',
+    '  })',
+    '  await world.confirm(order_id)',
+    '}',
+    'async function placeSale(tx) {',
+    '  await writeOrder(tx)',
+    '  await openIntentFor(tx)',
+    '}',
+    'const writeOrder = async (tx) => {',
+    '  await emailService.sendOrderPlacedConfirmation(order_id)',
+    '}',
+    'async function openIntentFor(tx) {',
+    '  await stripeProvider.updateIntent(ref, { amount: cents })',
+    '  await world.buyLabel(shipment_id)',
+    '}',
+    'async function afterwards() {',
+    '  await shippingLabels.buyLabel(shipment_id)',
+    '}',
+  ]
+  const hits = sideEffectsInLines(lines, 'sample.ts')
+  assert.deepEqual(
+    hits.map((hit) => hit.replace(/ - .*/, '')),
+    [
+      'sample.ts:12 sends email inside the transaction opened at line 2, through writeOrder',
+      'sample.ts:15 sends stripe inside the transaction opened at line 2, through openIntentFor',
+      'sample.ts:16 sends world inside the transaction opened at line 2, through openIntentFor',
+    ]
+  )
+})
+
+test('the scan reads every function of place.ts the placement transaction runs', () => {
+  const file = path.join(FEATURES, 'domains', 'orders', 'place.ts')
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
+  const opened = lines.findIndex((line) => /withTransaction\(async \(tx\) => \{/.test(line))
+  assert.ok(opened >= 0, 'place.ts opens no transaction')
+  let depth = 0
+  let closed = opened
+  for (let i = opened; i < lines.length; i++) {
+    depth += depthOf(
+      i === opened ? lines[i]!.slice(lines[i]!.search(/withTransaction\(/)) : lines[i]!
+    )
+    if (depth <= 0) {
+      closed = i
+      break
+    }
+  }
+  const reached = [...reachedFrom(lines.slice(opened, closed + 1).join('\n'), lines).keys()]
+  for (const name of ['placeSale', 'placePurchase', 'openIntentFor', 'writeOrder']) {
+    assert.ok(reached.includes(name), `the scan does not read ${name}`)
+  }
+})
+
+test('the scan knows the outside doors of place.ts', () => {
+  const doors = [
+    'await world.buyLabel(placed.shipment_id)',
+    'await world.authorize(placed.charge.payment_intent_id, placed.charge.cents)',
+    'await world.confirm(placed.order_id)',
+    'const updated = await stripeProvider.updateIntent(payment_intent_id, { amount: cents })',
+    'await shippingLabels.buyLabel(shipment_id)',
+    'confirm: (order_id: string) => emailService.sendOrderPlacedConfirmation(order_id),',
+  ]
+  for (const line of doors) {
+    assert.ok(
+      EXTERNAL.some((rule) => rule.pattern.test(line)),
+      `no rule matches the outside call: ${line}`
+    )
+  }
+  assert.ok(
+    !EXTERNAL.some((rule) =>
+      rule.pattern.test('await shippingLabels.sealForPlacement(s, c, t, tx)')
+    ),
+    'a rule matched the seal, which writes only rows'
+  )
+})
+
+// The local names a file gives the transaction opener it imports.
+function openersIn(lines: string[]): RegExp {
+  const names = new Set(['withTransaction'])
+  const imports = lines
+    .join('\n')
+    .matchAll(/import\s+([^;'"]*?)\s+from\s+['"]#shared\/db\/withTransaction\.ts['"]/g)
+  for (const [, clause] of imports) {
+    const fallback = /^\s*(\w+)/.exec(clause!)
+    if (fallback) names.add(fallback[1]!)
+    const named = /\{([^}]*)\}/.exec(clause!)?.[1] ?? ''
+    for (const part of named.split(',')) {
+      const local = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+      if (local) names.add(local)
+    }
+  }
+  return new RegExp(`(?<![.\\w$])(${[...names].join('|')})\\s*\\(`)
+}
+
+// Whether a function, or a function of its file that it calls, opens a transaction.
+function opensTransaction(lines: string[], name: string): boolean {
+  const own = functionsIn(lines).get(name)
+  assert.ok(own, `no function ${name}`)
+  const body = lines.slice(own.from, own.to + 1).join('\n')
+  const reached = [...reachedFrom(body, lines).values()].map(({ from, to }) =>
+    lines.slice(from, to + 1).join('\n')
+  )
+  const opens = openersIn(lines)
+  return [body, ...reached].some((text) => opens.test(text))
+}
+
+test('clearLots opens no transaction of its own', () => {
+  const file = path.join(FEATURES, 'domains', 'checkout', 'service.ts')
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
+  assert.equal(opensTransaction(lines, 'clearLots'), false)
+})
+
+test('the transaction check sees withTransaction in the function and in a function of the file it calls', () => {
+  const ternary = [
+    'export async function clearLots(user_id, direction, tx) {',
+    '  const write = async (c) => {',
+    '    return await removeFor(user_id, direction, c)',
+    '  }',
+    '  return tx ? await write(tx) : await withTransaction(write)',
+    '}',
+  ]
+  assert.equal(opensTransaction(ternary, 'clearLots'), true)
+
+  const throughHelper = [
+    'export async function clearLots(user_id, direction, tx) {',
+    '  return await clearIn(user_id, direction, tx)',
+    '}',
+    'async function clearIn(user_id, direction, tx) {',
+    '  return await withTransaction((c) => removeFor(user_id, direction, c))',
+    '}',
+  ]
+  assert.equal(opensTransaction(throughHelper, 'clearLots'), true)
+
+  const renamed = [
+    "import { withTransaction as inOne } from '#shared/db/withTransaction.ts'",
+    'export async function clearLots(user_id, direction, tx) {',
+    '  const write = async (c) => removeFor(user_id, direction, c)',
+    '  return tx ? await write(tx) : await inOne(write)',
+    '}',
+  ]
+  assert.equal(opensTransaction(renamed, 'clearLots'), true)
+
+  const renamedDefault = [
+    "import begin from '#shared/db/withTransaction.ts'",
+    'export async function clearLots(user_id, direction, tx) {',
+    '  return tx ? await removeFor(user_id, direction, tx) : await begin((c) => removeFor(c))',
+    '}',
+  ]
+  assert.equal(opensTransaction(renamedDefault, 'clearLots'), true)
+
+  const onTheExecutor = [
+    'export async function clearLots(user_id, direction, tx) {',
+    '  return await removeFor(user_id, direction, tx)',
+    '}',
+  ]
+  assert.equal(opensTransaction(onTheExecutor, 'clearLots'), false)
 })

@@ -45,9 +45,11 @@ export async function sealForPlacement(
   const quote = await pricing.priceCheckout(checkout_id, tx)
   const declaredValue = await carrierServices.clampInsuredValue(
     rules.declaredValue(quote.direction === 'purchase' ? quote.total : quote.item_total),
-    service.code
+    service.code,
+    null,
+    tx
   )
-  const handoff = rules.handoffFor(await handoffsService.getHandoffs(), method_type)
+  const handoff = rules.handoffFor(await handoffsService.getHandoffs(null, tx), method_type)
   rules.parcelFor(
     service,
     await packagesRepo.getOne(shipment.package_id!, tx),
