@@ -1,5 +1,6 @@
 import query from '#shared/db/query.ts'
 import { sqlFrom } from '#shared/db/sql.ts'
+import { ORDER_REFERENCE } from '#db/orders/repo.ts'
 import type { Email } from '@dorado/contracts'
 import type {
   DocumentSentMail,
@@ -21,6 +22,8 @@ import type { Executor } from '#shared/db/executor.ts'
 import type { PoolClient } from 'pg'
 
 const sql = sqlFrom(import.meta.dirname)
+const contentSql = (name: string): string =>
+  sql(name).replace('/*__order_reference__*/', ORDER_REFERENCE)
 
 export type NewEmail = {
   kind: Email['kind']
@@ -94,7 +97,7 @@ export async function applyDelivery(
 }
 
 async function contentOf(name: string, key: string, executor?: Executor): Promise<unknown> {
-  const { rows } = await query<{ content: unknown }>(sql(name), [key], executor)
+  const { rows } = await query<{ content: unknown }>(contentSql(name), [key], executor)
   return rows[0]?.content
 }
 
@@ -177,7 +180,7 @@ export async function documentSent(
   executor?: Executor
 ): Promise<DocumentSentMail | null> {
   const { rows } = await query<{ content: unknown }>(
-    sql('content_document_sent'),
+    contentSql('content_document_sent'),
     [order_id, label, size_bytes],
     executor
   )

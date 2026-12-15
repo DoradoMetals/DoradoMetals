@@ -1,11 +1,11 @@
 import { createElement as h } from 'react'
 import { renderMailer, Text, Card, Button, Stat } from '@dorado/components/email'
 import { ordersUrl, mediaUrl } from '#documents/emails/links.ts'
-import { orderLabel, payoutRoute } from '#documents/emails/rules.ts'
+import { payoutRoute } from '#documents/emails/rules.ts'
 import type { PayoutSentMail } from '@dorado/contracts'
 
 export function subject(mail: PayoutSentMail): string {
-  return `Your payout is on its way - ${orderLabel('purchase', mail.order_number)}`
+  return `Your payout is on its way - ${mail.order_reference}`
 }
 
 export function render(mail: PayoutSentMail): string {

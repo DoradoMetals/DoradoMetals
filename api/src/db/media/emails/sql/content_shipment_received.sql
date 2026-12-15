@@ -1,7 +1,7 @@
 -- Shipment received (Figma 154:881). The delivered scan, in the office's own
 -- time zone, and the count of what arrived against what was sent.
 WITH ord AS (
-  SELECT o.id, o.number, o.direction, o.user_id
+  SELECT o.id, /*__order_reference__*/ AS reference, o.direction, o.user_id
     FROM orders.orders o
    WHERE o.id = $1
 ),
@@ -24,7 +24,7 @@ SELECT jsonb_build_object(
          'user_id', u.id,
          'email', u.email,
          'name', u.name,
-         'order_number', ord.number,
+         'order_reference', ord.reference,
          'direction', ord.direction::text,
          'tracking_number', NULL,
          'rows', jsonb_build_array(

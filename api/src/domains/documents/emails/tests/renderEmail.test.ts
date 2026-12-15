@@ -9,6 +9,7 @@ const order = (over: Record<string, unknown> = {}): OrderView =>
   Object.assign(
     {
       order: { id: '00000000-0000-0000-0000-000000000001', number: 55 },
+      reference: 'SO-55',
       totals: { items: 1234.5 },
       address: {
         id: '00000000-0000-0000-0000-000000000002',
@@ -92,7 +93,22 @@ test('the supplier email renders the order it was given', () => {
   assert.ok(html.includes('1 oz Gold Eagle'), 'the line item is missing')
   assert.ok(html.includes('200.00'), 'the line subtotal is missing')
   assert.ok(html.includes('1234.50'), 'the order total is missing')
-  assert.ok(html.includes('SO - 000055'), 'the order number is not formatted')
+  assert.ok(html.includes('SO-55'), 'the order reference is missing')
+  assert.ok(!/SO\s+-\s+0+55/.test(html), 'the padded form of the number was printed')
+  assert.ok(!html.includes('000055'), 'the padded number was printed')
+})
+
+test('the supplier email prints the reference the order carries, once', () => {
+  const html = renderSalesOrderToSupplierEmail({
+    firstName: 'Refiner',
+    url: 'https://example.com/orders',
+    order: order({ reference: 'SO-8812' }),
+    pricing: pricing(),
+  })
+
+  assert.equal(html.split('SO-8812').length - 1, 1, 'the reference is not printed exactly once')
+  assert.ok(!html.includes('SO-55'), 'the reference was rebuilt from the number')
+  assert.ok(!/(?:PO|SO)\s+-/.test(html), 'the spaced form was printed')
 })
 
 test('an order with no address renders rather than throwing', () => {

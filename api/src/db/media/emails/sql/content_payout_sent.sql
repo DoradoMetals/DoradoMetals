@@ -2,7 +2,7 @@
 -- account is named by its last four only, which is the only part of it any
 -- document may carry.
 WITH ord AS (
-  SELECT o.id, o.number, o.direction, o.user_id
+  SELECT o.id, /*__order_reference__*/ AS reference, o.direction, o.user_id
     FROM orders.orders o
    WHERE o.id = $1
 ),
@@ -21,7 +21,7 @@ SELECT jsonb_build_object(
          'user_id', u.id,
          'email', u.email,
          'name', u.name,
-         'order_number', ord.number,
+         'order_reference', ord.reference,
          'method', money.method_label,
          'account_last4', money.last_four,
          'amount', COALESCE('$' || to_char(money.paid, 'FM999,999,990.00'), '-'),

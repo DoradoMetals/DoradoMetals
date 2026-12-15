@@ -39,10 +39,6 @@ import type {
   SignInCodeMail,
   VoicemailReceivedMail,
 } from '@dorado/contracts'
-import {
-  formatPurchaseOrderNumber,
-  formatSalesOrderNumber,
-} from '#shared/utils/formatOrderNumbers.ts'
 
 async function post(
   kind: EmailKind,
@@ -103,9 +99,6 @@ export async function sendOrderReceived(
     bytes,
     executor
   )
-  const number = isSale
-    ? formatSalesOrderNumber(mail.order_number)
-    : formatPurchaseOrderNumber(mail.order_number)
 
   await post(
     isSale ? 'sales_order_created' : 'purchase_order_created',
@@ -114,7 +107,7 @@ export async function sendOrderReceived(
     orderReceived.render(mail),
     [
       {
-        filename: `${number}_${isSale ? 'invoice' : 'packing_list'}.pdf`,
+        filename: `${mail.order_reference}_${isSale ? 'invoice' : 'packing_list'}.pdf`,
         content: bytes,
         contentType: 'application/pdf',
       },
@@ -464,7 +457,7 @@ export async function sendSalesOrderToSupplier(
   const order_id = order.order.id
   const pdfId = await persistPdf('sales_order_invoice', order_id, pdfBuffer, executor)
 
-  const subject = `Dorado Metals Exchange - New Order ${formatSalesOrderNumber(order.order.number)}`
+  const subject = `Dorado Metals Exchange - New Order ${order.reference}`
   const delivery = await deliver(
     {
       to: email,
@@ -477,7 +470,7 @@ export async function sendSalesOrderToSupplier(
       }),
       attachments: [
         {
-          filename: `${formatSalesOrderNumber(order.order.number)}_invoice.pdf`,
+          filename: `${order.reference}_invoice.pdf`,
           content: pdfBuffer,
           contentType: 'application/pdf',
         },

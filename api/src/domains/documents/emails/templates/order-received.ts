@@ -1,11 +1,10 @@
 import { createElement as h } from 'react'
 import { renderMailer, Text, Card, Button } from '@dorado/components/email'
 import { ordersUrl, mediaUrl } from '#documents/emails/links.ts'
-import { orderLabel } from '#documents/emails/rules.ts'
 import type { OrderReceivedMail } from '@dorado/contracts'
 
 export function subject(mail: OrderReceivedMail): string {
-  return `We've got your order - ${orderLabel(mail.direction, mail.order_number)}`
+  return `We've got your order - ${mail.order_reference}`
 }
 
 export function render(mail: OrderReceivedMail): string {

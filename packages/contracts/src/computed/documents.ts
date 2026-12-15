@@ -27,14 +27,14 @@ export const MailerAddressee = z.object({
 export type MailerAddressee = z.infer<typeof MailerAddressee>
 
 export const OrderReceivedMail = MailerAddressee.extend({
-  order_number: Order.shape.number,
+  order_reference: OrderView.shape.reference,
   direction: Direction,
   rows: z.array(MailerRow),
 })
 export type OrderReceivedMail = z.infer<typeof OrderReceivedMail>
 
 export const PayoutSentMail = MailerAddressee.extend({
-  order_number: Order.shape.number,
+  order_reference: OrderView.shape.reference,
   method: z.string().nullable(),
   account_last4: z.string().nullable(),
   amount: z.string(),
@@ -43,7 +43,7 @@ export const PayoutSentMail = MailerAddressee.extend({
 export type PayoutSentMail = z.infer<typeof PayoutSentMail>
 
 export const ShipmentMail = MailerAddressee.extend({
-  order_number: Order.shape.number,
+  order_reference: OrderView.shape.reference,
   direction: Direction,
   tracking_number: z.string().nullable(),
   rows: z.array(MailerRow),
@@ -51,7 +51,7 @@ export const ShipmentMail = MailerAddressee.extend({
 export type ShipmentMail = z.infer<typeof ShipmentMail>
 
 export const ScheduleMail = MailerAddressee.extend({
-  order_number: Order.shape.number,
+  order_reference: OrderView.shape.reference,
   direction: Direction,
   starts_at: z.string().nullable(),
   venue: z.string().nullable(),
@@ -60,7 +60,7 @@ export const ScheduleMail = MailerAddressee.extend({
 export type ScheduleMail = z.infer<typeof ScheduleMail>
 
 export const DocumentSentMail = MailerAddressee.extend({
-  order_number: Order.shape.number,
+  order_reference: OrderView.shape.reference,
   direction: Direction,
   document_label: z.string(),
   rows: z.array(MailerRow),

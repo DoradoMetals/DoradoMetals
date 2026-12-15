@@ -2,11 +2,10 @@ import { createElement as h } from 'react'
 import { timedRows } from '#shared/text/time.ts'
 import { renderMailer, Text, Card, Button } from '@dorado/components/email'
 import { directionsUrl, mediaUrl } from '#documents/emails/links.ts'
-import { orderLabel } from '#documents/emails/rules.ts'
 import type { ScheduleMail } from '@dorado/contracts'
 
 export function subject(mail: ScheduleMail): string {
-  return `See you tomorrow - ${orderLabel(mail.direction, mail.order_number)}`
+  return `See you tomorrow - ${mail.order_reference}`
 }
 
 export function render(mail: ScheduleMail): string {

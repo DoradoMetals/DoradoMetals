@@ -1,6 +1,5 @@
 import fs from 'fs'
 import path from 'path'
-import { formatSalesOrderNumber } from '#shared/utils/formatOrderNumbers.ts'
 import { fileURLToPath } from 'url'
 import type { OrderPricing, OrderView } from '@dorado/contracts'
 
@@ -83,7 +82,7 @@ export function renderSalesOrderToSupplierEmail({
     .replace('[SPOTS_ROWS]', spotsHtml)
     .replace('[ORDER_ROWS]', orderRows)
     .replace('[ORDER_TOTAL]', total)
-    .replace('[ORDER_NUMBER]', formatSalesOrderNumber(order.order.number))
+    .replace('[ORDER_REFERENCE]', order.reference)
     .replace('[CUSTOMER_NAME]', order.user?.name ?? '')
 
   return layout.replace('[BODY]', content)
