@@ -42,6 +42,6 @@ export const HoldAtLocation = z
 export type HoldAtLocation = z.infer<typeof HoldAtLocation>
 
 export const LocationView = Location.extend(
-  Address.pick({ line_1: true, city: true, state: true }).shape
+  Address.pick({ line_1: true, line_2: true, city: true, state: true, zip: true }).shape
 )
 export type LocationView = z.infer<typeof LocationView>

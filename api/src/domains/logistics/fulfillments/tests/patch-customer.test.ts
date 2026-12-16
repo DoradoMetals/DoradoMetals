@@ -13,6 +13,7 @@ import {
   anAddress,
   anUnknownId,
   carrierServiceId,
+  onlyOffices,
   packageId,
   refinerId,
 } from '#shared/testing/builders/index.ts'
@@ -116,9 +117,47 @@ for (const who of WHO) {
     })
   })
 
-  test(`${who}: a draft direct body with no staff key is stored`, async () => {
+  test(`${who}: a sale draft direct body with no staff key is stored`, async () => {
     await inWorld(async (c) => {
       const person = await personOf(c, who)
+      const [office] = await onlyOffices(c, 2)
+      const { fulfillment_id } = await aDraftOf(c, person, 'DIRECT', 'sale')
+      const body = { direct: { location_id: office!.id, start_time: START } }
+      const before = await storedChoices(c, fulfillment_id)
+
+      const res = await as(person, () => patch(fulfillment_id, body))
+
+      assert.equal(res.status, 200, res.text)
+      const after = await storedChoices(c, fulfillment_id)
+      assert.equal(field(after.direct, 'location_id'), office!.id)
+      assert.equal(new Date(field(after.direct, 'start_time') as string).toISOString(), START)
+      for (const [key] of DIRECT_STAFF) {
+        assert.equal(field(after.direct, key), field(before.direct, key), `${key} moved`)
+      }
+    })
+  })
+
+  test(`${who}: a purchase draft direct body naming a location is refused with 403 and stores nothing`, async () => {
+    await inWorld(async (c) => {
+      const person = await personOf(c, who)
+      const [office] = await onlyOffices(c, 2)
+      const { fulfillment_id } = await aDraftOf(c, person, 'DIRECT')
+      const before = await storedChoices(c, fulfillment_id)
+      assert.equal(field(before.direct, 'location_id'), null)
+
+      const res = await as(person, () =>
+        patch(fulfillment_id, { direct: { location_id: office!.id, start_time: START } })
+      )
+
+      assert.equal(res.status, 403, res.text)
+      assert.deepEqual(await storedChoices(c, fulfillment_id), before)
+    })
+  })
+
+  test(`${who}: a purchase draft direct body with a start time alone is stored`, async () => {
+    await inWorld(async (c) => {
+      const person = await personOf(c, who)
+      await onlyOffices(c, 2)
       const { fulfillment_id } = await aDraftOf(c, person, 'DIRECT')
       const body = await aCustomerBody(c, person, 'DIRECT')
       const before = await storedChoices(c, fulfillment_id)
@@ -127,9 +166,8 @@ for (const who of WHO) {
 
       assert.equal(res.status, 200, res.text)
       const after = await storedChoices(c, fulfillment_id)
-      assert.equal(field(after.direct, 'location_id'), body.direct!.location_id)
       assert.equal(new Date(field(after.direct, 'start_time') as string).toISOString(), START)
-      for (const [key] of DIRECT_STAFF) {
+      for (const key of ['location_id', 'assigned_employee_id']) {
         assert.equal(field(after.direct, key), field(before.direct, key), `${key} moved`)
       }
     })

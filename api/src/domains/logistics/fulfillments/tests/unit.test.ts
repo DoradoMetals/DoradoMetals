@@ -232,3 +232,42 @@ test("a sale's outbound parcel still owes its delivery service", () => {
   assert.deepEqual(missingFor(aSaleParcel(null), []), ['carrier_service_id'])
   assert.deepEqual(missingFor(aSaleParcel('0e4c8a12-0000-0000-0000-000000000001'), []), [])
 })
+
+const aDirect = (
+  direction: 'purchase' | 'sale',
+  direct: { location_id: string | null; start_time: string | null }
+) =>
+  ({
+    method: { category: 'DIRECT', type: 'APPOINTMENT', direction },
+    parcel: null,
+    pickup: null,
+    direct,
+  }) as unknown as Parameters<typeof missingFor>[0]
+
+const OFFICE = '0e4c8a12-0000-0000-0000-000000000002'
+const AT = '2026-10-01T15:00:00.000Z'
+
+test('a sale direct owes its location and its start time', () => {
+  assert.deepEqual(missingFor(aDirect('sale', { location_id: null, start_time: null }), []), [
+    'location_id',
+    'start_time',
+  ])
+  assert.deepEqual(missingFor(aDirect('sale', { location_id: OFFICE, start_time: null }), []), [
+    'start_time',
+  ])
+  assert.deepEqual(missingFor(aDirect('sale', { location_id: null, start_time: AT }), []), [
+    'location_id',
+  ])
+  assert.deepEqual(missingFor(aDirect('sale', { location_id: OFFICE, start_time: AT }), []), [])
+})
+
+test('a purchase direct owes its start time and no location', () => {
+  assert.deepEqual(missingFor(aDirect('purchase', { location_id: null, start_time: null }), []), [
+    'start_time',
+  ])
+  assert.deepEqual(missingFor(aDirect('purchase', { location_id: OFFICE, start_time: null }), []), [
+    'start_time',
+  ])
+  assert.deepEqual(missingFor(aDirect('purchase', { location_id: null, start_time: AT }), []), [])
+  assert.deepEqual(missingFor(aDirect('purchase', { location_id: OFFICE, start_time: AT }), []), [])
+})

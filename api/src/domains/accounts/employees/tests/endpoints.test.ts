@@ -49,14 +49,12 @@ test('the location list answers the offices a pickup, appointment or drop-off na
   )
 })
 
-test('both lists are admin-only', async () => {
+test('the employee list is staff-only', async () => {
   await inPinnedTransaction(
     async (c) => {
       const customer = await aUser(c)
       await as({ ...customer, role: 'user' }, async () => {
-        for (const url of ['/api/employees', '/api/locations']) {
-          assert.equal((await request(app).get(url)).status, 403, url)
-        }
+        assert.equal((await request(app).get('/api/employees')).status, 403)
       })
       await anonymous(async () => {
         assert.equal((await request(app).get('/api/employees')).status, 401)
