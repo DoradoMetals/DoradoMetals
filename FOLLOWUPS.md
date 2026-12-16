@@ -287,6 +287,43 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 69 (`cancelled-labels`, 2026-12-15)
+
+- **`cancelled-labels` is merged.** Migration 316 is on dev; genesis
+  baseline is 002-316.
+- **A number another shipment holds answers 500** on
+  `POST /api/shipments/:id/tracking` (23505 on
+  `shipments_tracking_number_unique`). Nothing is written. Map it to a
+  409 in `rules.ts`.
+- **Deleting a carrier service that a cancelled label names answers
+  500** (23503). Refuse it by name, or keep the service disabled.
+- **The delivery dates of the retired label stay on the shipment** after
+  a relabel until the first refresh of the new number.
+- **A staff number edit over a bought label retires it as `edited` and
+  sends no void to the carrier.** Decide whether the edit offers the
+  void.
+- **`labels.record` writes the bought number with no retire** when staff
+  entered a number while the shipment was `Label Pending`. Route it
+  through the retire.
+- **`orders.trackShipment(order_id, shipment_id, n)` trusts its caller
+  to pair the two ids.** One caller. Read the link inside it.
+- **`useTrackCancelledLabel` invalidates `keys.orders.all()`.** Narrow
+  it to the order's shipments once the hook holds the order id.
+- **`cancelled_by_id` is null for a retire with no actor** (a job).
+  Decide whether a system actor is wanted.
+- **`audit:silent-mutations` does not read a statement that starts with
+  `WITH`**, and its `CEILING` has no reason line.
+- **Migration 316 adds its foreign key validated and its indexes in
+  line.** Fine at dev's row counts; note for production day.
+- **The tracking body drops an unknown key in place of refusing it**;
+  the other bodies of the route file are strict.
+- **Gate 68 failed once on `lint:script-guards`**
+  (`lint-workflows.ts --self-test` "exited 0 without saying it ran
+  one") while a lane ran vitest beside it; alone and on the second full
+  run it passed. Start no lane run while a gate runs. The cause is not
+  found: the self-test prints 72 KB and the guard reads that output for
+  its marker.
+
 ### Left by gate 68 (`draft-lock`, 2026-12-15)
 
 - **`draft-lock` is merged.** No migration.
