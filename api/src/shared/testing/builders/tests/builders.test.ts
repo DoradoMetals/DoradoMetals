@@ -19,6 +19,9 @@ import {
   aRefiningOrder,
   aLead,
   aReview,
+  aLocation,
+  officesOf,
+  onlyOffices,
   anUnknownId,
 } from '#shared/testing/builders/index.ts'
 
@@ -320,4 +323,50 @@ test('nothing a builder writes survives the rollback', async () => {
   assert.equal(await assertNothingEscaped('auth.users', 'id = $1', [userId]), 0)
   assert.equal(await assertNothingEscaped('exchange.users', 'id = $1', [userId]), 0)
   assert.equal(await assertNothingEscaped('orders.orders', 'id = $1', [orderId]), 0)
+})
+
+test('a built location has the type, the state and the address it was asked for', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      const closed = await aLocation(c, {
+        type: 'DORADO_OFFICE',
+        enabled: false,
+        line_2: 'Suite 9',
+      })
+      const carrier = await aLocation(c, { type: 'FEDEX_OFFICE' })
+
+      const { rows } = await c.query(
+        `SELECT l.type, l.enabled, l.organization_id, o.type AS organization_type, a.line_2
+           FROM places.locations l
+           JOIN organizations.organizations o ON o.id = l.organization_id
+           JOIN places.addresses a ON a.id = l.address_id
+          WHERE l.id = ANY($1)
+          ORDER BY l.type`,
+        [[closed.id, carrier.id]]
+      )
+      assert.equal(rows.length, 2)
+      assert.deepEqual(
+        rows.map((r) => [r.type, r.enabled, r.organization_type, r.line_2]),
+        [
+          ['DORADO_OFFICE', false, 'DORADO', 'Suite 9'],
+          ['FEDEX_OFFICE', true, 'CARRIER', null],
+        ]
+      )
+    },
+    { lock: LOCKS.ADDRESSES }
+  )
+})
+
+test('the offices of a transaction are set to a count, and a disabled or other location is no office', async () => {
+  await inRollback(
+    async (c: PoolClient) => {
+      for (const count of [0, 1, 3]) {
+        const built = await onlyOffices(c, count)
+        await aLocation(c, { type: 'DORADO_OFFICE', enabled: false })
+        await aLocation(c, { type: 'REFINER_OFFICE' })
+        assert.deepEqual(await officesOf(c), built.map((office) => office.id).sort())
+      }
+    },
+    { lock: LOCKS.ADDRESSES }
+  )
 })

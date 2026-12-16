@@ -11,6 +11,7 @@ import {
   anAddress,
   fulfillmentMethodId,
   anUnknownId,
+  onlyOffices,
 } from '#shared/testing/builders/index.ts'
 import * as methods from '#db/fulfillments/methods/repo.ts'
 import * as fulfillments from '#db/fulfillments/repo.ts'
@@ -26,6 +27,7 @@ afterAll(async () => {
 })
 
 const inRollback = rollbackIn({ lock: LOCKS.FULFILLMENTS })
+const inRollbackWithAddresses = rollbackIn({ lock: [LOCKS.FULFILLMENTS, LOCKS.ADDRESSES] })
 
 async function freeOrder(c: PoolClient, direction: 'purchase' | 'sale') {
   const user = await aUser(c)
@@ -388,11 +390,33 @@ test('a PICKUP draft owes its address and a time, and a patch clears them', asyn
   })
 })
 
-test('a DIRECT draft owes a location and a time', async () => {
-  await inRollback(async (c: PoolClient) => {
+test('a purchase DIRECT draft owes a time and no location', async () => {
+  await inRollbackWithAddresses(async (c: PoolClient) => {
+    await onlyOffices(c, 2)
     const draft = await service.createDraft(
       (await methodOf(c, 'APPOINTMENT', 'purchase')).id,
       'purchase',
+      c
+    )
+    assert.ok(draft.direct, 'a DIRECT draft has no store-visit row')
+    assert.deepEqual(draft.missing, ['start_time'])
+
+    const patched = await service.patchChoices(
+      draft.fulfillment.id,
+      { direct: { start_time: '2026-09-05T15:00:00Z' } },
+      c
+    )
+    assert.deepEqual(patched.missing, [])
+    assert.equal(await service.addressIdOf(draft.fulfillment.id, c), null)
+  })
+})
+
+test('a sale DIRECT draft owes a location and a time', async () => {
+  await inRollbackWithAddresses(async (c: PoolClient) => {
+    const [office] = await onlyOffices(c, 2)
+    const draft = await service.createDraft(
+      (await methodOf(c, 'APPOINTMENT', 'sale')).id,
+      'sale',
       c
     )
     assert.ok(draft.direct, 'a DIRECT draft has no store-visit row')
@@ -400,13 +424,27 @@ test('a DIRECT draft owes a location and a time', async () => {
 
     const patched = await service.patchChoices(
       draft.fulfillment.id,
-      { direct: { location_id: await aLocation(c), start_time: '2026-09-05T15:00:00Z' } },
+      { direct: { location_id: office!.id, start_time: '2026-09-05T15:00:00Z' } },
       c
     )
     assert.deepEqual(patched.missing, [])
-    assert.equal(await service.addressIdOf(draft.fulfillment.id, c), null)
   })
 })
+
+for (const direction of ['purchase', 'sale'] as const) {
+  test(`a ${direction} DIRECT draft made with exactly one office holds it and owes a time`, async () => {
+    await inRollbackWithAddresses(async (c: PoolClient) => {
+      const [office] = await onlyOffices(c, 1)
+      const draft = await service.createDraft(
+        (await methodOf(c, 'APPOINTMENT', direction)).id,
+        direction,
+        c
+      )
+      assert.equal(draft.direct?.location_id, office!.id)
+      assert.deepEqual(draft.missing, ['start_time'])
+    })
+  })
+}
 
 test('a patch for the wrong category is refused', async () => {
   await inRollback(async (c: PoolClient) => {

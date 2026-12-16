@@ -1,6 +1,7 @@
 import { Conflict, Forbidden, Invalid, NotFound } from '#shared/errors.ts'
 import type {
   CarrierHandoff,
+  Direction,
   FulfillmentActions,
   FulfillmentCategory,
   FulfillmentCreateBody,
@@ -166,7 +167,7 @@ export function missingFor(
     return missing
   }
 
-  if (!direct?.location_id) missing.push('location_id')
+  if (method.direction === 'sale' && !direct?.location_id) missing.push('location_id')
   if (!direct?.start_time) missing.push('start_time')
   return missing
 }
@@ -330,6 +331,18 @@ export function assertCustomerDraft(
       `fulfillment ${fulfillment_id} belongs to an order - only staff change its choices`
     )
   }
+}
+
+export function assertCustomerNamesOffice(direction: Direction, fulfillment_id: string): void {
+  if (direction !== 'sale') {
+    throw new Forbidden(
+      `fulfillment ${fulfillment_id} is a purchase - only staff name the location of its visit`
+    )
+  }
+}
+
+export function assertOffice(is_office: boolean, location_id: string): void {
+  if (!is_office) throw new Invalid(`location ${location_id} is not an office`)
 }
 
 export function assertOwnedDraft(owner: string | null, caller: string | null, id: string): void {
