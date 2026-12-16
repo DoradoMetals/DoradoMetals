@@ -178,6 +178,9 @@ export const identifierFor = (type: string, value: string): string =>
 export const temporaryEmailFor = (phone_number: string): string =>
   `${phone_number.replace(/\D/g, '')}@${TEMP_EMAIL_DOMAIN}`
 
+export const isTemporaryEmail = (email: string): boolean =>
+  email.toLowerCase().endsWith(`@${TEMP_EMAIL_DOMAIN}`)
+
 export function destinationOf(
   channel: OtpChannel,
   phone_number: string | null,

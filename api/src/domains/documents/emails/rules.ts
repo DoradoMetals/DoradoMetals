@@ -1,8 +1,9 @@
 import { Invalid } from '#shared/errors.ts'
 import type { Delivery, ResendEventOutcome } from '#providers/resend/index.ts'
 import type { EmailOutcome } from '#documents/emails/record.ts'
-import type { EmailKind, MailerRow } from '@dorado/contracts'
+import type { EmailKind, MailerAddressee, MailerRow } from '@dorado/contracts'
 import { maskEmail, maskPhone } from '#shared/text/mask.ts'
+import { isTemporaryEmail } from '#accounts/auth/rules.ts'
 
 const messageIdOf = (result: unknown): string | null => {
   const id = (result as { messageId?: unknown } | null | undefined)?.messageId
@@ -22,6 +23,17 @@ export function assertDelivered(
 
 export function assertAddressee<T>(mail: T | null | undefined, lead_id: string): asserts mail is T {
   if (!mail) throw new Invalid(`lead ${lead_id} has no email to send to`)
+}
+
+export function hasAddressee<T extends MailerAddressee>(mail: T | null | undefined): mail is T {
+  return !!mail && mail.email.length > 0 && !isTemporaryEmail(mail.email)
+}
+
+export function assertOrderAddressee<T extends MailerAddressee>(
+  mail: T | null | undefined,
+  order_id: string
+): asserts mail is T {
+  if (!hasAddressee(mail)) throw new Invalid(`order ${order_id} has no email to send to`)
 }
 
 export function payoutRoute(method: string | null, last_four: string | null): string {
