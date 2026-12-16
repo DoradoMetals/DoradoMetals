@@ -287,6 +287,19 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 72 (`document-names`, 2026-12-15)
+
+- **`document-names` is merged.** No migration.
+- **A send on an order with no email to mail to answers 200.** Lane
+  `send-addressee` (spec written): the three document sends answer 422,
+  the answer the lead document send gives, and write nothing. This
+  replaces the 409 named under gate 71.
+- **`POST /api/emails/pickup_complete` answers 200 whatever its mailer
+  did.** Lane after `send-addressee`: the route says what happened.
+- **The customer's order screen and the lead documents** keep their own
+  name lists. Bring them under one declaration when those screens are
+  next touched.
+
 ### Left by gate 71 (`order-imports-wiring`, 2026-12-15)
 
 - **`order-imports-wiring` is merged.** Frontend only; no migration.

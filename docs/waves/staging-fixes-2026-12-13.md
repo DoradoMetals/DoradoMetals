@@ -1655,6 +1655,17 @@ he can veto; none is a ruling until he reads it.
      calls. An import row offers no import action.
      `app/admin/orders/_api/mutations.ts` exports the two import calls.
 
+190. **`document-names`.** The names of an order document (spec
+     `docs/waves/document-names.md`; no migration, no change of
+     appearance). `@dorado/contracts` declares `OrderDocumentName`, ten
+     names, and `OrderDocument.name` is that enum. The map of pdf kind
+     to name in `orders/rules.ts` is typed by it; no row is named by
+     its kind, and the list holds an import only when its kind has a
+     name. `RefiningOrderDocument.name` stays a string. `DOCUMENT_NAMES`
+     gains `Sales Invoice` and `Quote Estimate` (sixteen names); the
+     staff documents card renders both rows. A frontend test holds every
+     `OrderDocumentName` in `DOCUMENT_NAMES`.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
