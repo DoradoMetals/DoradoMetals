@@ -5,7 +5,14 @@ import { Documents, DOCUMENT_NAMES, type DocumentName, type DocumentRow } from '
 
 import { formatStamp } from '@/shared/utils/formatStamp'
 
-import { fetchDocument, useDocuments, useImportDocument, useSendDocument } from '../_api'
+import {
+  fetchDocument,
+  fetchImport,
+  useDocuments,
+  useImportDocument,
+  useSendDocument,
+  useSendImport,
+} from '../_api'
 import { saveBlob } from '../_lib'
 
 const known = (name: string): name is DocumentName =>
@@ -14,29 +21,35 @@ const known = (name: string): name is DocumentName =>
 export function OrderDocuments({ orderId }: { orderId: string }) {
   const documents = useDocuments(orderId)
   const send = useSendDocument(orderId)
+  const sendImport = useSendImport(orderId)
   const upload = useImportDocument(orderId)
   const picker = React.useRef<HTMLInputElement>(null)
   const importing = React.useRef<string | null>(null)
 
   const rows: DocumentRow[] = (documents.data ?? [])
     .filter((doc) => known(doc.name))
-    .map((doc) => ({
-      id: doc.kind,
-      name: doc.name as DocumentName,
-      state: doc.available ? 'available' : 'unavailable',
-      format: 'PDF',
-      bytes: doc.size_bytes ?? undefined,
-      date: doc.created_at ? formatStamp(doc.created_at) : undefined,
-      showSend: true,
-      showImport: !doc.available,
-      onDownload: () =>
-        fetchDocument(orderId, doc.kind).then((blob) => saveBlob(blob, `${doc.name}.pdf`)),
-      onSend: () => send.mutate(doc.kind),
-      onImport: () => {
-        importing.current = doc.kind
-        picker.current?.click()
-      },
-    }))
+    .map((doc) => {
+      const pdfId = doc.imported ? doc.pdf_id : null
+      return {
+        id: pdfId ?? doc.kind,
+        name: doc.name as DocumentName,
+        state: doc.available ? 'available' : 'unavailable',
+        format: 'PDF',
+        bytes: doc.size_bytes ?? undefined,
+        date: doc.created_at ? formatStamp(doc.created_at) : undefined,
+        showSend: true,
+        showImport: !doc.imported && !doc.available,
+        onDownload: () =>
+          (pdfId ? fetchImport(orderId, pdfId) : fetchDocument(orderId, doc.kind)).then((blob) =>
+            saveBlob(blob, `${doc.name}.pdf`)
+          ),
+        onSend: () => (pdfId ? sendImport.mutate(pdfId) : send.mutate(doc.kind)),
+        onImport: () => {
+          importing.current = doc.kind
+          picker.current?.click()
+        },
+      }
+    })
 
   return (
     <>
