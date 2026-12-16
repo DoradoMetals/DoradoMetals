@@ -287,6 +287,12 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 73 (`send-addressee`, 2026-12-15)
+
+- **`send-addressee` is merged.** No migration.
+- **`POST /api/emails/pickup_complete` answers 200 whatever its mailer
+  did.** Lane after this one: the route says what happened.
+
 ### Left by gate 72 (`document-names`, 2026-12-15)
 
 - **`document-names` is merged.** No migration.

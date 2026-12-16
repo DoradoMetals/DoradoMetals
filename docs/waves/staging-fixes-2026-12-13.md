@@ -1666,6 +1666,17 @@ he can veto; none is a ruling until he reads it.
      staff documents card renders both rows. A frontend test holds every
      `OrderDocumentName` in `DOCUMENT_NAMES`.
 
+191. **`send-addressee`.** A document send and its addressee (spec
+     `docs/waves/send-addressee.md`; no migration, no screen). The three
+     document sends of an order (`POST /api/orders/:id/documents/:kind/send`,
+     `POST /api/orders/:id/imports/:pdf_id/send`,
+     `POST /api/emails/purchase_order_priced`) answer 422 for an order
+     with no addressee: no user, an empty email, or the placeholder a
+     phone sign-up holds. The check stands before the render and the
+     store, and the guards refuse first. `hasAddressee` in
+     `documents/emails/rules.ts` is the one condition; every order
+     mailer reads it and sends nothing to such an order.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
