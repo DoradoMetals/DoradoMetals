@@ -461,7 +461,7 @@ export async function cancel(
     )
   })
 
-  if (shipment_id) await buy(shipment_id)
+  if (shipment_id) await attempt(`return label of shipment ${shipment_id}`, () => buy(shipment_id))
 
   return await viewOf(order_id)
 }

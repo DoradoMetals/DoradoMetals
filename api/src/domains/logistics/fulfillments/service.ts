@@ -368,6 +368,12 @@ export async function setMethod(
     )
   }
 
+  if (target.category !== 'SHIPMENT') {
+    for (const link of await shipmentLinks.getFor(id, executor)) {
+      rules.assertParcelUnclaimed(await shipments.lock(link.shipment_id, executor), id)
+    }
+  }
+
   await fulfillments.update(id, { method_id }, executor)
 
   if (target.category !== 'PICKUP') await pickups.remove(id, executor)

@@ -96,6 +96,26 @@ export async function claimForLabel(id: string, executor?: Executor): Promise<bo
   return rowCount === 1
 }
 
+export async function releaseClaim(id: string, executor?: Executor): Promise<boolean> {
+  const { rowCount } = await query(sql('release_claim'), [id], executor)
+  return rowCount === 1
+}
+
+export async function recordLabel(
+  id: string,
+  tracking_number: string | null,
+  label: Uint8Array,
+  cost: number | null,
+  executor?: Executor
+): Promise<boolean> {
+  const { rowCount } = await query(
+    sql('record_label'),
+    [id, tracking_number, label, cost],
+    executor
+  )
+  return rowCount === 1
+}
+
 export async function getMany(ids: string[], executor?: Executor): Promise<OrderViewShipment[]> {
   if (ids.length === 0) return []
   const { rows } = await query<OrderViewShipment>(sql('get_many'), [ids], executor)

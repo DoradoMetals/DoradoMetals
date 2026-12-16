@@ -22,14 +22,16 @@ import * as checkoutService from '#checkout/service.ts'
 import * as pricing from '#pricing/index.ts'
 
 import withTransaction from '#shared/db/withTransaction.ts'
+import { attempt } from '#shared/attempt.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import type {
   Address,
   CancelledLabelReason,
-  CarrierPickupBooking,
+  CarrierPurchase,
   HoldAtLocation,
   Parcel,
   ParcelSchedule,
+  ShipmentRead,
 } from '@dorado/contracts'
 
 export async function sealForPlacement(
@@ -114,8 +116,8 @@ export async function buyLabel(shipment_id: string): Promise<void> {
   const shipment = await shipmentsRepo.getOne(shipment_id)
   rules.assertShipment(shipment, shipment_id)
   rules.assertUnlabelled(shipment.tracking_number, shipment_id)
+  rules.assertUnclaimed(shipment.shipping_status, shipment_id)
   rules.assertParcelChosen(shipment, shipment_id)
-  await claim(shipment_id)
 
   const link = await shipmentService.getOrderLink(shipment_id)
   rules.assertLabelledOrder(link, shipment_id)
@@ -148,44 +150,48 @@ export async function buyLabel(shipment_id: string): Promise<void> {
     ),
     parcel.serviceType
   )
-  const labelData = await shippingOps.createLabel(
-    parcel.carrier_id,
-    undefined,
-    requests.inboundLabelRequest(shipper, personName, parcel, await holdLocation())
-  )
-  const label = await shippingOperations.labelBufferOrVoid(labelData)
-  const booking = parcel.schedule
-    ? await shippingOps.createPickup(
-        parcel.carrier_id,
-        undefined,
-        requests.pickupRequest(
-          shipper,
-          personName,
-          parcel,
-          parcel.schedule,
-          labelData.tracking_number
-        )
-      )
-    : null
+  const request = requests.inboundLabelRequest(shipper, personName, parcel, await holdLocation())
+  const purchase = await shippingOps.labelPurchase(parcel.carrier_id, undefined)
 
-  await record(
-    order_id,
-    shipment_id,
-    netCharge,
-    parcel.serviceType,
-    labelData.tracking_number,
-    label,
-    parcel.schedule,
-    booking
-  )
+  await claim(shipment_id)
+  const bought = await purchase(request)
+  const label = await labelOf(shipment_id, bought)
+
+  const recorded = await withTransaction(async (tx) => {
+    const written = await shipmentService.recordLabel(
+      shipment_id,
+      bought.tracking_number,
+      label,
+      netCharge,
+      tx
+    )
+    if (written) {
+      await orderTransactions.update(
+        order_id,
+        { shipping: netCharge, shipping_service: parcel.serviceType },
+        {},
+        tx
+      )
+    }
+    return written
+  })
+  const voided = recorded ? false : await voidBought(bought.tracking_number)
+  rules.assertRecorded(recorded, voided, shipment_id)
+
+  const schedule = parcel.schedule
+  if (schedule) {
+    await attempt(`carrier pickup for shipment ${shipment_id}`, () =>
+      bookPickup(shipment_id, parcel, schedule, shipper, personName, bought.tracking_number)
+    )
+  }
 }
 
 export async function buyReturnLabel(shipment_id: string): Promise<void> {
   const shipment = await shipmentsRepo.getOne(shipment_id)
   rules.assertShipment(shipment, shipment_id)
   rules.assertUnlabelled(shipment.tracking_number, shipment_id)
+  rules.assertUnclaimed(shipment.shipping_status, shipment_id)
   rules.assertParcelChosen(shipment, shipment_id)
-  await claim(shipment_id)
 
   const link = await shipmentService.getOrderLink(shipment_id)
   rules.assertLabelledOrder(link, shipment_id)
@@ -201,30 +207,23 @@ export async function buyReturnLabel(shipment_id: string): Promise<void> {
     null
   )
 
-  const labelData = await shippingOps.createLabel(
-    parcel.carrier_id,
-    undefined,
-    requests.returnLabelRequest(
-      await customerName(order_id),
-      await snapshotOf(order_id, shipment_id),
-      parcel,
-      await holdLocation()
-    )
+  const request = requests.returnLabelRequest(
+    await customerName(order_id),
+    await snapshotOf(order_id, shipment_id),
+    parcel,
+    await holdLocation()
   )
-  const label = await shippingOperations.labelBufferOrVoid(labelData)
+  const purchase = await shippingOps.labelPurchase(parcel.carrier_id, undefined)
 
-  await withTransaction((tx) =>
-    shipmentService.update(
-      shipment_id,
-      {
-        tracking_number: labelData.tracking_number,
-        label,
-        label_type: 'Generated',
-        shipping_status: 'Label Created',
-      },
-      tx
-    )
+  await claim(shipment_id)
+  const bought = await purchase(request)
+  const label = await labelOf(shipment_id, bought)
+
+  const recorded = await withTransaction((tx) =>
+    shipmentService.recordLabel(shipment_id, bought.tracking_number, label, null, tx)
   )
+  const voided = recorded ? false : await voidBought(bought.tracking_number)
+  rules.assertRecorded(recorded, voided, shipment_id)
 }
 
 export const buyOutboundLabel = buyReturnLabel
@@ -234,6 +233,39 @@ export const voidTracking = shippingOperations.voidTracking
 async function claim(shipment_id: string): Promise<void> {
   const claimed = await withTransaction((tx) => shipmentsRepo.claimForLabel(shipment_id, tx))
   rules.assertClaimed(claimed, shipment_id)
+}
+
+async function release(shipment_id: string): Promise<boolean> {
+  return await withTransaction((tx) => shipmentsRepo.releaseClaim(shipment_id, tx))
+}
+
+export async function releaseClaim(shipment_id: string): Promise<ShipmentRead> {
+  rules.assertShipment(await shipmentsRepo.getRead(shipment_id), shipment_id)
+  rules.assertReleased(await release(shipment_id), shipment_id)
+  const released = await shipmentsRepo.getRead(shipment_id)
+  rules.assertShipment(released, shipment_id)
+  return released
+}
+
+async function labelOf(shipment_id: string, bought: CarrierPurchase): Promise<Buffer> {
+  if (rules.refused(bought)) await release(shipment_id)
+  rules.assertBought(bought, shipment_id)
+  return await shippingOperations.labelBufferOrVoid(bought, (tracking_number) =>
+    voidUnfiled(shipment_id, tracking_number)
+  )
+}
+
+async function voidUnfiled(
+  shipment_id: string,
+  tracking_number: string | null | undefined
+): Promise<boolean> {
+  if (!(await voidBought(tracking_number))) return false
+  await release(shipment_id)
+  return true
+}
+
+async function voidBought(tracking_number: string | null | undefined): Promise<boolean> {
+  return tracking_number ? await voidTracking(tracking_number) : false
 }
 
 export async function returnDeclaredValue(
@@ -249,45 +281,29 @@ export async function returnDeclaredValue(
   )
 }
 
-async function record(
-  order_id: string,
+async function bookPickup(
   shipment_id: string,
-  netCharge: number,
-  service: string,
-  tracking_number: string | null,
-  label: Uint8Array,
-  schedule: ParcelSchedule | null,
-  booking: CarrierPickupBooking | null
+  parcel: Parcel,
+  schedule: ParcelSchedule,
+  shipper: Address,
+  personName: string,
+  tracking_number: string | null
 ): Promise<void> {
-  await withTransaction(async (tx) => {
-    await orderTransactions.update(
-      order_id,
-      { shipping: netCharge, shipping_service: service },
-      {},
-      tx
-    )
-    await shipmentService.update(
+  const booking = await shippingOps.createPickup(
+    parcel.carrier_id,
+    undefined,
+    requests.pickupRequest(shipper, personName, parcel, schedule, tracking_number)
+  )
+  await withTransaction((tx) =>
+    pickupService.recordForShipment(
       shipment_id,
-      {
-        tracking_number,
-        label,
-        label_type: 'Generated',
-        shipping_status: 'Label Created',
-        cost: netCharge,
-      },
+      schedule.date,
+      schedule.time,
+      booking.confirmationNumber,
+      booking.location,
       tx
     )
-    if (booking && schedule) {
-      await pickupService.recordForShipment(
-        shipment_id,
-        schedule.date,
-        schedule.time,
-        booking.confirmationNumber,
-        booking.location,
-        tx
-      )
-    }
-  })
+  )
 }
 
 async function holdLocation(): Promise<HoldAtLocation> {

@@ -11,6 +11,7 @@ import type {
   ShipmentClaimPatchBody,
   ShipmentClaimView,
   ShipmentPatch,
+  ShipmentRead,
   ShipmentTrackingBody,
   ShipmentView,
   ShippingCancelLabelBody,
@@ -112,6 +113,12 @@ export function useRecordShipmentTracking(orderId: string) {
 export function useBuyLabel(orderId: string) {
   return useShipmentWrite(orderId, (shipment_id: string) =>
     apiRequest<ShipmentView>('POST', `/shipments/${shipment_id}/label`, {})
+  )
+}
+
+export function useReleaseLabelClaim(orderId: string) {
+  return useShipmentWrite(orderId, (shipment_id: string) =>
+    apiRequest<ShipmentRead>('POST', `/shipments/${shipment_id}/label/release`)
   )
 }
 

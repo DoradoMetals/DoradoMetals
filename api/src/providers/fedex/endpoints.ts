@@ -1,7 +1,9 @@
 import { requiredEnv } from '#shared/env/required.ts'
 import axios from 'axios'
 import { isTestRun } from '#shared/testing/is-test-run.ts'
-import { FEDEX_OAUTH_TOKEN_PATH } from '#providers/fedex/constants.ts'
+import { FEDEX_OAUTH_TOKEN_PATH, FEDEX_TIMEOUT_MS } from '#providers/fedex/constants.ts'
+
+const http = axios.create({ timeout: FEDEX_TIMEOUT_MS })
 
 const sandbox = () => process.env.FEDEX_ENV === 'sandbox'
 
@@ -28,7 +30,7 @@ async function fetchOAuthToken({
   clientId: string
   clientSecret: string
 }) {
-  const response = await axios.post(
+  const response = await http.post(
     base() + FEDEX_OAUTH_TOKEN_PATH,
     new URLSearchParams({
       grant_type: 'client_credentials',
@@ -90,7 +92,7 @@ export async function fedexPost({
   payload: unknown
 }) {
   refuseInTests(`POST ${path}`)
-  const res = await axios.post(base() + path, payload, { headers: authHeaders(token) })
+  const res = await http.post(base() + path, payload, { headers: authHeaders(token) })
   return res.data
 }
 
@@ -104,6 +106,27 @@ export async function fedexPut({
   payload: unknown
 }) {
   refuseInTests(`PUT ${path}`)
-  const res = await axios.put(base() + path, payload, { headers: authHeaders(token) })
+  const res = await http.put(base() + path, payload, { headers: authHeaders(token) })
   return res.data
+}
+
+type FedexErrors = { errors?: { message?: string }[] }
+
+function refusalOf(err: unknown): string | null {
+  const answer = (err as { response?: { status?: number; data?: FedexErrors } } | null)?.response
+  const status = answer?.status ?? 0
+  if (status < 400 || status > 499) return null
+  const said = (answer?.data?.errors ?? []).flatMap((e) => (e.message ? [e.message] : []))
+  return said.length ? said.join('; ') : `the carrier refused the request with HTTP ${status}`
+}
+
+// A 4xx answer is the carrier's refusal and holds no data; any other failure throws.
+export async function fedexPostOrRefusal(request: Parameters<typeof fedexPost>[0]) {
+  try {
+    return { data: await fedexPost(request), refusal: null }
+  } catch (err) {
+    const refusal = refusalOf(err)
+    if (refusal === null) throw err
+    return { data: undefined, refusal }
+  }
 }

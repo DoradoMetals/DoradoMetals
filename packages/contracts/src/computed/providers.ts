@@ -93,5 +93,8 @@ export const CarrierLabel = z.object({
 })
 export type CarrierLabel = z.infer<typeof CarrierLabel>
 
+export const CarrierPurchase = CarrierLabel.extend({ refusal: z.string().nullable() })
+export type CarrierPurchase = z.infer<typeof CarrierPurchase>
+
 export const ShippableCarrier = z.object({ name: z.string() })
 export type ShippableCarrier = z.infer<typeof ShippableCarrier>

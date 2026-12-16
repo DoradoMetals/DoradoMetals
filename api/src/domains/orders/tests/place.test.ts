@@ -1,10 +1,12 @@
-import { test, afterAll } from 'vitest'
+import { test, afterAll, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
 import type { PoolClient } from 'pg'
 import pool from '#pool'
 import { assertNothingEscaped, inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
+import { answers, fedexStub, labelBody, refuses, timesOut } from '#shared/testing/fedex-stub.ts'
+import type { FedexStub } from '#shared/testing/fedex-stub.ts'
 import * as place from '#orders/place.ts'
 import * as fulfillmentService from '#logistics/fulfillments/service.ts'
 import {
@@ -419,4 +421,119 @@ test('an order, its fulfillment and its parcel roll back together', async () => 
       `the rollback left a ${table} row behind`
     )
   }
+})
+
+let stub: FedexStub | null = null
+
+afterEach(() => {
+  stub?.stop()
+  stub = null
+})
+
+const placedWith = (confirmed: string[]): typeof place.LIVE => ({
+  buyLabel: place.LIVE.buyLabel,
+  authorize: async () => {},
+  confirm: async (order_id) => {
+    confirmed.push(order_id)
+  },
+})
+
+const parcelOf = async (c: PoolClient, order_id: string) =>
+  (
+    await c.query(
+      `SELECT s.shipping_status, s.tracking_number
+         FROM shipping.shipments s
+         JOIN fulfillments.shipments fs ON fs.shipment_id = s.id
+         JOIN fulfillments.fulfillments f ON f.id = fs.fulfillment_id
+        WHERE f.order_id = $1`,
+      [order_id]
+    )
+  ).rows[0]
+
+const cancelledLabelsOf = async (c: PoolClient, order_id: string) =>
+  (
+    await c.query(
+      `SELECT count(*)::int AS n
+         FROM shipping.cancelled_labels cl
+         JOIN fulfillments.shipments fs ON fs.shipment_id = cl.shipment_id
+         JOIN fulfillments.fulfillments f ON f.id = fs.fulfillment_id
+        WHERE f.order_id = $1`,
+      [order_id]
+    )
+  ).rows[0].n
+
+const basketOf = async (c: PoolClient, checkout_id: string) =>
+  (
+    await c.query(`SELECT count(*)::int AS n FROM checkout.lots WHERE checkout_id = $1`, [
+      checkout_id,
+    ])
+  ).rows[0].n
+
+const ENDS_WITH_NO_LABEL = [
+  ['a time-out', timesOut(), 'Label Pending'],
+  ['a 503', refuses(503, 'the service is unavailable'), 'Label Pending'],
+  ['a 400', refuses(400, 'the recipient address cannot be used'), null],
+  ['a 422', refuses(422, 'the recipient address cannot be used'), null],
+] as const
+
+for (const [what, reply, status] of ENDS_WITH_NO_LABEL) {
+  test(`a label purchase that ends in ${what} after the placement commits answers the order, clears the basket, confirms once and leaves the shipment ${status ?? 'empty'}`, async () => {
+    await inPinned(async (c: PoolClient) => {
+      await aWorld(c)
+      const bought = (stub = fedexStub({ replies: { label: reply } }))
+      const confirmed: string[] = []
+      const checkout_id = await primeCheckout(c)
+
+      const order = await place.place(checkout_id, placedWith(confirmed))
+
+      assert.equal(order.order.direction, 'purchase')
+      assert.equal(bought.calls.label, 1, 'the label was not asked for once')
+      assert.equal(await basketOf(c, checkout_id), 0, 'the basket was not cleared')
+      assert.deepEqual(confirmed, [order.order.id], 'the confirmation was not queued once')
+      const parcel = await parcelOf(c, order.order.id)
+      assert.deepEqual([parcel.shipping_status, parcel.tracking_number], [status, null])
+    })
+  })
+}
+
+test('a label purchase that returns a label after the placement commits records it, clears the basket and confirms once', async () => {
+  await inPinned(async (c: PoolClient) => {
+    await aWorld(c)
+    stub = fedexStub({ tracking: '794600000006' })
+    const confirmed: string[] = []
+    const checkout_id = await primeCheckout(c)
+
+    const order = await place.place(checkout_id, placedWith(confirmed))
+
+    assert.equal(await basketOf(c, checkout_id), 0)
+    assert.deepEqual(confirmed, [order.order.id])
+    const parcel = await parcelOf(c, order.order.id)
+    assert.deepEqual(
+      [parcel.shipping_status, parcel.tracking_number],
+      ['Label Created', '794600000006']
+    )
+  })
+})
+
+test('a label with no file after the placement commits is voided and leaves the shipment empty, and the placement answers the order', async () => {
+  await inPinned(async (c: PoolClient) => {
+    await aWorld(c)
+    const bought = (stub = fedexStub({
+      tracking: '794600000007',
+      replies: { label: answers(labelBody('794600000007', null)) },
+    }))
+    const confirmed: string[] = []
+
+    const order = await place.place(await primeCheckout(c), placedWith(confirmed))
+
+    assert.equal(bought.calls.cancel, 1, 'the label with no file was not voided once')
+    assert.deepEqual(confirmed, [order.order.id])
+    const parcel = await parcelOf(c, order.order.id)
+    assert.deepEqual([parcel.shipping_status, parcel.tracking_number], [null, null])
+    assert.equal(
+      await cancelledLabelsOf(c, order.order.id),
+      0,
+      'a label with no file went on record'
+    )
+  })
 })
