@@ -134,14 +134,20 @@ async function choicesFor(
 export async function aPlaceablePurchase(
   c: PoolClient,
   category: Category = 'SHIPMENT',
-  options: { method?: string; scheduled?: boolean; payout?: boolean } = {}
+  options: {
+    method?: string
+    scheduled?: boolean
+    payout?: boolean
+    choices?: FulfillmentPatchBody
+  } = {}
 ): Promise<PlaceableDraft> {
   const person = await aUser(c)
   const address = await anAddress(c, person)
   const cart = await aCart(c, person, { direction: 'purchase' }).withLots(1)
   const draft = await aHandover(c, cart.id, {
     method: options.method ?? METHOD_OF[category],
-    choices: await choicesFor(c, category, address.id, options.scheduled ?? false),
+    choices:
+      options.choices ?? (await choicesFor(c, category, address.id, options.scheduled ?? false)),
   })
   if (options.payout !== false) {
     const {

@@ -57,6 +57,7 @@ async function kindRow(order_id: string, kind: PdfKind): Promise<OrderDocument |
 export async function sendOrderDocument(order_id: string, kind: PdfKind): Promise<OrderDocument> {
   const document = await kindRow(order_id, kind)
   rules.assertDocumentAvailable(document, kind)
+  await emails.requireAddressee(order_id)
   const fresh = await rendered(document.kind, order_id)
   if (fresh) {
     const pdf_id = await persistPdf(document.kind, order_id, fresh)
@@ -161,6 +162,7 @@ export async function downloadOrderImport(
 
 export async function sendOrderImport(order_id: string, pdf_id: string): Promise<OrderDocument> {
   const document = await listedImport(order_id, pdf_id, true)
+  await emails.requireAddressee(order_id)
   const bytes = await pdfService.bytesOf(pdf_id)
   await emails.sendDocument(order_id, document.name, bytes, pdf_id)
   return document

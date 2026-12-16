@@ -287,6 +287,73 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 73 (`send-addressee`, 2026-12-15)
+
+- **`send-addressee` is merged.** No migration.
+- **`POST /api/emails/pickup_complete` answers 200 whatever its mailer
+  did.** Lane after this one: the route says what happened.
+
+### Left by gate 72 (`document-names`, 2026-12-15)
+
+- **`document-names` is merged.** No migration.
+- **A send on an order with no email to mail to answers 200.** Lane
+  `send-addressee` (spec written): the three document sends answer 422,
+  the answer the lead document send gives, and write nothing. This
+  replaces the 409 named under gate 71.
+- **`POST /api/emails/pickup_complete` answers 200 whatever its mailer
+  did.** Lane after `send-addressee`: the route says what happened.
+- **The customer's order screen and the lead documents** keep their own
+  name lists. Bring them under one declaration when those screens are
+  next touched.
+
+### Left by gate 71 (`order-imports-wiring`, 2026-12-15)
+
+- **`order-imports-wiring` is merged.** Frontend only; no migration.
+- **The staff documents card lists a row only when the component
+  library knows its name.** The API names `Sales Invoice` and
+  `Quote Estimate`; `DOCUMENT_NAMES` holds neither. Lane
+  `document-names`: the names are declared once in `@dorado/contracts`
+  and a test holds the library list against them.
+- **A kind row shows the size and date of the stored file, and
+  Download and Send render the document again.** Decide which the row
+  shows.
+- **A send on an order with no email to mail to answers 200.** Answer
+  409 with a named error, for the kind send and the import send.
+- **The list holds one import per kind** (`listed_imports.sql`). Confirm
+  that a second import of a kind replaces the first in the list.
+- **`_api/mutations.ts` names:** `fetchImport` and `useSendImport` read
+  "import" as a noun beside `useImportDocument`. Rename when the card is
+  next touched.
+
+### Left by gate 70 (`pickup-location`, 2026-12-15)
+
+- **`pickup-location` is merged.** No migration; genesis baseline stays
+  002-316.
+- **`set_method` takes a method of the other direction than the
+  checkout.** What a draft owes reads the method's direction; the
+  customer write reads the checkout's. Refuse the method (422) in
+  `fulfillments/rules.ts` so the two reads agree.
+- **`fulfillments.methods.direction` is nullable**, and a method with no
+  direction owes no location. Read production with `audit:nullability`
+  before a `NOT NULL`.
+- **`db/media/pdfs/sql/content_document_parties.sql` spells the office
+  condition itself.** Use the `office.sql` fragment.
+- **An office is checked when the customer names it and not again at
+  placement.** Check it at placement, or lock the location row in the
+  write.
+- **`schedule_direct` with a `null` location:** the create branch sets
+  the single office, the update branch clears. Make the statement say
+  which is meant.
+- **`useOffices` on the admin order page reads every enabled
+  location.** Pass the offices read when the page regrows.
+- **A customer reads the whole `LocationView` of an office.** A
+  narrower customer view is a later contract if one is wanted.
+- **`orders/tests/edit-lot.test.ts` timed out once in gate 69** (20 s
+  in the suite, 0.4 s alone; the second full run was green). The file
+  holds `LOCKS.ORDERS` for the whole file; take it per test. The
+  document test files with a session lock have the same shape.
+  `log_lock_waits` is on for the local test cluster.
+
 ### Left by gate 69 (`cancelled-labels`, 2026-12-15)
 
 - **`cancelled-labels` is merged.** Migration 316 is on dev; genesis

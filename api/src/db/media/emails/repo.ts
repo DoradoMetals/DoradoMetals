@@ -173,6 +173,14 @@ export async function leadAddressee(
   return rows[0] ? Addressee.parse(rows[0].content) : null
 }
 
+export async function orderAddressee(
+  order_id: string,
+  executor?: Executor
+): Promise<MailerAddressee | null> {
+  const { rows } = await query<{ content: unknown }>(sql('order_addressee'), [order_id], executor)
+  return rows[0] ? Addressee.parse(rows[0].content) : null
+}
+
 export async function documentSent(
   order_id: string,
   label: string,

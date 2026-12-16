@@ -1627,6 +1627,56 @@ he can veto; none is a ruling until he reads it.
      the shipment its URL names. The tracking repo keeps one write,
      `replace`.
 
+188. **`pickup-location`.** Who names the office of a direct visit
+     (ruling 187; spec `docs/waves/pickup-location.md`; no migration).
+     An office is an enabled `places.locations` row of type
+     `DORADO_OFFICE`; one SQL fragment
+     (`db/places/locations/sql/office.sql`) says so, and the list, the
+     check and the default read it. `GET /api/locations` is guarded by
+     `requireUser`: an employee gets every enabled location, narrowed
+     by `organization_id` when given; anyone else gets the offices,
+     whatever the query holds. `LocationView` gains `line_2` and `zip`.
+     A customer `PATCH /api/fulfillments/:id` with
+     `direct.location_id` stores an office on a sale draft and answers
+     422 for any other location; on a purchase draft the key answers
+     403 and nothing is written. The direction is read from the
+     checkout that holds the draft, in the transaction of the write.
+     The statement that creates a `fulfillments.directs` row sets the
+     office when exactly one exists. A sale direct owes `location_id`
+     and `start_time`; a purchase direct owes `start_time`. Staff
+     writes take any location.
+
+189. **`order-imports-wiring`.** The staff documents card and import
+     rows (spec `docs/waves/order-imports-wiring.md`; frontend only, no
+     change of appearance). The id of an import row is its `pdf_id`;
+     the id of a kind row is its `kind`. An import row downloads
+     through `downloadOrderImport` and mails through
+     `useSendOrderImport` with its `pdf_id`; a kind row uses the kind
+     calls. An import row offers no import action.
+     `app/admin/orders/_api/mutations.ts` exports the two import calls.
+
+190. **`document-names`.** The names of an order document (spec
+     `docs/waves/document-names.md`; no migration, no change of
+     appearance). `@dorado/contracts` declares `OrderDocumentName`, ten
+     names, and `OrderDocument.name` is that enum. The map of pdf kind
+     to name in `orders/rules.ts` is typed by it; no row is named by
+     its kind, and the list holds an import only when its kind has a
+     name. `RefiningOrderDocument.name` stays a string. `DOCUMENT_NAMES`
+     gains `Sales Invoice` and `Quote Estimate` (sixteen names); the
+     staff documents card renders both rows. A frontend test holds every
+     `OrderDocumentName` in `DOCUMENT_NAMES`.
+
+191. **`send-addressee`.** A document send and its addressee (spec
+     `docs/waves/send-addressee.md`; no migration, no screen). The three
+     document sends of an order (`POST /api/orders/:id/documents/:kind/send`,
+     `POST /api/orders/:id/imports/:pdf_id/send`,
+     `POST /api/emails/purchase_order_priced`) answer 422 for an order
+     with no addressee: no user, an empty email, or the placeholder a
+     phone sign-up holds. The check stands before the render and the
+     store, and the guards refuse first. `hasAddressee` in
+     `documents/emails/rules.ts` is the one condition; every order
+     mailer reads it and sends nothing to such an order.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

@@ -1,7 +1,14 @@
 export { anUnknownId, aTag } from '#shared/testing/builders/ids.ts'
 export * from '#shared/testing/builders/reference.ts'
 export { aUser, anAdmin, aVisitor, type BuiltUser } from '#shared/testing/builders/users.ts'
-export { anAddress, type BuiltAddress } from '#shared/testing/builders/places.ts'
+export {
+  anAddress,
+  aLocation,
+  officesOf,
+  onlyOffices,
+  type BuiltAddress,
+  type BuiltLocation,
+} from '#shared/testing/builders/places.ts'
 export { aProduct, type BuiltProduct } from '#shared/testing/builders/products.ts'
 export { anOrder, aStatus, type BuiltOrder } from '#shared/testing/builders/orders.ts'
 export { aCart, anAbsentCartId, type BuiltCart } from '#shared/testing/builders/checkout.ts'

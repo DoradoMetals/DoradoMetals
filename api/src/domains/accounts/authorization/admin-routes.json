@@ -45,7 +45,6 @@
   "GET /api/leads/sources",
   "GET /api/leads/summary",
   "GET /api/leads/weight-units",
-  "GET /api/locations",
   "GET /api/lots",
   "GET /api/lots/:id",
   "GET /api/lots/:id/images",

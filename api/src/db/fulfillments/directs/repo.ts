@@ -3,9 +3,11 @@ import { buildUpdate } from '#shared/db/patch.ts'
 import { sqlFrom } from '#shared/db/sql.ts'
 import { FulfillmentDirectPatchColumns } from '@dorado/contracts'
 import type { FulfillmentDirect } from '@dorado/contracts'
+import { OFFICE } from '#db/places/locations/repo.ts'
 import type { Executor } from '#shared/db/executor.ts'
 
 const sql = sqlFrom(import.meta.dirname)
+const CREATE = sql('create').replaceAll('/*__office__*/', OFFICE)
 
 export async function getFor(
   fulfillment_id: string,
@@ -26,10 +28,10 @@ export async function create(
   executor?: Executor
 ): Promise<FulfillmentDirect> {
   const { rows } = await query<FulfillmentDirect>(
-    sql('create'),
+    CREATE,
     [
       row.fulfillment_id,
-      row.location_id,
+      row.location_id ?? null,
       row.assigned_employee_id ?? null,
       row.is_appointment ?? true,
       row.start_time ?? null,

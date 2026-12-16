@@ -1,4 +1,5 @@
 import * as addressService from '#accounts/places/addresses/service.ts'
+import * as locationService from '#accounts/places/locations/service.ts'
 import * as checkoutService from '#checkout/service.ts'
 import * as fulfillmentService from '#logistics/fulfillments/service.ts'
 import * as methodService from '#logistics/fulfillments/methods/service.ts'
@@ -63,6 +64,17 @@ export async function createForCheckout(
   return await withDefaultAddress(draft, row.user_id, tx)
 }
 
+async function assertCustomerLocation(
+  direction: Direction,
+  location_id: string | null,
+  fulfillment_id: string,
+  tx: Executor
+): Promise<void> {
+  rules.assertCustomerNamesOffice(direction, fulfillment_id)
+  if (location_id === null) return
+  rules.assertOffice(await locationService.isOffice(location_id, tx), location_id)
+}
+
 export async function patchChoices(
   id: string,
   body: FulfillmentPatchBody,
@@ -71,6 +83,9 @@ export async function patchChoices(
 ): Promise<FulfillmentView> {
   const holder = await checkoutService.lockHolderOf(id, tx)
   rules.assertCustomerDraft(is_staff, holder !== undefined, id)
+  if (holder && !is_staff && 'direct' in body && body.direct.location_id !== undefined) {
+    await assertCustomerLocation(holder.direction, body.direct.location_id, id, tx)
+  }
   return await fulfillmentService.patchChoices(id, body, tx)
 }
 

@@ -18,6 +18,9 @@ const ACCEPTED: Record<string, string> = {
   'Options:AddressOptions':
     'places.ts - the builder writes two tables through two repos, so its options ' +
     "are not one table's patch; the recipient and the nickname are the link's.",
+  'Options:LocationOptions':
+    'places.ts - the builder writes a location and its address through two repos, ' +
+    "so its options are not one table's patch.",
   'Options:ShipmentOptions': "pre-existing (shipping.ts) - not this lane's file.",
   'Options:CancelledLabelOptions':
     'shipping.ts - the builder writes a cancelled label and its scans, two tables, so ' +

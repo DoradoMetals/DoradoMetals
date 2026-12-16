@@ -9,6 +9,7 @@ import { anOrder, type BuiltOrder } from '#shared/testing/builders/orders.ts'
 import { anAddress } from '#shared/testing/builders/places.ts'
 import { carrierServiceId, packageId } from '#shared/testing/builders/reference.ts'
 import { aUser, type BuiltUser } from '#shared/testing/builders/users.ts'
+import type { Direction } from '@dorado/contracts'
 
 export type Category = 'SHIPMENT' | 'PICKUP' | 'DIRECT'
 
@@ -21,14 +22,19 @@ const METHOD_OF: Record<Category, string> = {
   DIRECT: 'APPOINTMENT',
 }
 
+const SALE_SHIPMENT = 'DROPSHIP'
+
 // A checkout of the person holds the fulfillment.
 export async function aDraftOf(
   c: PoolClient,
   person: BuiltUser,
-  category: Category
+  category: Category,
+  direction: Direction = 'purchase'
 ): Promise<{ fulfillment_id: string; checkout_id: string }> {
-  const cart = await aCart(c, person, { direction: 'purchase' })
-  const view = await aHandover(c, cart.id, { method: METHOD_OF[category] })
+  const cart = await aCart(c, person, { direction })
+  const method =
+    direction === 'sale' && category === 'SHIPMENT' ? SALE_SHIPMENT : METHOD_OF[category]
+  const view = await aHandover(c, cart.id, { method, direction })
   return { fulfillment_id: view.fulfillment.id, checkout_id: cart.id }
 }
 
@@ -105,7 +111,7 @@ export async function anEmployeeRowId(c: PoolClient): Promise<string> {
   return rows[0]!.id
 }
 
-// A body a customer may send, with no staff key in it.
+// A body a customer may send on a purchase draft, with no staff key in it.
 export async function aCustomerBody(
   c: PoolClient,
   person: BuiltUser,
@@ -124,7 +130,7 @@ export async function aCustomerBody(
     const address = await anAddress(c, person, { default_shipping: false })
     return { pickup: { pickup_address_id: address.id, start_time: START } }
   }
-  return { direct: { location_id: await aLocationId(c), start_time: START } }
+  return { direct: { start_time: START } }
 }
 
 export function shapeOf(value: unknown): unknown {

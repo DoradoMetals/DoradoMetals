@@ -28,6 +28,7 @@ describe('Documents', () => {
   it('the canonical names are the union, in the Media file order, then the People lead documents', () => {
     expect([...DOCUMENT_NAMES]).toEqual([
       'Invoice',
+      'Sales Invoice',
       'Shipment Manifest',
       'Return Shipment Manifest',
       'Shipping Instructions',
@@ -36,12 +37,33 @@ describe('Documents', () => {
       'Intake Receipt',
       'Appointment Instructions',
       'Assay Results',
+      'Quote Estimate',
       'Rate Sheet',
       'Rates Sheet',
       'Quote Guide',
       'Sell Form',
       'Lead Document',
     ])
+  })
+
+  it('each canonical name appears once', () => {
+    expect(new Set(DOCUMENT_NAMES).size).toBe(DOCUMENT_NAMES.length)
+    expect(DOCUMENT_NAMES).toHaveLength(16)
+  })
+
+  it('rows named Sales Invoice and Quote Estimate each carry a download and a send', async () => {
+    const rows: DocumentRow[] = [
+      { id: '1', name: 'Sales Invoice', state: 'available' },
+      { id: '2', name: 'Quote Estimate', state: 'available' },
+    ]
+    const { container, getByText, getByRole } = render(<Documents documents={rows} />)
+    expect(getByText('2 documents')).toBeTruthy()
+    for (const name of ['Sales Invoice', 'Quote Estimate']) {
+      expect(getByText(name)).toBeTruthy()
+      expect(getByRole('button', { name: `Download ${name}` })).toBeTruthy()
+      expect(getByRole('button', { name: `Send ${name}` })).toBeTruthy()
+    }
+    await expectNoAxeViolations(container)
   })
 
   it('download is a real, named button and fires onDownload', () => {
