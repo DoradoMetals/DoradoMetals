@@ -287,6 +287,25 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 71 (`order-imports-wiring`, 2026-12-15)
+
+- **`order-imports-wiring` is merged.** Frontend only; no migration.
+- **The staff documents card lists a row only when the component
+  library knows its name.** The API names `Sales Invoice` and
+  `Quote Estimate`; `DOCUMENT_NAMES` holds neither. Lane
+  `document-names`: the names are declared once in `@dorado/contracts`
+  and a test holds the library list against them.
+- **A kind row shows the size and date of the stored file, and
+  Download and Send render the document again.** Decide which the row
+  shows.
+- **A send on an order with no email to mail to answers 200.** Answer
+  409 with a named error, for the kind send and the import send.
+- **The list holds one import per kind** (`listed_imports.sql`). Confirm
+  that a second import of a kind replaces the first in the list.
+- **`_api/mutations.ts` names:** `fetchImport` and `useSendImport` read
+  "import" as a noun beside `useImportDocument`. Rename when the card is
+  next touched.
+
 ### Left by gate 70 (`pickup-location`, 2026-12-15)
 
 - **`pickup-location` is merged.** No migration; genesis baseline stays

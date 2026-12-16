@@ -1646,6 +1646,15 @@ he can veto; none is a ruling until he reads it.
      and `start_time`; a purchase direct owes `start_time`. Staff
      writes take any location.
 
+189. **`order-imports-wiring`.** The staff documents card and import
+     rows (spec `docs/waves/order-imports-wiring.md`; frontend only, no
+     change of appearance). The id of an import row is its `pdf_id`;
+     the id of a kind row is its `kind`. An import row downloads
+     through `downloadOrderImport` and mails through
+     `useSendOrderImport` with its `pdf_id`; a kind row uses the kind
+     calls. An import row offers no import action.
+     `app/admin/orders/_api/mutations.ts` exports the two import calls.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
