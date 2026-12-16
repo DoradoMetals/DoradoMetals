@@ -40,6 +40,8 @@ const PDF_MANIFEST = '00000000-0000-4000-8000-0000000000d2'
 const PDF_FIRST = '00000000-0000-4000-8000-0000000000d3'
 const PDF_SECOND = '00000000-0000-4000-8000-0000000000d4'
 const PDF_NEWEST = '00000000-0000-4000-8000-0000000000d5'
+const PDF_SALE = '00000000-0000-4000-8000-0000000000d6'
+const PDF_QUOTE = '00000000-0000-4000-8000-0000000000d7'
 const STAFF = '00000000-0000-4000-8000-0000000000e1'
 
 const KIND_BLOB = new Blob(['kind'], { type: 'application/pdf' })
@@ -80,8 +82,37 @@ const manifest = row({
 })
 const firstImport = imported(PDF_FIRST, 4096)
 const secondImport = imported(PDF_SECOND, 8192)
+const salesInvoice = row({
+  kind: 'sales_order_invoice',
+  name: 'Sales Invoice',
+  pdf_id: PDF_SALE,
+  size_bytes: 3072,
+  created_at: '2026-09-02T15:09:00Z',
+})
+const quoteEstimate = row({
+  kind: 'assay_results',
+  name: 'Quote Estimate',
+  pdf_id: PDF_QUOTE,
+  size_bytes: 5120,
+  created_at: '2026-09-02T15:10:00Z',
+})
 
-function mount(answer: OrderDocument[] | ((url: URL) => OrderDocument[])) {
+const ORDER_DOCUMENTS = [
+  ['Invoice', 'invoice'],
+  ['Sales Invoice', 'sales_order_invoice'],
+  ['Shipment Manifest', 'packing_list'],
+  ['Return Shipment Manifest', 'return_packing_list'],
+  ['Shipping Instructions', 'shipping_instructions'],
+  ['Pickup Manifest', 'pickup_manifest'],
+  ['Pickup Instructions', 'pickup_instructions'],
+  ['Intake Receipt', 'intake_receipt'],
+  ['Appointment Instructions', 'appointment_instructions'],
+  ['Quote Estimate', 'assay_results'],
+] as const
+
+type Answer = Omit<OrderDocument, 'name'> & { name: string }
+
+function mount(answer: Answer[] | ((url: URL) => Answer[])) {
   stubApi({ [`GET /orders/${ORDER}/documents`]: answer })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -219,6 +250,24 @@ describe('send on an import row', () => {
   )
 })
 
+describe('an import row of a sale invoice', () => {
+  test('downloads and sends by its pdf_id and saves the blob as Sales Invoice.pdf', async () => {
+    mount([
+      salesInvoice,
+      imported(PDF_FIRST, 4096, { kind: 'sales_order_invoice', name: 'Sales Invoice' }),
+    ])
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    const second = within(rowWith('4 KB'))
+    fireEvent.click(second.getByRole('button', { name: 'Download Sales Invoice' }))
+    fireEvent.click(second.getByRole('button', { name: 'Send Sales Invoice' }))
+    await waitFor(() => expect(saved).toEqual(['Sales Invoice.pdf']))
+    expect(mocks.importDownload).toHaveBeenCalledWith(ORDER, PDF_FIRST)
+    expect(firstArguments(mocks.importSend)).toEqual([PDF_FIRST])
+    expect(mocks.kindDownload).not.toHaveBeenCalled()
+    expect(mocks.kindSend).not.toHaveBeenCalled()
+  })
+})
+
 describe('import rows of two kinds', () => {
   test('download and send on the second row use the second pdf_id and not the kind calls', async () => {
     mount([
@@ -270,6 +319,47 @@ describe('download and send on a kind row', () => {
       expect(mocks.importSend).not.toHaveBeenCalled()
     }
   )
+
+  test.each([
+    ['Sales Invoice', 'sales_order_invoice', '3 KB'],
+    ['Quote Estimate', 'assay_results', '5 KB'],
+  ])(
+    'download on the %s row calls the kind download with its kind and saves <name>.pdf',
+    async (name, kind, size) => {
+      mount([invoice, salesInvoice, quoteEstimate])
+      await screen.findAllByRole('listitem')
+      fireEvent.click(within(rowWith(size)).getByRole('button', { name: `Download ${name}` }))
+      await waitFor(() => expect(saved).toEqual([`${name}.pdf`]))
+      expect(mocks.kindDownload).toHaveBeenCalledTimes(1)
+      expect(mocks.kindDownload).toHaveBeenCalledWith(ORDER, kind)
+      expect(mocks.importDownload).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    ['Sales Invoice', 'sales_order_invoice', '3 KB'],
+    ['Quote Estimate', 'assay_results', '5 KB'],
+  ])(
+    'send on the %s row calls the kind send with its kind and not the import send',
+    async (name, kind, size) => {
+      mount([invoice, salesInvoice, quoteEstimate])
+      await screen.findAllByRole('listitem')
+      fireEvent.click(within(rowWith(size)).getByRole('button', { name: `Send ${name}` }))
+      expect(firstArguments(mocks.kindSend)).toEqual([kind])
+      expect(mocks.importSend).not.toHaveBeenCalled()
+    }
+  )
+
+  test('import on a Quote Estimate row that is not available uploads the chosen file under its kind', async () => {
+    mount([row({ kind: 'assay_results', name: 'Quote Estimate', available: false }), invoice])
+    await screen.findAllByRole('listitem')
+    fireEvent.click(screen.getByRole('button', { name: 'Import Quote Estimate' }))
+    const file = new File(['%PDF'], 'quote.pdf', { type: 'application/pdf' })
+    fireEvent.change(screen.getByLabelText('Import document'), { target: { files: [file] } })
+    expect(mocks.upload).toHaveBeenCalledTimes(1)
+    expect(mocks.upload.mock.calls[0]?.[0].kind).toBe('assay_results')
+    expect(mocks.upload.mock.calls[0]?.[0].file).toBe(file)
+  })
 
   test('import on a kind row that is not available uploads the chosen file under its kind', async () => {
     mount([row({ available: false }), manifest])
@@ -333,17 +423,53 @@ describe('the rows', () => {
   })
 
   test('leave out a row whose name the component library does not know, imported or not', async () => {
-    const unknown = { kind: 'sales_order_invoice', name: 'Sales Invoice' } as const
+    const unlisted = (document: OrderDocument): Answer => ({
+      ...document,
+      name: 'Unlisted Document',
+    })
     mount([
       invoice,
-      row({ ...unknown, pdf_id: PDF_MANIFEST, size_bytes: 1024 }),
-      imported(PDF_FIRST, 4096, unknown),
+      unlisted(row({ kind: 'lot_manifest', pdf_id: PDF_MANIFEST, size_bytes: 1024 })),
+      unlisted(imported(PDF_FIRST, 4096, { kind: 'lot_manifest' })),
       secondImport,
     ])
     expect(await screen.findAllByRole('listitem')).toHaveLength(2)
     expect(sizes()).toEqual(['2 KB', '8 KB'])
-    expect(screen.queryByText('Sales Invoice')).toBeNull()
+    expect(screen.queryByText('Unlisted Document')).toBeNull()
     expect(screen.getByText('2 documents')).toBeTruthy()
+  })
+
+  test('render a row named Sales Invoice and a row named Quote Estimate', async () => {
+    mount([salesInvoice, quoteEstimate])
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('Sales Invoice')).toBeTruthy()
+    expect(screen.getByText('Quote Estimate')).toBeTruthy()
+    expect(screen.getByText('2 documents')).toBeTruthy()
+    expect(sizes()).toEqual(['3 KB', '5 KB'])
+  })
+
+  test('render those two rows among the other rows, in the order of the answer', async () => {
+    mount([invoice, salesInvoice, manifest, quoteEstimate])
+    expect(await screen.findAllByRole('listitem')).toHaveLength(4)
+    expect(sizes()).toEqual(['2 KB', '3 KB', '1 KB', '5 KB'])
+    expect(screen.getByText('4 documents')).toBeTruthy()
+    expect(keyWarnings()).toEqual([])
+  })
+
+  test('render one row for each of the ten names an order document can carry', async () => {
+    mount(ORDER_DOCUMENTS.map(([name, kind]) => row({ kind, name })))
+    expect(await screen.findAllByRole('listitem')).toHaveLength(ORDER_DOCUMENTS.length)
+    expect(screen.getByText('10 documents')).toBeTruthy()
+    for (const [name] of ORDER_DOCUMENTS) {
+      expect(screen.getByText(name)).toBeTruthy()
+    }
+    expect(keyWarnings()).toEqual([])
+  })
+
+  test('show a Sales Invoice row that is not available with an import action and no download', async () => {
+    mount([row({ kind: 'sales_order_invoice', name: 'Sales Invoice', available: false })])
+    expect(await screen.findAllByRole('listitem')).toHaveLength(1)
+    expect(buttons(rowWith('Not yet available'))).toEqual(['Import Sales Invoice'])
   })
 
   test('offer a download and a send on an available row, and no share control', async () => {

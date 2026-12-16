@@ -18,6 +18,7 @@ import type {
   LotPatch,
   OrderActions,
   OrderDocument,
+  OrderDocumentName,
   OrderList,
   OrderRead,
   PayoutMethodLine,
@@ -485,7 +486,7 @@ export function assertKnownSort(sort: string | null, offered: OrderSort[]): void
 
 const FINALIZED: PdfKind[] = ['invoice', 'assay_results']
 
-const NAMES: Partial<Record<PdfKind, string>> = {
+const NAMES = {
   invoice: 'Invoice',
   sales_order_invoice: 'Sales Invoice',
   packing_list: 'Shipment Manifest',
@@ -496,11 +497,13 @@ const NAMES: Partial<Record<PdfKind, string>> = {
   intake_receipt: 'Intake Receipt',
   appointment_instructions: 'Appointment Instructions',
   assay_results: 'Quote Estimate',
-}
+} as const satisfies Partial<Record<PdfKind, OrderDocumentName>>
 
-const nameOf = (kind: PdfKind): string => NAMES[kind] ?? kind
+type NamedKind = keyof typeof NAMES
 
-const BY_CATEGORY: Record<string, PdfKind[]> = {
+const isNamed = (kind: PdfKind): kind is NamedKind => Object.hasOwn(NAMES, kind)
+
+const BY_CATEGORY: Record<string, NamedKind[]> = {
   SHIPMENT: [
     'invoice',
     'packing_list',
@@ -513,7 +516,7 @@ const BY_CATEGORY: Record<string, PdfKind[]> = {
   DROPOFF: ['invoice', 'assay_results'],
 }
 
-const SALE_BY_CATEGORY: Record<string, PdfKind[]> = {
+const SALE_BY_CATEGORY: Record<string, NamedKind[]> = {
   SHIPMENT: ['sales_order_invoice', 'packing_list'],
   PICKUP: ['sales_order_invoice', 'pickup_manifest'],
   DIRECT: ['sales_order_invoice', 'intake_receipt', 'appointment_instructions'],
@@ -532,7 +535,7 @@ export function documentsFor(
     const held = stored.find((file) => file.kind === kind) ?? null
     return {
       kind,
-      name: nameOf(kind),
+      name: NAMES[kind],
       pdf_id: held?.id ?? null,
       size_bytes: held?.size_bytes ?? null,
       created_at: held?.created_at ?? null,
@@ -543,7 +546,10 @@ export function documentsFor(
       shared_by_id: null,
     }
   })
-  return [...generated, ...imports.map((file) => ({ ...file, name: nameOf(file.kind) }))]
+  const listed = imports.flatMap((file) =>
+    isNamed(file.kind) ? [{ ...file, name: NAMES[file.kind] }] : []
+  )
+  return [...generated, ...listed]
 }
 
 export function documentsForCustomer(documents: OrderDocument[]): CustomerOrderDocument[] {
