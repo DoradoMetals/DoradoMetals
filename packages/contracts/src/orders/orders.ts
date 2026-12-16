@@ -93,6 +93,7 @@ export const OrderActionFacts = z
       OrderViewShipment.pick({
         direction: true,
         tracking_number: true,
+        shipping_status: true,
         shipped_at: true,
         delivered_at: true,
       })

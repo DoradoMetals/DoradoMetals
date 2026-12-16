@@ -1,4 +1,4 @@
-import { test, afterAll } from 'vitest'
+import { test, afterAll, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
 import request from 'supertest'
 import pool from '#pool'
@@ -16,6 +16,8 @@ import {
   packageId,
 } from '#shared/testing/builders/index.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
+import { fedexStub, timesOut } from '#shared/testing/fedex-stub.ts'
+import type { FedexStub } from '#shared/testing/fedex-stub.ts'
 import type { PoolClient } from 'pg'
 
 const ORDER_LOCK = LOCKS.ORDERS
@@ -58,6 +60,13 @@ const anAddresslessPurchaseOrder = async (c: PoolClient) => {
 const label = async (c: PoolClient) => ({
   service: { id: await carrierServiceId(c, 'Express Saver') },
   box: { id: await packageId(c, 'Small Box') },
+})
+
+let stub: FedexStub | null = null
+
+afterEach(() => {
+  stub?.stop()
+  stub = null
 })
 
 afterAll(async () => {
@@ -236,17 +245,18 @@ test('the cancel action reaches the label pipeline, and a label failure leaves t
     async (client: PoolClient) => {
       const { service, box } = await label(client)
       const { order: returnable } = await anOpenPurchaseOrder(client)
+      const bought = (stub = fedexStub({ replies: { label: timesOut() } }))
       await asAdmin(admin, async () => {
         const res = await request(app).post(`/api/orders/${returnable.id}/cancel`).send({
           carrier_service_id: service.id,
           package_id: box.id,
         })
 
-        assert.equal(
-          res.status,
-          500,
-          `expected the label guard's 500, got ${res.status}: ${JSON.stringify(res.body)}`
-        )
+        assert.equal(res.status, 200, `answered ${res.status}: ${JSON.stringify(res.body)}`)
+        assert.equal(res.body.order.id, returnable.id, 'the answer is not the order')
+        assert.equal(res.body.state, 'Cancelled')
+        assert.ok(res.body.order.cancelled_at, 'the answer does not carry cancelled_at')
+        assert.equal(bought.calls.label, 1, 'the label pipeline was not reached')
 
         const { rows } = await client.query(
           `SELECT cancelled_at FROM orders.orders WHERE id = $1`,

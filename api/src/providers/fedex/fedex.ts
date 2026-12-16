@@ -20,6 +20,7 @@ import {
   FEDEX_LOCATIONS_PATH,
   FEDEX_TRACKING_PATH,
 } from '#providers/fedex/constants.ts'
+import type { CarrierPurchase } from '@dorado/contracts'
 
 export async function validateAddress(address: Record<string, unknown> | null | undefined) {
   if (!address) {
@@ -52,17 +53,17 @@ export async function getRates(input: any) {
   return parseRates(data)
 }
 
-export async function createLabel(input: any) {
+export async function createLabel(input: any): Promise<CarrierPurchase> {
   const token = await endpoints.fetchAccessToken()
   const payload = payloads.createShipmentPayload(input)
 
-  const data = await endpoints.fedexPost({
+  const { data, refusal } = await endpoints.fedexPostOrRefusal({
     token,
     path: FEDEX_CREATE_SHIPMENT_PATH,
     payload,
   })
 
-  return parseCreateShipment(data)
+  return { ...parseCreateShipment(data), refusal }
 }
 
 export async function cancelLabel({

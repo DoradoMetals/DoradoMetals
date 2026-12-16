@@ -2,6 +2,7 @@ import { Conflict, Invalid, NotFound, StaleWrite } from '#shared/errors.ts'
 import { WeightUnit } from '@dorado/contracts'
 import { isSettled } from '#transactions/rules.ts'
 import { isBankMethod } from '#transactions/details/rules.ts'
+import { holdsClaim } from '#logistics/shipping/rules.ts'
 
 import type {
   AdminOrderCreate,
@@ -238,7 +239,10 @@ export function actionsFor(view: OrderActionFacts): OrderActions {
       )
     )
   }
-  if (purchase && inbound && !inbound.tracking_number) offered.push(offer('buy_label'))
+  if (purchase && inbound && !inbound.tracking_number && !holdsClaim(inbound)) {
+    offered.push(offer('buy_label'))
+  }
+  if (view.shipments.some(holdsClaim)) offered.push(offer('release_label_claim'))
   if (sale && view.shipments.length > 0) offered.push(offer('ship', shipConfirm(view)))
   if (view.shipments.length > 0) offered.push(offer('update_tracking'))
   if (purchase && !view.order.spots_locked) offered.push(offer('edit_lots'))

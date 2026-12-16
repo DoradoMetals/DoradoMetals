@@ -4,6 +4,7 @@ import type {
   CancelledLabelRead,
   ShipmentRead,
   CarrierHandoff,
+  CarrierPurchase,
   CarrierRateQuote,
   CarrierServiceOption,
   CheckoutRate,
@@ -241,6 +242,57 @@ export function assertClaimed(claimed: boolean, shipment_id: string): void {
       `shipment ${shipment_id} is already having a label bought for it, or already has one`
     )
   }
+}
+
+export function holdsClaim(
+  shipment: Pick<Shipment, 'shipping_status' | 'tracking_number'>
+): boolean {
+  return shipment.shipping_status === 'Label Pending' && !shipment.tracking_number
+}
+
+export function assertUnclaimed(shipping_status: string | null, shipment_id: string): void {
+  if (shipping_status === 'Label Pending') {
+    throw new Conflict(`shipment ${shipment_id} is already having a label bought for it`)
+  }
+}
+
+export function assertReleased(released: boolean, shipment_id: string): void {
+  if (!released) {
+    throw new Conflict(
+      `shipment ${shipment_id} holds no label claim to release - it is not Label Pending, ` +
+        `or it has a tracking number`
+    )
+  }
+}
+
+export class LabelRefused extends Invalid {}
+
+export function refused(bought: CarrierPurchase): boolean {
+  return bought.refusal !== null
+}
+
+export function assertBought(bought: CarrierPurchase, shipment_id: string): void {
+  if (bought.refusal !== null) {
+    throw new LabelRefused(
+      `the carrier refused the label for shipment ${shipment_id}: ${bought.refusal}`
+    )
+  }
+}
+
+export class ClaimLost extends Conflict {}
+
+export function assertRecorded(recorded: boolean, voided: boolean, shipment_id: string): void {
+  if (recorded) return
+  if (voided) {
+    throw new ClaimLost(
+      `shipment ${shipment_id} lost its label claim before the label was recorded - ` +
+        `the label was voided`
+    )
+  }
+  throw new Error(
+    `shipment ${shipment_id} lost its label claim before the label was recorded, ` +
+      `and the carrier did not confirm the void of that label`
+  )
 }
 
 export function assertParcelChosen(
@@ -505,12 +557,19 @@ export function assertReadyDate(readyAt: Date): void {
   }
 }
 
-export function assertLabelFile(labelFile: string | null | undefined): asserts labelFile is string {
-  if (!labelFile) {
-    throw new Error(
-      'the carrier created a shipment but returned no label file - the label has been cancelled'
+export function assertLabelFile(
+  labelFile: string | null | undefined,
+  voided: boolean
+): asserts labelFile is string {
+  if (labelFile) return
+  if (voided) {
+    throw new LabelRefused(
+      'the carrier created a shipment but returned no label file - the label was voided'
     )
   }
+  throw new Error(
+    'the carrier created a shipment but returned no label file, and did not confirm its void'
+  )
 }
 
 export function assertProvider<T>(

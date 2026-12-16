@@ -313,9 +313,9 @@ export async function voidTracking(trackingNumber: string): Promise<boolean> {
 
 export async function labelBufferOrVoid(
   labelData: CarrierLabel,
-  cancel: typeof voidLabel = voidLabel
+  cancel: (trackingNumber: string | null | undefined) => Promise<boolean | void> = voidLabel
 ): Promise<Buffer> {
-  if (!labelData.labelFile) await cancel(labelData.tracking_number)
-  shippingRules.assertLabelFile(labelData.labelFile)
+  const voided = labelData.labelFile ? false : await cancel(labelData.tracking_number)
+  shippingRules.assertLabelFile(labelData.labelFile, voided === true)
   return Buffer.from(labelData.labelFile, 'base64')
 }

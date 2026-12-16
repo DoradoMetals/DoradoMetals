@@ -31,6 +31,7 @@ import * as pricing from '#pricing/index.ts'
 import { linkAdminLots, retierPremiums } from '#orders/service.ts'
 
 import withTransaction from '#shared/db/withTransaction.ts'
+import { attempt } from '#shared/attempt.ts'
 import type {
   AdminOrderCreate,
   AdminPayout,
@@ -69,7 +70,10 @@ export async function place(
       : await placePurchase(checkout, cart, stamp, creator_id, tx)
   })
 
-  if (placed.shipment_id) await world.buyLabel(placed.shipment_id)
+  const { shipment_id } = placed
+  if (shipment_id) {
+    await attempt(`label of shipment ${shipment_id}`, () => world.buyLabel(shipment_id))
+  }
   if (placed.charge) await world.authorize(placed.charge.payment_intent_id, placed.charge.cents)
   if (placed.settled) await world.confirm(placed.order_id)
 

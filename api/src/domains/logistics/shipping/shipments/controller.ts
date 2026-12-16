@@ -66,6 +66,11 @@ export const buyShipmentLabel = asyncHandler(async (req, res) => {
   return res.status(200).json(await shipmentView.getById(id, isStaff(req)))
 })
 
+export const releaseShipmentLabelClaim = asyncHandler(async (req, res) => {
+  const id = uuidParam(req, 'id')
+  return res.status(200).json(await labels.releaseClaim(id))
+})
+
 export const trackCancelledLabel = asyncHandler(async (req, res) => {
   const id = uuidParam(req, 'id')
   const label_id = uuidParam(req, 'label_id')

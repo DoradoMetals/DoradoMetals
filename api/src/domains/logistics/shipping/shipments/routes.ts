@@ -8,6 +8,7 @@ import {
   patchShipment,
   recordShipmentActualCost,
   recordShipmentTracking,
+  releaseShipmentLabelClaim,
   trackCancelledLabel,
 } from '#logistics/shipping/shipments/controller.ts'
 import claimRoutes from '#logistics/shipping/claims/routes.ts'
@@ -24,6 +25,7 @@ router.get('/:id', requireUser, requireOwnShipment, shipmentAssigned, getShipmen
 router.patch('/:id', requireEmployee, shipmentAssigned, patchShipment)
 
 router.post('/:id/label', requireEmployee, shipmentAssigned, buyShipmentLabel)
+router.post('/:id/label/release', requireEmployee, shipmentAssigned, releaseShipmentLabelClaim)
 router.post('/:id/charge', requireEmployee, shipmentAssigned, chargeShipment)
 router.post('/:id/actual_cost', requireEmployee, shipmentAssigned, recordShipmentActualCost)
 router.post('/:id/tracking', requireEmployee, shipmentAssigned, recordShipmentTracking)

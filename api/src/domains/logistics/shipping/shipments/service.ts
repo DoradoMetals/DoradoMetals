@@ -112,18 +112,31 @@ export async function update(
   const written = await shipments.update(id, patch, tx)
   if (!written) return null
 
-  if (patch.shipping_status) {
-    const [link] = await fulfillmentLinks.getByShipment([id], tx)
-    if (link) {
-      await fulfillmentService.setStatus(
-        link.fulfillment_id,
-        patch.shipping_status === 'Delivered' ? 'COMPLETED' : 'PENDING',
-        tx
-      )
-    }
-  }
+  if (patch.shipping_status) await followStatus(id, patch.shipping_status, tx)
 
   return await getById(id, tx)
+}
+
+export async function recordLabel(
+  id: string,
+  tracking_number: string | null,
+  label: Uint8Array,
+  cost: number | null,
+  tx: Executor
+): Promise<boolean> {
+  if (!(await shipments.recordLabel(id, tracking_number, label, cost, tx))) return false
+  await followStatus(id, 'Label Created', tx)
+  return true
+}
+
+async function followStatus(id: string, shipping_status: string, tx: Executor): Promise<void> {
+  const [link] = await fulfillmentLinks.getByShipment([id], tx)
+  if (!link) return
+  await fulfillmentService.setStatus(
+    link.fulfillment_id,
+    shipping_status === 'Delivered' ? 'COMPLETED' : 'PENDING',
+    tx
+  )
 }
 
 export async function setChargeForOrder(

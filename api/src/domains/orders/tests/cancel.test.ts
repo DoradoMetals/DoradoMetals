@@ -1,4 +1,4 @@
-import { test, afterAll } from 'vitest'
+import { test, afterAll, afterEach } from 'vitest'
 import assert from 'node:assert/strict'
 import type { PoolClient } from 'pg'
 import pool from '#pool'
@@ -6,6 +6,8 @@ import { mockSessions, restoreSessions } from '#shared/testing/session.ts'
 import { TEST_ACTOR } from '#shared/testing/actor.ts'
 import { inPinnedTransaction } from '#shared/testing/pinned-pool.ts'
 import { LOCKS } from '#shared/testing/locks.ts'
+import { answers, fedexStub, labelBody, refuses, timesOut } from '#shared/testing/fedex-stub.ts'
+import type { FedexStub } from '#shared/testing/fedex-stub.ts'
 import {
   aUser,
   anAddress,
@@ -59,7 +61,8 @@ test('the return shipment commits before the carrier is asked, and a failure lea
         throw new Error('FEDEX IS DOWN')
       }
 
-      await assert.rejects(() => orders.cancel(order_id, input, failing), /FEDEX IS DOWN/)
+      const answered = await orders.cancel(order_id, input, failing)
+      assert.equal(answered.state, 'Cancelled', 'a failed label purchase did not answer the order')
 
       const shipments = await returnShipmentsFor(c, order_id)
       assert.equal(shipments.length, 1, 'the failed call did not leave exactly one return shell')
@@ -94,7 +97,7 @@ test('calling cancel again reuses the same shell instead of minting a second ret
       const failing = async () => {
         throw new Error('FEDEX IS DOWN')
       }
-      await assert.rejects(() => orders.cancel(order_id, input, failing), /FEDEX IS DOWN/)
+      await orders.cancel(order_id, input, failing)
 
       const asked: string[] = []
       const succeeding = async (shipment_id: string) => {
@@ -184,6 +187,100 @@ test('a cancel before pricing insures the return for what came in, not for zero'
       const leg = view.shipments.find((s) => s.direction === 'Return')
       assert.equal(leg?.insured, true, 'metal with no order total went back uninsured')
       assert.ok(Number(leg?.declared_value) > 0, 'the return was declared at zero')
+    },
+    { actor: TEST_ACTOR.id, lock: LOCKS.ORDERS }
+  )
+})
+
+let stub: FedexStub | null = null
+
+afterEach(() => {
+  stub?.stop()
+  stub = null
+})
+
+const returnLegOf = async (c: PoolClient, order_id: string) =>
+  (
+    await c.query(
+      `SELECT s.shipping_status, s.tracking_number
+         FROM shipping.shipments s
+         JOIN fulfillments.shipments fs ON fs.shipment_id = s.id
+         JOIN fulfillments.fulfillments f ON f.id = fs.fulfillment_id
+        WHERE f.order_id = $1 AND s.direction = 'Return'`,
+      [order_id]
+    )
+  ).rows[0]
+
+const ENDS_WITH_NO_LABEL = [
+  ['a time-out', timesOut(), 'Label Pending'],
+  ['a 503', refuses(503, 'the service is unavailable'), 'Label Pending'],
+  ['a 400', refuses(400, 'the recipient address cannot be used'), null],
+  ['a 422', refuses(422, 'the recipient address cannot be used'), null],
+] as const
+
+for (const [what, reply, status] of ENDS_WITH_NO_LABEL) {
+  test(`a return label purchase that ends in ${what} answers the cancelled order and leaves the return leg ${status ?? 'empty'}`, async () => {
+    await inPinnedTransaction(
+      async (c: PoolClient) => {
+        const { order_id, input } = await aCancellableOrder(c)
+        const bought = (stub = fedexStub({ replies: { label: reply } }))
+
+        const view = await orders.cancel(order_id, input)
+
+        assert.equal(view.state, 'Cancelled')
+        assert.ok(view.order.cancelled_at, 'cancel did not stamp cancelled_at')
+        assert.equal(bought.calls.label, 1, 'the return label was not asked for once')
+        const leg = await returnLegOf(c, order_id)
+        assert.deepEqual([leg.shipping_status, leg.tracking_number], [status, null])
+      },
+      { actor: TEST_ACTOR.id, lock: LOCKS.ORDERS }
+    )
+  })
+}
+
+test('a return label purchase that returns a label records it on the return leg', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const { order_id, input } = await aCancellableOrder(c)
+      stub = fedexStub({ tracking: '794600000008' })
+
+      const view = await orders.cancel(order_id, input)
+
+      assert.equal(view.state, 'Cancelled')
+      const leg = await returnLegOf(c, order_id)
+      assert.deepEqual(
+        [leg.shipping_status, leg.tracking_number],
+        ['Label Created', '794600000008']
+      )
+    },
+    { actor: TEST_ACTOR.id, lock: LOCKS.ORDERS }
+  )
+})
+
+test('a return label with no file is voided and leaves the return leg empty, and the cancel answers the order', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      const { order_id, input } = await aCancellableOrder(c)
+      const bought = (stub = fedexStub({
+        tracking: '794600000009',
+        replies: { label: answers(labelBody('794600000009', null)) },
+      }))
+
+      const view = await orders.cancel(order_id, input)
+
+      assert.equal(view.state, 'Cancelled')
+      assert.equal(bought.calls.cancel, 1, 'the label with no file was not voided once')
+      const leg = await returnLegOf(c, order_id)
+      assert.deepEqual([leg.shipping_status, leg.tracking_number], [null, null])
+      const { rows } = await c.query(
+        `SELECT count(*)::int AS n
+           FROM shipping.cancelled_labels cl
+           JOIN fulfillments.shipments fs ON fs.shipment_id = cl.shipment_id
+           JOIN fulfillments.fulfillments f ON f.id = fs.fulfillment_id
+          WHERE f.order_id = $1`,
+        [order_id]
+      )
+      assert.equal(rows[0].n, 0, 'a label with no file went on record')
     },
     { actor: TEST_ACTOR.id, lock: LOCKS.ORDERS }
   )

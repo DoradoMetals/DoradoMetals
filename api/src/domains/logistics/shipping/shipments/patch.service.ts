@@ -8,15 +8,16 @@ export async function patchShipment(
   body: ShipmentPatch
 ): Promise<{ success: true }> {
   rules.assertPatchNamesAField(body)
+  const { carrier_service_id } = body
 
-  const shipment = await shipmentsService.getById(shipmentId)
-  rules.assertShipment(shipment, shipmentId)
-
-  if (body.carrier_service_id !== undefined) {
+  await withTransaction(async (tx) => {
+    const shipment = await shipmentsService.lock(shipmentId, tx)
+    rules.assertShipment(shipment, shipmentId)
+    if (carrier_service_id === undefined) return
     rules.assertAwaitingTracking(shipment, shipmentId)
-    const carrier_service_id = body.carrier_service_id
-    await withTransaction((tx) => shipmentsService.update(shipmentId, { carrier_service_id }, tx))
-  }
+    rules.assertUnclaimed(shipment.shipping_status, shipmentId)
+    await shipmentsService.update(shipmentId, { carrier_service_id }, tx)
+  })
 
   return { success: true }
 }

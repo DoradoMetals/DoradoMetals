@@ -23,13 +23,10 @@ export async function getRates(
   return await provider.getRates(builders.getRates(input))
 }
 
-export async function createLabel(
-  carrier_id: string,
-  client: Executor,
-  input: InputFor<'createLabel'>
-) {
+export async function labelPurchase(carrier_id: string, client: Executor) {
   const { provider, builders } = await resolveCarrier(carrier_id, client)
-  return await provider.createLabel(builders.createLabel(input))
+  return async (input: InputFor<'createLabel'>) =>
+    await provider.createLabel(builders.createLabel(input))
 }
 
 export async function cancelLabel(

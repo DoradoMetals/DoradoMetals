@@ -1,5 +1,7 @@
 export const FEDEX_CARRIER_ID = '30179428-b311-4873-8d08-382901c581d8'
 
+export const FEDEX_TIMEOUT_MS = 30_000
+
 export const FEDEX_OAUTH_TOKEN_PATH = '/oauth/token'
 export const FEDEX_ADDRESS_VALIDATION_PATH = '/address/v1/addresses/resolve'
 export const FEDEX_RATE_QUOTES_PATH = '/rate/v1/comprehensiverates/quotes'

@@ -9,6 +9,7 @@ import type {
   FulfillmentStatus,
   FulfillmentStep,
   FulfillmentViewFacts,
+  Shipment,
 } from '@dorado/contracts'
 
 const DONE: FulfillmentStatus[] = ['PICKED_UP', 'COMPLETED', 'DROPPED_OFF']
@@ -251,6 +252,18 @@ export function assertDropoff<T>(row: T | null | undefined, id: string): asserts
 
 export function assertApplied(changed: unknown, what: string): void {
   if (!changed) throw new Conflict(`${what} changed nothing`)
+}
+
+export function assertParcelUnclaimed(
+  shipment: Pick<Shipment, 'id' | 'shipping_status'> | undefined,
+  id: string
+): void {
+  if (shipment?.shipping_status === 'Label Pending') {
+    throw new Conflict(
+      `fulfillment ${id} has a label being bought for shipment ${shipment.id} - ` +
+        `release the claim before moving the order off SHIPMENT`
+    )
+  }
 }
 
 export function assertMovable(

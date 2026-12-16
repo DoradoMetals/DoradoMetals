@@ -36,6 +36,7 @@ jsonb_build_object(
   'shipments', COALESCE(
                  (SELECT jsonb_agg(jsonb_build_object('direction', s.direction::text,
                                                       'tracking_number', s.tracking_number,
+                                                      'shipping_status', s.shipping_status,
                                                       'shipped_at', to_char(s.shipped_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
                                                       'delivered_at', to_char(s.delivered_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')))
                     FROM shipping.shipments s

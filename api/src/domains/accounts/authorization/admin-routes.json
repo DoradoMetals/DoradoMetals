@@ -213,6 +213,7 @@
   "POST /api/shipments/:id/charge",
   "POST /api/shipments/:id/claims",
   "POST /api/shipments/:id/label",
+  "POST /api/shipments/:id/label/release",
   "POST /api/shipments/:id/tracking",
   "POST /api/shipping/cancel_label",
   "POST /api/shipping/cancel_pickup",

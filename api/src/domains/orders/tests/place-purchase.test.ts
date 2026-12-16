@@ -475,7 +475,7 @@ test('a carrier failure buying the label leaves the order and its shell shipment
         confirm: async () => {},
       }
 
-      await assert.rejects(() => place.place(checkout_id, failing), /FEDEX IS DOWN/)
+      const placed = await place.place(checkout_id, failing)
 
       const {
         rows: [fulfillment],
@@ -483,6 +483,7 @@ test('a carrier failure buying the label leaves the order and its shell shipment
         fulfillment_id,
       ])
       assert.ok(fulfillment?.order_id, 'the order did not commit before the carrier was asked')
+      assert.equal(placed.order.id, fulfillment.order_id, 'the answer is not the placed order')
 
       const {
         rows: [order],
