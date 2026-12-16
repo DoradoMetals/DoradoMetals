@@ -208,6 +208,7 @@
   "POST /api/refining/pool/locks",
   "POST /api/reviews",
   "POST /api/shipments/:id/actual_cost",
+  "POST /api/shipments/:id/cancelled_labels/:label_id/tracking",
   "POST /api/shipments/:id/charge",
   "POST /api/shipments/:id/claims",
   "POST /api/shipments/:id/label",

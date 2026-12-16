@@ -868,13 +868,6 @@ export function assertCreditCovers(balance: number | null | undefined, spending:
   }
 }
 
-export function assertShipmentToTrack<T>(
-  shipment: T | null | undefined,
-  order_id: string
-): asserts shipment is T {
-  if (!shipment) throw new NotFound(`order ${order_id} has no shipment to track`)
-}
-
 export function assertCheckout<T>(
   checkout: T | null | undefined,
   checkout_id: string

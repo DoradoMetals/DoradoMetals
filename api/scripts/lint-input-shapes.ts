@@ -22,6 +22,12 @@ const ACCEPTED: Record<string, string> = {
     'places.ts - the builder writes a location and its address through two repos, ' +
     "so its options are not one table's patch.",
   'Options:ShipmentOptions': "pre-existing (shipping.ts) - not this lane's file.",
+  'Options:CancelledLabelOptions':
+    'shipping.ts - the builder writes a cancelled label and its scans, two tables, so ' +
+    "its options are not one table's patch.",
+  'Options:ScanOptions':
+    'shipping.ts - the scans of one label, which the builder takes as its own argument; ' +
+    'a test row of shipping.tracking, not a write path of the domain.',
 }
 
 const acceptedHit = new Set<string>()

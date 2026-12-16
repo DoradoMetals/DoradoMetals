@@ -35,6 +35,14 @@ export async function getOne(
   return rows[0]
 }
 
+export async function lock(
+  id: string,
+  executor?: Executor
+): Promise<OrderViewShipment | undefined> {
+  const { rows } = await query<OrderViewShipment>(sql('lock'), [id], executor)
+  return rows[0]
+}
+
 export async function getRead(id: string, executor?: Executor): Promise<ShipmentRead | undefined> {
   const { rows } = await query<ShipmentRead>(sql('get_read'), [id], executor)
   return rows[0]

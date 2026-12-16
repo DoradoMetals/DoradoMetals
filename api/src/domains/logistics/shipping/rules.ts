@@ -1,6 +1,7 @@
 import { convertToPounds } from '#shared/utils/convertWeights.ts'
 import { Conflict, Invalid, NotFound } from '#shared/errors.ts'
 import type {
+  CancelledLabelRead,
   ShipmentRead,
   CarrierHandoff,
   CarrierRateQuote,
@@ -173,6 +174,56 @@ export function assertUnlabelled(
   if (tracking_number) throw new Conflict(`shipment ${shipment_id} already has a label`)
 }
 
+export function assertLiveLabel(
+  tracking_number: string | null | undefined,
+  shipment_id: string
+): asserts tracking_number is string {
+  if (!tracking_number) throw new Conflict(`shipment ${shipment_id} has no live label to cancel`)
+}
+
+export function holdsLiveLabel(shipment: Pick<Shipment, 'tracking_number'>): boolean {
+  return Boolean(shipment.tracking_number)
+}
+
+export function holdsNumber<T extends Pick<Shipment, 'tracking_number'>>(
+  shipment: T | null | undefined,
+  tracking_number: string | null
+): shipment is T {
+  return Boolean(tracking_number) && shipment?.tracking_number === tracking_number
+}
+
+export function assertRetired(
+  retired: boolean,
+  shipment_id: string,
+  tracking_number: string
+): void {
+  if (!retired) {
+    throw new Conflict(`label ${tracking_number} is not the live label of shipment ${shipment_id}`)
+  }
+}
+
+export function holdsCancelledNumber(
+  shipment: Pick<Shipment, 'tracking_number' | 'shipping_status'>
+): boolean {
+  return shipment.shipping_status === 'Cancelled' && holdsLiveLabel(shipment)
+}
+
+export function assertCancelledLabelOf(
+  label: CancelledLabelRead | undefined,
+  shipment_id: string,
+  label_id: string
+): asserts label is CancelledLabelRead {
+  if (!label || label.shipment_id !== shipment_id) {
+    throw new NotFound(`shipment ${shipment_id} holds no cancelled label ${label_id}`)
+  }
+}
+
+export function assertNoCancelledLabel(labels: CancelledLabelRead[], shipment_id: string): void {
+  if (labels.length) {
+    throw new Conflict(`shipment ${shipment_id} holds a cancelled label, so it is kept`)
+  }
+}
+
 export function assertReturnNotBought(
   tracking_number: string | null | undefined,
   order_id: string
@@ -337,12 +388,26 @@ export function shipmentActions(view: ShipmentViewFacts, isStaff: boolean): Ship
   }
 }
 
+export function labelCancelled(view: ShipmentViewFacts): boolean {
+  return view.cancelled_labels.some((l) => l.reason === 'cancelled' || l.reason === 'relabelled')
+}
+
+export function cancelledLabelMoving(view: ShipmentViewFacts, isStaff: boolean): boolean {
+  return (
+    isStaff &&
+    view.cancelled_labels.some((l) => l.tracking.some((s) => s.status !== 'Label Created'))
+  )
+}
+
 export function shipmentDecisions(view: ShipmentViewFacts, isStaff: boolean): ShipmentDecisions {
   const timeline = trackingTimeline(view.tracking, view.shipment)
   return {
     tracking_status: trackingStatus(view.shipment.shipping_status, timeline),
     timeline,
     actions: shipmentActions(view, isStaff),
+    cancelled_labels: isStaff ? view.cancelled_labels : [],
+    label_cancelled: labelCancelled(view),
+    cancelled_label_moving: cancelledLabelMoving(view, isStaff),
   }
 }
 

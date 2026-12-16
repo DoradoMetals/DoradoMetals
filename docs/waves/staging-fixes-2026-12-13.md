@@ -1607,6 +1607,26 @@ he can veto; none is a ruling until he reads it.
      executor. A staff write on a placed fulfillment takes no checkout
      lock. No migration.
 
+187. **`cancelled-labels`.** A label taken off a shipment stays on
+     record (ruling 186; spec `docs/waves/cancelled-labels.md`;
+     migration 316: `shipping.cancelled_labels` and
+     `shipping.tracking.cancelled_label_id`). One statement retires a
+     label: it takes the number, locks the shipment row, moves the
+     number, the file, the type and the service onto a
+     `cancelled_labels` row with its reason (`cancelled`, `relabelled`,
+     `edited`) and moves the scans with it. The cancel route, the sale
+     cancel, the relabel and a staff number edit all retire through it.
+     A cancel whose row holds another number answers 409; the relabel
+     and the sale cancel run after their caller's commit and raise
+     none. A refresh writes only when the row holds the number the
+     carrier was asked about. Staff see the cancelled labels on the
+     shipment and track one with
+     `POST /api/shipments/:id/cancelled_labels/:label_id/tracking`; a
+     customer's view lists none. A shipment that holds a cancelled
+     label is not deleted. `POST /api/shipments/:id/tracking` writes
+     the shipment its URL names. The tracking repo keeps one write,
+     `replace`.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.

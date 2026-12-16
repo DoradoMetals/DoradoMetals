@@ -1,6 +1,6 @@
 import * as shipmentsService from '#logistics/shipping/shipments/service.ts'
 import * as orderTransactions from '#orders/transactions/service.ts'
-import { guardChargedSale, recordActionReason, updateTracking } from '#orders/service.ts'
+import { guardChargedSale, recordActionReason, trackShipment } from '#orders/service.ts'
 import withTransaction from '#shared/db/withTransaction.ts'
 import * as rules from '#logistics/shipping/rules.ts'
 
@@ -50,5 +50,5 @@ export async function recordTracking(
   const link = await shipmentsService.getOrderLink(shipmentId)
   const salesOrderId = link?.direction === 'sale' ? link.order_id : null
   rules.assertSalesOrder(salesOrderId, shipmentId)
-  return await updateTracking(salesOrderId, tracking_number)
+  return await trackShipment(salesOrderId, shipmentId, tracking_number)
 }

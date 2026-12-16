@@ -47,6 +47,11 @@ async function seedShipment(client: PoolClient): Promise<{ id: string }> {
      RETURNING id`
   )
   await client.query(
+    `UPDATE shipping.shipments SET tracking_number = '7944' || left(replace(id::text, '-', ''), 10)
+      WHERE id = $1`,
+    [shipment.id]
+  )
+  await client.query(
     `INSERT INTO shipping.tracking (shipment_id, status, location, time)
      VALUES
        ($1, 'Label Created', 'Reno, NV', '2026-08-19T09:00:00Z'),
