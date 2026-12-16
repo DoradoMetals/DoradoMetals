@@ -63,6 +63,10 @@ async function post(
   rules.assertDelivered(delivery)
 }
 
+export async function requireAddressee(order_id: string, executor?: PoolClient): Promise<void> {
+  rules.assertOrderAddressee(await mailers.orderAddressee(order_id, executor), order_id)
+}
+
 async function sentAlready(
   kind: EmailKind,
   order_id: string,
@@ -87,7 +91,7 @@ export async function sendOrderReceived(
   executor?: PoolClient
 ): Promise<void> {
   const mail = await mailers.orderReceived(order_id, executor)
-  if (!mail || mail.email.length === 0) return
+  if (!rules.hasAddressee(mail)) return
 
   const isSale = mail.direction === 'sale'
   const bytes = isSale
@@ -128,7 +132,7 @@ export async function sendDocument(
   executor?: PoolClient
 ): Promise<void> {
   const mail = await mailers.documentSent(order_id, label, bytes.length, executor)
-  if (!mail || mail.email.length === 0) return
+  rules.assertOrderAddressee(mail, order_id)
 
   await post(
     kind,
@@ -180,6 +184,7 @@ export async function sendPricedEmail(
   executor?: PoolClient
 ): Promise<void> {
   const order_id = input.order.order.id
+  await requireAddressee(order_id, executor)
   const bytes = await pdfService.generateInvoice(input)
   const pdf_id = await persistPdf('invoice', order_id, bytes, executor)
   await sendDocument(
@@ -201,7 +206,7 @@ export async function sendShipmentSent(
   await attempt(`shipment sent mailer for ${order_id}`, async () => {
     if (await sentAlready('shipment_sent', order_id, executor)) return
     const mail = await mailers.shipmentSent(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'shipment_sent',
       mail,
@@ -223,7 +228,7 @@ export async function sendShipmentReceived(
   await attempt(`shipment received mailer for ${order_id}`, async () => {
     if (await sentAlready('shipment_received', order_id, executor)) return
     const mail = await mailers.shipmentReceived(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'shipment_received',
       mail,
@@ -245,7 +250,7 @@ export async function sendPickupBooked(
   await attempt(`pickup booked mailer for ${order_id}`, async () => {
     if (await sentAlready('pickup_booked', order_id, executor)) return
     const mail = await mailers.pickupBooked(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'pickup_booked',
       mail,
@@ -267,7 +272,7 @@ export async function sendPickupComplete(
   await attempt(`pickup complete mailer for ${order_id}`, async () => {
     if (await sentAlready('pickup_complete', order_id, executor)) return
     const mail = await mailers.pickupComplete(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'pickup_complete',
       mail,
@@ -289,7 +294,7 @@ export async function sendAppointmentBooked(
   await attempt(`appointment booked mailer for ${order_id}`, async () => {
     if (await sentAlready('appointment_booked', order_id, executor)) return
     const mail = await mailers.appointmentBooked(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'appointment_booked',
       mail,
@@ -311,7 +316,7 @@ export async function sendAppointmentTomorrow(
   await attempt(`appointment reminder for ${order_id}`, async () => {
     if (await sentAlready('appointment_tomorrow', order_id, executor)) return
     const mail = await mailers.appointmentTomorrow(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'appointment_tomorrow',
       mail,
@@ -344,7 +349,7 @@ export async function sendPayoutSent(
   await attempt(`payout sent mailer for ${order_id}`, async () => {
     if (await sentAlready('payout_sent', order_id, executor)) return
     const mail = await mailers.payoutSent(order_id, executor)
-    if (!mail || mail.email.length === 0) return
+    if (!rules.hasAddressee(mail)) return
     await post(
       'payout_sent',
       mail,

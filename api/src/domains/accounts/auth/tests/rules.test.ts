@@ -341,6 +341,16 @@ test('a sign-up mints a temporary email that cannot be a real address', () => {
   assert.equal(rules.temporaryEmailFor('+15125550134'), '15125550134@phone.dorado.invalid')
 })
 
+test('a temporary email is one at the placeholder domain, whatever its case or local part', () => {
+  assert.equal(rules.isTemporaryEmail(rules.temporaryEmailFor('+15125550134')), true)
+  assert.equal(rules.isTemporaryEmail('15125550134@PHONE.DORADO.INVALID'), true)
+  assert.equal(rules.isTemporaryEmail('someone@phone.dorado.invalid'), true)
+  assert.equal(rules.isTemporaryEmail('a@xphone.dorado.invalid'), false)
+  assert.equal(rules.isTemporaryEmail('a@phone.dorado.invalid.example.com'), false)
+  assert.equal(rules.isTemporaryEmail('a@example.com'), false)
+  assert.equal(rules.isTemporaryEmail(''), false)
+})
+
 test('the step-up code goes to the email when it is proved, and to the phone otherwise', () => {
   assert.equal(rules.stepUpChannel(aUser()), 'email')
   assert.equal(rules.stepUpDestination(aUser()), 'jacob@doradometals.com')
