@@ -24,6 +24,7 @@ type RatesInput = Parameters<typeof shippingHandler.getRates>[2]
 import type { ShipmentPickup } from '@dorado/contracts'
 import type { Executor } from '#shared/db/executor.ts'
 import type {
+  CancelledLabelRead,
   CarrierLabel,
   CheckoutRate,
   Direction,
@@ -42,20 +43,26 @@ async function requireAddress(address_id: string) {
   return address
 }
 
-export async function cancelLabel({
-  shipment_id,
-  carrier_id,
-}: ShippingCancelLabelBody): Promise<ShipmentRow | null> {
+const carrierVoid = (carrier_id: string | undefined) => async (trackingNumber: string) => {
+  await shippingHandler.cancelLabel(await carrierIdOr(carrier_id), undefined, { trackingNumber })
+}
+
+export async function cancelLabel(
+  { shipment_id, carrier_id }: ShippingCancelLabelBody,
+  cancel: (tracking_number: string) => Promise<void> = carrierVoid(carrier_id)
+): Promise<ShipmentRow | null> {
   const shipment = await shipmentRepo.getById(shipment_id)
   shippingRules.assertShipment(shipment, shipment_id)
+  shippingRules.assertLiveLabel(shipment.tracking_number, shipment_id)
+  const voided = shipment.tracking_number
 
-  await shippingHandler.cancelLabel(await carrierIdOr(carrier_id), undefined, {
-    trackingNumber: shipment.tracking_number,
+  await cancel(voided)
+
+  return await withTransaction(async (tx) => {
+    const retired = await shipmentRepo.cancelLive(shipment.id, voided, 'cancelled', tx)
+    shippingRules.assertRetired(retired, shipment.id, voided)
+    return await shipmentRepo.getById(shipment.id, tx)
   })
-
-  return await withTransaction((tx) =>
-    shipmentRepo.update(shipment.id, { shipping_status: 'Cancelled' }, tx)
-  )
 }
 
 export async function getTracking(
@@ -63,9 +70,47 @@ export async function getTracking(
   isStaff: boolean,
   fetchTracking?: (shipment: ShipmentRow, client?: Executor) => Promise<ParsedTracking>
 ): Promise<ShipmentView | null> {
-  const view = await refreshTracking(shipment_id, isStaff, fetchTracking)
-  await notifyOnScan(shipment_id)
-  return view
+  const shipment = await shipmentRepo.getById(shipment_id)
+  shippingRules.assertShipment(shipment, shipment_id)
+  if (!shippingRules.holdsLiveLabel(shipment)) {
+    return await shipmentView.getById(shipment_id, isStaff)
+  }
+
+  if (await refreshTracking(shipment, fetchTracking)) await notifyOnScan(shipment_id)
+  return await shipmentView.getById(shipment_id, isStaff)
+}
+
+export async function trackCancelledLabel(
+  shipment_id: string,
+  label_id: string,
+  isStaff: boolean,
+  fetchTracking?: (label: CancelledLabelRead) => Promise<ParsedTracking>
+): Promise<ShipmentView | null> {
+  const label = await shipmentRepo.cancelledLabel(shipment_id, label_id)
+
+  let trackingInfo: ParsedTracking
+  if (fetchTracking) {
+    trackingInfo = await fetchTracking(label)
+  } else {
+    const carrier_id = await carrierOf(label.carrier_service_id)
+    shippingRules.assertCarrier(carrier_id, shipment_id)
+    trackingInfo = await shippingHandler.getTracking(carrier_id, undefined, {
+      tracking_number: label.tracking_number,
+    })
+  }
+
+  if (trackingInfo.scanEvents?.length) {
+    await withTransaction(async (tx) => {
+      await shipmentRepo.lock(shipment_id, tx)
+      await trackingRepo.replaceEvents(trackingInfo.scanEvents, shipment_id, label.id, tx)
+    })
+  }
+  return await shipmentView.getById(shipment_id, isStaff)
+}
+
+async function carrierOf(carrier_service_id: string | null): Promise<string | null> {
+  const service = carrier_service_id ? await servicesRepo.getOne(carrier_service_id) : undefined
+  return service?.carrier_id ?? null
 }
 
 async function notifyOnScan(shipment_id: string): Promise<void> {
@@ -76,48 +121,40 @@ async function notifyOnScan(shipment_id: string): Promise<void> {
 }
 
 async function refreshTracking(
-  shipment_id: string,
-  isStaff: boolean,
+  shipment: ShipmentRow,
   fetchTracking?: (shipment: ShipmentRow, client?: Executor) => Promise<ParsedTracking>
-): Promise<ShipmentView | null> {
-  const shipment = await shipmentRepo.getById(shipment_id)
-  shippingRules.assertShipment(shipment, shipment_id)
-
-  const service = shipment.carrier_service_id
-    ? await servicesRepo.getOne(shipment.carrier_service_id)
-    : undefined
-
-  const carrier_id = service?.carrier_id ?? null
+): Promise<boolean> {
+  const shipment_id = shipment.id
   let trackingInfo: ParsedTracking
   if (fetchTracking) {
     trackingInfo = await fetchTracking(shipment)
   } else {
+    const carrier_id = await carrierOf(shipment.carrier_service_id)
     shippingRules.assertCarrier(carrier_id, shipment_id)
     trackingInfo = await shippingHandler.getTracking(carrier_id, undefined, {
       tracking_number: shipment.tracking_number,
     })
   }
 
-  if (!trackingInfo.scanEvents?.length) {
-    return await shipmentView.getById(shipment_id, isStaff)
-  }
+  if (!trackingInfo.scanEvents?.length) return true
 
   return await withTransaction(async (tx) => {
-    await trackingRepo.removeEvents(shipment_id, tx)
-    await trackingRepo.insertEvents(trackingInfo, shipment_id, tx)
+    const locked = await shipmentRepo.lock(shipment_id, tx)
+    if (!shippingRules.holdsNumber(locked, shipment.tracking_number)) return false
+
+    await trackingRepo.replaceEvents(trackingInfo.scanEvents, shipment_id, null, tx)
 
     await shipmentRepo.update(
       shipment_id,
       {
-        shipping_status: trackingInfo.latestStatus ?? shipment.shipping_status,
+        shipping_status: trackingInfo.latestStatus ?? locked.shipping_status,
         est_delivery:
           trackingInfo.estimatedDeliveryTime === 'TBD' ? null : trackingInfo.estimatedDeliveryTime,
         delivered_at: trackingInfo.deliveredAt,
       },
       tx
     )
-
-    return await shipmentView.getById(shipment_id, isStaff, tx)
+    return true
   })
 }
 

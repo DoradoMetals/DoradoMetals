@@ -191,6 +191,26 @@ test('a parcel with only a label sends nothing; a scanned one sends once', async
   )
 })
 
+test('a Cancelled or Label Pending parcel that holds a number is not sent', async () => {
+  await inPinnedTransaction(
+    async (c: PoolClient) => {
+      for (const status of ['Cancelled', 'Label Pending']) {
+        const user = await aUser(c)
+        const order = await anOrder(c, user, { direction: 'purchase' }).withLots(1)
+        const shipment = await aShipment(c, { id: order.id, direction: 'purchase' })
+        await shipmentsRepo.update(shipment.id, { shipping_status: status }, c)
+
+        const t = recorder()
+        await emails.sendShipmentSent(order.id, t, c)
+
+        assert.equal(t.sent.length, 0, `a ${status} parcel was announced as on the move`)
+        assert.equal((await trail(c, order.id, 'shipment_sent')).length, 0)
+      }
+    },
+    { actor: TEST_ACTOR.id, lock: LOCK }
+  )
+})
+
 test('the arrival mailer waits for a delivered scan', async () => {
   await inPinnedTransaction(
     async (c: PoolClient) => {

@@ -22,6 +22,11 @@ const EXTERNAL = [
     pattern: /\bprovider\.\w+\(|\bfedex\w*\.\w+\(|\bshippingOps\.\w+\(|\bshippingHandler\.\w+\(/,
   },
   {
+    name: 'carrier-door',
+    pattern:
+      /(?<![\w$.])(?<!function )(cancel|buy|buyInbound|buyOutbound|fetchTracking)\)?\(|\bworld\.(voidLabel|buyLabel)\(|(?<![\w$])(?<!function )(voidAndRetire|voidLiveLabel|labelShipment|buyLabel|buyReturnLabel|buyOutboundLabel|voidTracking|voidLabel|labelBufferOrVoid|cancelLabel|getTracking|trackCancelledLabel|quoteRate|getFulfillmentRates|validateAddress|checkPickup|getLocations|cancelPickup)\(/,
+  },
+  {
     name: 'rails',
     pattern: /\bmoov\.rails\(\)\.\w+\(|\bplaid\.data\(\)\.\w+\(|\brails\(\)\.\w+\(/,
   },
@@ -153,6 +158,95 @@ test('the carrier rule matches every real carrier call shape', () => {
     !carrierRule!.pattern.test('await ordersRepo.update(id, patch, tx)'),
     'carrier rule matched an unrelated repo call'
   )
+})
+
+test('the carrier-door rule knows an injected carrier call by the name the shipping code gives it', () => {
+  const doorRule = EXTERNAL.find((rule) => rule.name === 'carrier-door')
+  assert.ok(doorRule, 'no carrier-door rule in EXTERNAL')
+
+  const doorCalls = [
+    'await cancel(shipment.tracking_number)',
+    'const voided = await attempt(`void label ${n}`, () => cancel(s.tracking_number!))',
+    "(s.direction === 'Inbound' ? buyInbound : buyOutbound)(s.id)",
+    'await buy(shipment_id)',
+    'trackingInfo = await fetchTracking(shipment)',
+    'await world.voidLabel(shipment.id)',
+    'await world.buyLabel(placed.shipment_id)',
+    "labels.voidAndRetire(s.id, live, 'relabelled', cancel)",
+    'shippingLabels.voidLiveLabel(shipment_id).then(() => undefined)',
+    'await labels.labelShipment(id)',
+    'await shippingOperations.cancelLabel({ shipment_id, carrier_id: undefined }, cancel)',
+    'const view = await operations.getTracking(body.shipment_id, isStaff(req))',
+    'await operations.trackCancelledLabel(id, label_id, isStaff(req))',
+    'await shippingOperations.quoteRate(parcel.carrier_id, "Inbound", shipper, pkg, code, value)',
+    'const label = await shippingOperations.labelBufferOrVoid(labelData)',
+  ]
+  for (const line of doorCalls) {
+    assert.ok(doorRule!.pattern.test(line), `carrier-door rule did not match: ${line}`)
+  }
+
+  const otherCalls = [
+    'export async function cancel(id: string): Promise<RefiningOrderRead> {',
+    'await orders.cancel(order_id, input, buy)',
+    'const label = await shipmentRepo.cancelledLabel(shipment_id, label_id)',
+    'export async function voidAndRetire(',
+    'const retired = await shipmentService.cancelLive(shipment.id, voided, "cancelled", tx)',
+    'await ordersRepo.update(order_id, patch, {}, tx)',
+  ]
+  for (const line of otherCalls) {
+    assert.ok(!doorRule!.pattern.test(line), `carrier-door rule matched an unrelated call: ${line}`)
+  }
+})
+
+test('the scan reports an injected carrier call written inside a transaction', () => {
+  const voidInside = [
+    'return await withTransaction(async (tx) => {',
+    '  await cancel(shipment.tracking_number)',
+    "  await shipmentRepo.retire(shipment.id, 'cancelled', tx)",
+    '})',
+  ]
+  const hits = sideEffectsInLines(voidInside, 'sample.ts')
+  assert.equal(hits.length, 1)
+  assert.ok(hits[0]!.includes('sends carrier-door inside'))
+
+  const buyInside = [
+    'await withTransaction(async (tx) => {',
+    "  await shipmentService.retire(s.id, 'relabelled', tx)",
+    "  await (s.direction === 'Inbound' ? buyInbound : buyOutbound)(s.id)",
+    '})',
+  ]
+  assert.equal(sideEffectsInLines(buyInside, 'sample.ts').length, 1)
+
+  const voidBefore = [
+    'await cancel(shipment.tracking_number)',
+    'return await withTransaction(async (tx) => {',
+    "  await shipmentRepo.retire(shipment.id, 'cancelled', tx)",
+    '})',
+  ]
+  assert.deepEqual(sideEffectsInLines(voidBefore, 'sample.ts'), [])
+})
+
+test('the scan reports a shipping function that calls the carrier, called inside a transaction', () => {
+  const inside = [
+    'await withTransaction(async (tx) => {',
+    "  await actionReasons.create({ order_id, action: 'cancel', reason }, tx)",
+    '  await shippingLabels.voidLiveLabel(shipment_id)',
+    '})',
+  ]
+  const hits = sideEffectsInLines(inside, 'sample.ts')
+  assert.equal(hits.length, 1)
+  assert.ok(hits[0]!.includes('sends carrier-door inside'))
+
+  const oneLine = [
+    "await withTransaction((tx) => labels.voidAndRetire(id, number, 'relabelled', cancel))",
+  ]
+  assert.equal(sideEffectsInLines(oneLine, 'sample.ts').length, 1)
+
+  const after = [
+    "await withTransaction((tx) => actionReasons.create({ order_id, action: 'cancel' }, tx))",
+    'await shippingLabels.voidLiveLabel(shipment_id)',
+  ]
+  assert.deepEqual(sideEffectsInLines(after, 'sample.ts'), [])
 })
 
 test('the stripe-intent rule knows each door by its name, through any receiver or none', () => {

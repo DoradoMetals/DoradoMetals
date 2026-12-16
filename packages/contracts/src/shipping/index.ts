@@ -3,6 +3,7 @@
 //
 // Every entity of the `shipping` schema, one namespace each.
 export * from './enums.js'
+export * from './cancelled_labels.js'
 export * from './carriers.js'
 export * from './claims.js'
 export * from './packages.js'

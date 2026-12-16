@@ -18,9 +18,10 @@ leg AS (
      -- The mailer says the carrier HAS the parcel, so it waits for a scan.
      -- 'Label Created' is a label bought and nothing collected; a customer told
      -- their metals were on the move while the box was still on their table is
-     -- the one thing this row must not do.
+     -- the one thing this row must not do. A pending or cancelled label is not
+     -- sent either.
      AND sh.shipping_status IS NOT NULL
-     AND sh.shipping_status <> 'Label Created'
+     AND sh.shipping_status NOT IN ('Label Pending', 'Label Created', 'Cancelled')
    ORDER BY sh.created_at ASC NULLS FIRST, sh.id ASC
    LIMIT 1
 )

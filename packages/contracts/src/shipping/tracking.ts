@@ -12,12 +12,13 @@ export const TrackingRecord = z.object({
   'status': z.string().nullable(),
   'location': z.string().nullable(),
   'time': z.string().nullable(),
+  'cancelled_label_id': Uuid.nullable(),
 })
 export type TrackingRecord = z.infer<typeof TrackingRecord>
 // generated:end
 import { Shipment } from './shipments.js'
 
-export const TrackingScan = TrackingRecord.omit({ time: true }).extend({
+export const TrackingScan = TrackingRecord.omit({ time: true, cancelled_label_id: true }).extend({
   scan_time: TrackingRecord.shape.time,
 })
 export type TrackingScan = z.infer<typeof TrackingScan>

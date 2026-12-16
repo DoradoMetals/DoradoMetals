@@ -1,6 +1,5 @@
 import * as shipmentService from '#logistics/shipping/shipments/service.ts'
 import * as labels from '#logistics/shipping/labels.ts'
-import withTransaction from '#shared/db/withTransaction.ts'
 import { attempt } from '#shared/attempt.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import type { OrderViewShipment } from '@dorado/contracts'
@@ -34,21 +33,13 @@ export async function relabel(
   buyInbound = labels.buyLabel,
   buyOutbound = labels.buyOutboundLabel
 ): Promise<void> {
-  for (const s of parcels(shipments).filter((row) => row.tracking_number !== null)) {
-    const voided = await attempt(`void label ${s.tracking_number}`, () =>
-      cancel(s.tracking_number!)
+  for (const s of parcels(shipments)) {
+    const live = s.tracking_number
+    if (live === null) continue
+    const retired = await attempt(`void label ${live}`, () =>
+      labels.voidAndRetire(s.id, live, 'relabelled', cancel)
     )
-    if (!voided) continue
-    const cleared = await attempt(`clear label on shipment ${s.id}`, () =>
-      withTransaction((tx) =>
-        shipmentService.update(
-          s.id,
-          { tracking_number: null, label: null, label_type: null, shipping_status: 'Cancelled' },
-          tx
-        )
-      )
-    )
-    if (!cleared) continue
+    if (!retired) continue
     await attempt(`relabel shipment ${s.id}`, () =>
       (s.direction === 'Inbound' ? buyInbound : buyOutbound)(s.id)
     )

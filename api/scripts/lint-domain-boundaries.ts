@@ -45,14 +45,14 @@ const LANES: { dir: string; forbidden: string[]; why: string }[] = [
 
 const ACCEPTED: Record<string, { count: number; why: string }> = {
   'domains/orders/service.ts': {
-    count: 17,
+    count: 16,
     why:
       'the ADMIN cancel and the hand-entered tracking number. `cancelSale` ' +
       "voids each labelled Outbound parcel after commit through shipping's own " +
-      'cancelLabel (ruling 133), naming the parcel only to pick which to void. `cancel` takes ' +
+      'voidLiveLabel (ruling 133), naming the parcel only to pick which to void. `cancel` takes ' +
       "OrderCancelBody's carrier_service_id + package_id - an admin choosing the " +
       "RETURN parcel's box and service, which no fulfillment draft describes " +
-      'because a return leg is not a handover the customer made; updateTracking ' +
+      'because a return leg is not a handover the customer made; trackShipment ' +
       'records a number an admin was given by phone. Both write through ' +
       "logistics/shipping's own service, so the parcel's columns are still " +
       "shipping's to write - what is named here is the admin's INPUT.",
