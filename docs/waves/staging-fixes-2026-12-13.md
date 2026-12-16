@@ -1627,6 +1627,25 @@ he can veto; none is a ruling until he reads it.
      the shipment its URL names. The tracking repo keeps one write,
      `replace`.
 
+188. **`pickup-location`.** Who names the office of a direct visit
+     (ruling 187; spec `docs/waves/pickup-location.md`; no migration).
+     An office is an enabled `places.locations` row of type
+     `DORADO_OFFICE`; one SQL fragment
+     (`db/places/locations/sql/office.sql`) says so, and the list, the
+     check and the default read it. `GET /api/locations` is guarded by
+     `requireUser`: an employee gets every enabled location, narrowed
+     by `organization_id` when given; anyone else gets the offices,
+     whatever the query holds. `LocationView` gains `line_2` and `zip`.
+     A customer `PATCH /api/fulfillments/:id` with
+     `direct.location_id` stores an office on a sale draft and answers
+     422 for any other location; on a purchase draft the key answers
+     403 and nothing is written. The direction is read from the
+     checkout that holds the draft, in the transaction of the write.
+     The statement that creates a `fulfillments.directs` row sets the
+     office when exactly one exists. A sale direct owes `location_id`
+     and `start_time`; a purchase direct owes `start_time`. Staff
+     writes take any location.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
