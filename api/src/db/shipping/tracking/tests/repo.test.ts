@@ -1,11 +1,16 @@
 import { test, afterAll, beforeAll } from 'vitest'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import pool from '#pool'
 import { LOCKS } from '#shared/testing/locks.ts'
 import { rollbackIn } from '#shared/testing/rollback.ts'
-import { aUser, anOrder, aShipment } from '#shared/testing/builders/index.ts'
+import {
+  aUser,
+  anOrder,
+  aShipment,
+  aCancelledLabel,
+  someScans,
+} from '#shared/testing/builders/index.ts'
 import * as tracking from '#db/shipping/tracking/repo.ts'
 
 const inRollback = rollbackIn({ lock: [LOCKS.ORDERS, LOCKS.FULFILLMENTS] })
@@ -22,59 +27,66 @@ afterAll(async () => {
   await pool.end()
 })
 
-test('insert writes every scan event via one UNNEST, and getFor answers them oldest first', async () => {
-  await inRollback(async (c: PoolClient) => {
-    const order = await anOrder(c, await aUser(c), { direction: 'purchase' })
-    const shipment = await aShipment(c, order)
+const scansOf = async (c: PoolClient, shipment_id: string) =>
+  (
+    await c.query<{ status: string; cancelled_label_id: string | null; time: Date }>(
+      `SELECT status, cancelled_label_id, time FROM shipping.tracking
+        WHERE shipment_id = $1 ORDER BY time, id`,
+      [shipment_id]
+    )
+  ).rows.map((s) => [s.status, s.cancelled_label_id, s.time.toISOString()])
 
-    const written = await tracking.insert(
+async function aShipmentWithTwoLabels(c: PoolClient) {
+  const order = await anOrder(c, await aUser(c), { direction: 'purchase' })
+  const shipment = await aShipment(c, order)
+  await someScans(c, shipment.id, [{ status: 'Label Created', time: '2026-01-05T09:00:00Z' }])
+  const label = await aCancelledLabel(c, shipment, {
+    scans: [{ status: 'Picked up', time: '2026-01-01T09:00:00Z' }],
+  })
+  return { shipment, label }
+}
+
+test('replace writes the scans of the live label in one statement and leaves the scans of a cancelled label', async () => {
+  await inRollback(async (c: PoolClient) => {
+    const { shipment, label } = await aShipmentWithTwoLabels(c)
+
+    const written = await tracking.replace(
       [
-        { status: 'Picked up', location: 'Dallas, TX', date: '2026-01-01T09:00:00Z' },
-        { status: 'Delivered', location: 'Houston, TX', date: '2026-01-02T09:00:00Z' },
+        { status: 'In transit', location: 'Dallas, TX', date: '2026-01-06T09:00:00Z' },
+        { status: 'Delivered', location: 'Houston, TX', date: '2026-01-07T09:00:00Z' },
       ],
       shipment.id,
+      null,
       c
     )
+
     assert.equal(written, 2)
-
-    const events = await tracking.getFor(shipment.id, c)
-    assert.equal(events.length, 2)
-    assert.equal(events[0]?.status, 'Picked up', 'events did not come back oldest first')
-    assert.equal(events[1]?.status, 'Delivered')
+    assert.deepEqual(await scansOf(c, shipment.id), [
+      ['Picked up', label.id, '2026-01-01T09:00:00.000Z'],
+      ['In transit', null, '2026-01-06T09:00:00.000Z'],
+      ['Delivered', null, '2026-01-07T09:00:00.000Z'],
+    ])
   })
 })
 
-test('insert on an empty array writes nothing', async () => {
+test('replace writes the scans of one cancelled label and leaves the live scans and the other labels', async () => {
   await inRollback(async (c: PoolClient) => {
-    const order = await anOrder(c, await aUser(c), { direction: 'purchase' })
-    const shipment = await aShipment(c, order)
+    const { shipment, label } = await aShipmentWithTwoLabels(c)
+    const other = await aCancelledLabel(c, shipment, {
+      scans: [{ status: 'Label Created', time: '2026-01-02T09:00:00Z' }],
+    })
 
-    assert.equal(await tracking.insert([], shipment.id, c), 0)
-    assert.deepEqual(await tracking.getFor(shipment.id, c), [])
-  })
-})
-
-test('remove answers the real count for a shipment with events, and zero for one with none', async () => {
-  await inRollback(async (c: PoolClient) => {
-    const order = await anOrder(c, await aUser(c), { direction: 'purchase' })
-    const shipment = await aShipment(c, order)
-    await tracking.insert(
-      [{ status: 'Delivered', location: 'Houston, TX', date: '2026-01-02T09:00:00Z' }],
+    await tracking.replace(
+      [{ status: 'Delivered', location: 'Houston, TX', date: '2026-01-03T09:00:00Z' }],
       shipment.id,
+      label.id,
       c
     )
 
-    const removed = await tracking.remove(shipment.id, c)
-    assert.equal(removed, 1, 'remove did not report the real row count')
-    assert.deepEqual(await tracking.getFor(shipment.id, c), [])
-
-    const removedAgain = await tracking.remove(shipment.id, c)
-    assert.equal(removedAgain, 0, 'remove reported a count for a shipment with no events left')
-  })
-})
-
-test('remove answers zero for a shipment id that carries no tracking at all', async () => {
-  await inRollback(async (c: PoolClient) => {
-    assert.equal(await tracking.remove(randomUUID(), c), 0)
+    assert.deepEqual(await scansOf(c, shipment.id), [
+      ['Label Created', other.id, '2026-01-02T09:00:00.000Z'],
+      ['Delivered', label.id, '2026-01-03T09:00:00.000Z'],
+      ['Label Created', null, '2026-01-05T09:00:00.000Z'],
+    ])
   })
 })

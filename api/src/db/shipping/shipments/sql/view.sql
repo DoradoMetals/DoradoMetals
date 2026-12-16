@@ -81,8 +81,34 @@ SELECT jsonb_build_object(
                      'scan_time', to_char(tr.time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
                    ORDER BY tr.time ASC, tr.id ASC)
             FROM shipping.tracking tr
-           WHERE tr.shipment_id = s.id),
-         '[]'::jsonb) AS tracking
+           WHERE tr.shipment_id = s.id AND tr.cancelled_label_id IS NULL),
+         '[]'::jsonb) AS tracking,
+       COALESCE(
+         (SELECT jsonb_agg(
+                   jsonb_build_object(
+                     'id', cl.id,
+                     'tracking_number', cl.tracking_number,
+                     'label_type', cl.label_type,
+                     'carrier_service_id', cl.carrier_service_id,
+                     'reason', cl.reason,
+                     'cancelled_at', to_char(cl.cancelled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                     'cancelled_by_id', cl.cancelled_by_id,
+                     'tracking', COALESCE(
+                       (SELECT jsonb_agg(
+                                 jsonb_build_object(
+                                   'id', ct.id,
+                                   'shipment_id', ct.shipment_id,
+                                   'status', ct.status,
+                                   'location', ct.location,
+                                   'scan_time', to_char(ct.time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+                                 ORDER BY ct.time ASC, ct.id ASC)
+                          FROM shipping.tracking ct
+                         WHERE ct.cancelled_label_id = cl.id),
+                       '[]'::jsonb))
+                   ORDER BY cl.cancelled_at ASC, cl.id ASC)
+            FROM shipping.cancelled_labels cl
+           WHERE cl.shipment_id = s.id),
+         '[]'::jsonb) AS cancelled_labels
   FROM shipping.shipments s
   LEFT JOIN shipping.services cs ON cs.id = s.carrier_service_id
   LEFT JOIN shipping.packages pk ON pk.id = s.package_id

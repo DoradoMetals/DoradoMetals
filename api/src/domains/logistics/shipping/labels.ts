@@ -25,6 +25,7 @@ import withTransaction from '#shared/db/withTransaction.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import type {
   Address,
+  CancelledLabelReason,
   CarrierPickupBooking,
   HoldAtLocation,
   Parcel,
@@ -75,6 +76,38 @@ export async function sealForPlacement(
 
 async function lotsOf(order_id: string) {
   return await lotsRepo.getByIds((await orderLots.getFor(order_id)).map((row) => row.lot_id))
+}
+
+export async function labelShipment(shipment_id: string, buy = buyLabel): Promise<void> {
+  const shipment = await shipmentsRepo.getOne(shipment_id)
+  rules.assertShipment(shipment, shipment_id)
+  if (rules.holdsCancelledNumber(shipment)) {
+    const held = shipment.tracking_number!
+    const retired = await withTransaction((tx) =>
+      shipmentService.retire(shipment_id, held, 'cancelled', tx)
+    )
+    rules.assertRetired(retired, shipment_id, held)
+  }
+  await buy(shipment_id)
+}
+
+export async function voidAndRetire(
+  shipment_id: string,
+  tracking_number: string,
+  reason: CancelledLabelReason,
+  cancel: (tracking_number: string) => Promise<boolean> = voidTracking
+): Promise<boolean> {
+  if (!(await cancel(tracking_number))) return false
+  return await withTransaction((tx) =>
+    shipmentService.cancelLive(shipment_id, tracking_number, reason, tx)
+  )
+}
+
+export async function voidLiveLabel(shipment_id: string): Promise<boolean> {
+  const shipment = await shipmentsRepo.getOne(shipment_id)
+  rules.assertShipment(shipment, shipment_id)
+  if (!shipment.tracking_number) return false
+  return await voidAndRetire(shipment_id, shipment.tracking_number, 'cancelled')
 }
 
 export async function buyLabel(shipment_id: string): Promise<void> {

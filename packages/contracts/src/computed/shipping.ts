@@ -4,6 +4,7 @@ import { CarrierServiceRead } from '../shipping/services.js'
 import { PackageRead } from '../shipping/packages.js'
 import { ShipmentPickup } from '../shipping/pickups.js'
 import { TrackingScan } from '../shipping/tracking.js'
+import { CancelledLabelEntry } from '../shipping/cancelled_labels.js'
 import { CarrierHandoff } from './providers.js'
 
 export const TrackingStep = z.object({
@@ -31,6 +32,7 @@ export const ShipmentViewFacts = z.object({
   carrier_pickup: ShipmentPickup.nullable(),
   handoff_at: z.string().nullable(),
   tracking: z.array(TrackingScan),
+  cancelled_labels: z.array(CancelledLabelEntry),
 })
 export type ShipmentViewFacts = z.infer<typeof ShipmentViewFacts>
 
@@ -38,6 +40,9 @@ export const ShipmentDecisions = z.object({
   tracking_status: z.string().nullable(),
   timeline: z.array(TrackingStep),
   actions: ShipmentActions,
+  cancelled_labels: ShipmentViewFacts.shape.cancelled_labels,
+  label_cancelled: z.boolean(),
+  cancelled_label_moving: z.boolean(),
 })
 export type ShipmentDecisions = z.infer<typeof ShipmentDecisions>
 

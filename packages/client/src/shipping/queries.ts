@@ -121,6 +121,22 @@ export function useCancelLabel(orderId: string) {
   )
 }
 
+export function useTrackCancelledLabel(shipmentId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (labelId: string) =>
+      apiRequest<ShipmentView>(
+        'POST',
+        `/shipments/${shipmentId}/cancelled_labels/${labelId}/tracking`,
+        {}
+      ),
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: keys.shipping.tracking(shipmentId) })
+      client.invalidateQueries({ queryKey: keys.orders.all() })
+    },
+  })
+}
+
 export function useOpenShipmentClaim(orderId: string) {
   return useShipmentWrite(
     orderId,

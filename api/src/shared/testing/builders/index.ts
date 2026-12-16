@@ -5,7 +5,14 @@ export { anAddress, type BuiltAddress } from '#shared/testing/builders/places.ts
 export { aProduct, type BuiltProduct } from '#shared/testing/builders/products.ts'
 export { anOrder, aStatus, type BuiltOrder } from '#shared/testing/builders/orders.ts'
 export { aCart, anAbsentCartId, type BuiltCart } from '#shared/testing/builders/checkout.ts'
-export { aShipment, type BuiltShipment } from '#shared/testing/builders/shipping.ts'
+export {
+  aShipment,
+  anUnlabelledShipment,
+  aCancelledLabel,
+  someScans,
+  type BuiltShipment,
+  type BuiltCancelledLabel,
+} from '#shared/testing/builders/shipping.ts'
 export { aHandover } from '#shared/testing/builders/fulfillments.ts'
 export {
   aPayout,

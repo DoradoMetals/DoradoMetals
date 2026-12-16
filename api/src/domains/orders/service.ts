@@ -35,7 +35,6 @@ import { attempt } from '#shared/attempt.ts'
 import * as actionReasons from '#db/orders/action-reasons/repo.ts'
 import * as paymentsService from '#transactions/service.ts'
 import * as sweeps from '#transactions/sweeps.ts'
-import * as shippingOperations from '#logistics/shipping/operations/service.ts'
 import type { Executor } from '#shared/db/executor.ts'
 import type {
   AdminLot,
@@ -471,7 +470,7 @@ export const SALE_CANCEL_WORLD = {
   reconcileIntentFor: paymentsService.reconcileIntentFor,
   cancelIntent: paymentsService.cancelIntentByRef,
   voidLabel: (shipment_id: string) =>
-    shippingOperations.cancelLabel({ shipment_id, carrier_id: undefined }).then(() => undefined),
+    shippingLabels.voidLiveLabel(shipment_id).then(() => undefined),
 }
 
 export async function cancelSale(
@@ -505,16 +504,15 @@ export async function cancelSale(
   return await viewOf(order_id)
 }
 
-export async function updateTracking(
+export async function trackShipment(
   order_id: string,
+  shipment_id: string,
   tracking_number: string
 ): Promise<{ success: true }> {
-  const shipment = await shipmentService.getByOrder(order_id)
-  rules.assertShipmentToTrack(shipment, order_id)
-
   await withTransaction(async (tx) => {
-    await shipmentService.update(shipment.id, { tracking_number }, tx)
-    await ordersRepo.update(order_id, { tracking_updated: true }, {}, tx)
+    if (await shipmentService.recordNumber(shipment_id, tracking_number, tx)) {
+      await ordersRepo.update(order_id, { tracking_updated: true }, {}, tx)
+    }
   })
   return { success: true }
 }

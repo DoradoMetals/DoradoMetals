@@ -293,6 +293,7 @@ const ENTITY = {
 
   'reviews.reviews': 'Review',
 
+  'shipping.cancelled_labels': 'CancelledLabel',
   'shipping.carriers': 'Carrier',
   'shipping.claims': 'ShipmentClaim',
   'shipping.packages': 'Package',
