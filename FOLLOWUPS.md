@@ -287,8 +287,15 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
-### Left by gate 73 (`send-addressee`, 2026-12-15)
+### Left by gate 73 (`send-addressee` and `label-claim`, 2026-12-15)
 
+- **`label-claim` is merged.** No migration.
+- **The release has no screen.** `release_label_claim` is in the staff
+  actions of an order and `@dorado/client` holds the call; the button
+  is drawn with the shipments pass.
+- **The text the customer sees for `Label Pending`** is not chosen.
+- **A pickup that is not booked** with a recorded label is booked by
+  hand; a route for it is a later lane.
 - **`send-addressee` is merged.** No migration.
 - **`POST /api/emails/pickup_complete` answers 200 whatever its mailer
   did.** Lane after this one: the route says what happened.

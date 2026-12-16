@@ -1677,6 +1677,22 @@ he can veto; none is a ruling until he reads it.
      `documents/emails/rules.ts` is the one condition; every order
      mailer reads it and sends nothing to such an order.
 
+192. **`label-claim`.** A label purchase and its claim (spec
+     `docs/waves/label-claim.md`; no migration, no screen). `buyLabel`
+     and `buyReturnLabel` claim the shipment as the last statement
+     before the purchase. A carrier refusal releases the claim and
+     answers 422; an unknown result keeps it; a label with no file is
+     voided. One statement records the label onto a claimed shipment
+     with no tracking number, in the transaction of the charge; when it
+     writes no row the label is voided and the buy answers 409. The
+     pickup is booked after the record. Staff release a claim with
+     `POST /api/shipments/:id/label/release`, and the order's staff
+     actions offer `release_label_claim` while a claim stands. A claimed
+     shipment refuses `set_method` away from SHIPMENT and a
+     `carrier_service_id` change (409). Placement and cancel answer the
+     order whatever the purchase did. The FedEx client sets a 30 second
+     time-out on every call.
+
 ## Parked
 
 - **Inbox banners.** Jacob: "We'll have to try again on the inbox banners.
