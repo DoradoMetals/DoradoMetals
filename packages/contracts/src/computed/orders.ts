@@ -2,6 +2,7 @@ import { z } from 'zod/v4'
 import { Uuid } from '../uuid.js'
 import { UserSummary } from '../auth/users.js'
 import { Pdf } from '../media/pdfs.js'
+import { RefiningDocument } from '../refining/documents.js'
 import { EmailKind, EmailStatus } from '../media/enums.js'
 import { SpotLockEvent } from '../orders/spot_locks.js'
 import { Rail, TransferKind, TransferState } from '../payments/enums.js'
@@ -86,10 +87,24 @@ export const AbandonedSale = z.object({
 })
 export type AbandonedSale = z.infer<typeof AbandonedSale>
 
+export const OrderDocumentName = z.enum([
+  'Invoice',
+  'Sales Invoice',
+  'Shipment Manifest',
+  'Return Shipment Manifest',
+  'Shipping Instructions',
+  'Pickup Manifest',
+  'Pickup Instructions',
+  'Intake Receipt',
+  'Appointment Instructions',
+  'Quote Estimate',
+])
+export type OrderDocumentName = z.infer<typeof OrderDocumentName>
+
 export const OrderDocument = z
   .object({
     kind: Pdf.shape.kind,
-    name: z.string(),
+    name: OrderDocumentName,
     available: z.boolean(),
   })
   .extend({
@@ -112,10 +127,11 @@ export const CustomerOrderDocument = OrderDocument.omit({
 export type CustomerOrderDocument = z.infer<typeof CustomerOrderDocument>
 
 export const RefiningOrderDocument = OrderDocument.omit({
+  name: true,
   imported: true,
   shared_at: true,
   shared_by_id: true,
-})
+}).extend({ name: RefiningDocument.shape.name })
 export type RefiningOrderDocument = z.infer<typeof RefiningOrderDocument>
 
 export const StoredDocument = Pdf.pick({

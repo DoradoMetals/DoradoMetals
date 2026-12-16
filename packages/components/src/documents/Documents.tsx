@@ -12,6 +12,7 @@ import { cn } from '../cn'
 
 export const DOCUMENT_NAMES = [
   'Invoice',
+  'Sales Invoice',
   'Shipment Manifest',
   'Return Shipment Manifest',
   'Shipping Instructions',
@@ -20,6 +21,7 @@ export const DOCUMENT_NAMES = [
   'Intake Receipt',
   'Appointment Instructions',
   'Assay Results',
+  'Quote Estimate',
   'Rate Sheet',
   'Rates Sheet',
   'Quote Guide',

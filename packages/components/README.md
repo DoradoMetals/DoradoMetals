@@ -213,7 +213,7 @@ the theme has no overlay or scrim token.
 
 - **`Paperwork` is `Documents`.** The Figma PAGE is still called Paperwork; the
   component set on it was renamed on 2026-09-05 and the header label says
-  Documents, so the code followed the component. `DOCUMENT_NAMES` is the ten
+  Documents, so the code followed the component. `DOCUMENT_NAMES` is the
   canonical names as a typed union, and rows carry `showSend` / `showDelete`
   (both on) and `showImport` / `showGenerate` (both off), matching the drawing's
   own booleans.
