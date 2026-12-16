@@ -338,6 +338,7 @@ export async function moveStatus(
   status: FulfillmentStatus,
   executor?: Executor
 ): Promise<FulfillmentView | null> {
+  await checkoutRows.lockByFulfillment(id, executor)
   const current = await getById(id, executor)
   rules.assertFulfillment(current, id)
   rules.assertCategoryStatus(current.method.category, status, id)
@@ -349,6 +350,7 @@ export async function setMethod(
   method_id: string,
   executor?: Executor
 ): Promise<FulfillmentView> {
+  await checkoutRows.lockByFulfillment(id, executor)
   const target = await methodService.getOne(method_id, executor)
   rules.assertMethod(target, method_id)
 
@@ -411,6 +413,7 @@ export async function cancelSchedule(
   fulfillment_id: string,
   executor?: Executor
 ): Promise<FulfillmentView | null> {
+  await checkoutRows.lockByFulfillment(fulfillment_id, executor)
   await pickups.remove(fulfillment_id, executor)
   await directs.remove(fulfillment_id, executor)
   await dropoffs.remove(fulfillment_id, executor)

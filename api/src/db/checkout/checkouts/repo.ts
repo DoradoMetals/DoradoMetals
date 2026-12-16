@@ -42,6 +42,28 @@ export async function findByFulfillment(
   return rows[0]
 }
 
+export async function lock(id: string, executor: Executor): Promise<Checkout | undefined> {
+  const { rows } = await query<Checkout>(sql('lock'), [id], executor)
+  return rows[0]
+}
+
+export async function lockFor(
+  user_id: string,
+  direction: Direction,
+  executor: Executor
+): Promise<Checkout | undefined> {
+  const { rows } = await query<Checkout>(sql('lock_for'), [user_id, direction], executor)
+  return rows[0]
+}
+
+export async function lockByFulfillment(
+  fulfillment_id: string,
+  executor: Executor
+): Promise<Checkout | undefined> {
+  const { rows } = await query<Checkout>(sql('lock_by_fulfillment'), [fulfillment_id], executor)
+  return rows[0]
+}
+
 export async function listFor(user_id: string, executor?: Executor): Promise<Checkout[]> {
   const { rows } = await query<Checkout>(sql('list_for_user'), [user_id], executor)
   return rows

@@ -40,7 +40,8 @@ export const putCheckoutLots = asyncHandler(async (req, res) => {
 
 export const deleteCheckoutLots = asyncHandler(async (req, res) => {
   const direction = parseStrict(Direction, oneString(req.query.direction), 'direction')
-  const removed = await cartService.clearLots(await subjectOf(req), direction)
+  const subject = await subjectOf(req)
+  const removed = await withTransaction((tx) => cartService.clearLots(subject, direction, tx))
   return res.status(200).json({ removed })
 })
 

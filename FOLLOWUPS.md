@@ -287,6 +287,30 @@ Jacob's sixth round is recorded as items 87-96 of
   (item 88), banned header without New order (item 94), the lead-created
   activity row.
 
+### Left by gate 68 (`draft-lock`, 2026-12-15)
+
+- **`draft-lock` is merged.** No migration.
+- **A sale that replaces an earlier order reads its price twice**
+  (`orders/place.ts`), once before the cancel and once after. One read
+  after the cancel is enough when the intent lookup moves ahead of it.
+- **`setMethod`, `moveStatus` and `cancelSchedule` take `executor?`.**
+  Every caller passes a transaction. Make it required, as on
+  `clearLots`; `setMethod` also takes the lock a second time inside
+  `createForCheckout`.
+- **A visitor's fulfillment write that lands after the basket adoption
+  answers 403** with the text of a placed order. A 409 lets the client
+  read the draft again under the account.
+- **`placePurchase` spells out its result shape**; `placeSale` reuses
+  it. The shape belongs in `@dorado/contracts`.
+- **The scan of `transaction-side-effects.test.ts` follows calls inside
+  one file.** The placement transaction also runs functions of
+  `checkout/service.ts`, `sweeps` and `credit`.
+- **`checkouts.listFor` has no caller outside its repo test.** Delete,
+  do not neuter.
+- **A scratch database `test_dlrev_probe`** stands on the local cluster
+  from the lane's two-connection probes. Dropping it waits for Jacob's
+  word.
+
 ### Left by gate 67 (`document-sharing`, 2026-12-15)
 
 - **`document-sharing` is merged** with migration 315 (dev only).
